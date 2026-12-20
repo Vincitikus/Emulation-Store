@@ -36,8 +36,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -181,7 +179,9 @@ private fun CarouselCard(
     content: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(28.dp)
-    val centred = page == pager.currentPage
+    // 1 in the middle of the row, 0 one card away: the light follows the card as it arrives instead of waiting for it to stop.
+    val near = 1f - ((pager.currentPage - page) + pager.currentPageOffsetFraction).absoluteValue.coerceAtMost(1f)
+    val centred = near > 0.5f
     // The nearer a card is to the middle, the higher it sits in the stack.
     val depth = 1f - ((pager.currentPage - page) + pager.currentPageOffsetFraction).absoluteValue.coerceAtMost(1f)
     Box(
@@ -202,7 +202,7 @@ private fun CarouselCard(
             }
             .evenGlow(
                 if (ownColors) listOf(color) else NeonGlow, shape,
-                if (!centred) 0.dp else if (focused) 40.dp else 26.dp, alpha = 0.9f,
+                (if (focused) 28.dp else 18.dp) * near, alpha = 0.9f * near,
             )
             .clip(shape)
             .background(Neon.Panel)
@@ -245,7 +245,7 @@ private val BottomShelf = listOf(
 
 /** The picture on the All Games card: two shelves full of game cases. */
 @Composable
-private fun GameShelf(modifier: Modifier) {
+internal fun GameShelf(modifier: Modifier) {
     Canvas(modifier) {
         val board = size.height * 0.045f
         val rowHeight = size.height / 2
@@ -282,11 +282,6 @@ private fun SystemFace(system: LibrarySystem, cardHeight: Dp) {
     val art = cardHeight * 0.5f
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (logo != 0) Box(Modifier.height(art).fillMaxWidth(0.88f), contentAlignment = Alignment.Center) {
-            // The logo in the console's colour, blurred, glows behind the white one.
-            Image(
-                painterResource(logo), null, colorFilter = ColorFilter.tint(look.color), contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize().blur(18.dp, BlurredEdgeTreatment.Unbounded),
-            )
             Image(
                 painterResource(logo), null, colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.94f)),
                 contentScale = ContentScale.Fit, modifier = Modifier.fillMaxHeight().fillMaxWidth(),

@@ -227,7 +227,7 @@ class ScreenshotTest {
 
     @Test fun homeGrid() {
         runBlocking { container.settings.updatePrefs { it.copy(homeLayout = HomeLayout.Grid) } }
-        shoot("03-home-grid", "Super Nintendo") { HomeScreen({}, {}, {}, {}, {}, {}) }
+        shoot("03-home-grid", "5 games") { HomeScreen({}, {}, {}, {}, {}, {}) }
     }
 
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)

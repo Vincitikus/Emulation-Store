@@ -31,7 +31,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +53,14 @@ import com.vincitikus.emulationstore.ui.components.PadHandler
 import com.vincitikus.emulationstore.ui.components.SystemIcon
 import com.vincitikus.emulationstore.ui.components.neonClickable
 import com.vincitikus.emulationstore.ui.components.systemLook
+import com.vincitikus.emulationstore.ui.components.rememberSystemLogo
+import com.vincitikus.emulationstore.ui.components.Pill
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import com.vincitikus.emulationstore.ui.components.systemBarHeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
@@ -196,31 +203,37 @@ private fun SystemGrid(systems: List<LibrarySystem>, total: Int, onOpenSystem: (
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = "library") {
-            Tile(str(R.string.library), gamesCount(total), Neon.Magenta, onOpenLibrary) {
-                Box(Modifier.size(72.dp).background(Neon.Magenta.copy(alpha = 0.18f), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.LibraryBooks, null, tint = Neon.Magenta, modifier = Modifier.size(40.dp))
-                }
-            }
+            Tile(str(R.string.library), gamesCount(total), Neon.Magenta, onOpenLibrary) { GameShelf(Modifier.size(TileArt * 1.5f, TileArt)) }
         }
         items(systems, key = { it.slug }) { system ->
             val look = systemLook(system.slug, system.name)
-            Tile(system.name, gamesCount(system.count), look.color, { onOpenSystem(system.slug) }) {
-                SystemIcon(look, system.slug, 72.dp)
+            val logo = rememberSystemLogo(look, system.slug)
+            // The logo says the console's name, so the name is only written where there is no logo.
+            Tile(system.name.takeIf { logo == 0 }, gamesCount(system.count), look.color, { onOpenSystem(system.slug) }) {
+                if (logo != 0) Image(
+                    painterResource(logo), system.name, colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.94f)),
+                    contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().height(TileArt),
+                ) else SystemIcon(look, system.slug, TileArt)
             }
         }
     }
 }
 
+private val TileArt = 64.dp
+
+/** One card of the grid, coloured like the same console's card in the carousel but without a glow. */
 @Composable
-private fun Tile(title: String, detail: String, color: Color, onClick: () -> Unit, icon: @Composable () -> Unit) {
+private fun Tile(title: String?, detail: String, color: Color, onClick: () -> Unit, art: @Composable () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(
-        Modifier.fillMaxWidth().neonClickable(shape, glow = false, color = color, onClick = onClick).clip(shape).background(Neon.Panel).padding(14.dp),
+        Modifier.fillMaxWidth().neonClickable(shape, glow = false, color = color, onClick = onClick)
+            .background(Neon.Panel).background(Brush.verticalGradient(listOf(color.copy(alpha = 0.3f), Color.Transparent)))
+            .padding(horizontal = 14.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        icon()
-        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 10.dp))
-        Text(detail, color = Neon.TextDim, style = MaterialTheme.typography.labelMedium)
+        art()
+        if (title != null) Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+        Pill(detail, color, Modifier.padding(top = 10.dp))
     }
 }
