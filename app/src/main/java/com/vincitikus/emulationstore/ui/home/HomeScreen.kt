@@ -208,8 +208,7 @@ private fun SystemGrid(systems: List<LibrarySystem>, total: Int, onOpenSystem: (
         items(systems, key = { it.slug }) { system ->
             val look = systemLook(system.slug, system.name)
             val logo = rememberSystemLogo(look, system.slug)
-            // The logo says the console's name, so the name is only written where there is no logo.
-            Tile(system.name.takeIf { logo == 0 }, gamesCount(system.count), look.color, { onOpenSystem(system.slug) }) {
+            Tile(system.name, gamesCount(system.count), look.color, { onOpenSystem(system.slug) }) {
                 if (logo != 0) Image(
                     painterResource(logo), system.name, colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.94f)),
                     contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().height(TileArt),
@@ -219,21 +218,22 @@ private fun SystemGrid(systems: List<LibrarySystem>, total: Int, onOpenSystem: (
     }
 }
 
-private val TileArt = 64.dp
+private val TileArt = 54.dp
 
 /** One card of the grid, coloured like the same console's card in the carousel but without a glow. */
 @Composable
-private fun Tile(title: String?, detail: String, color: Color, onClick: () -> Unit, art: @Composable () -> Unit) {
+private fun Tile(title: String, detail: String, color: Color, onClick: () -> Unit, art: @Composable () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(
         Modifier.fillMaxWidth().neonClickable(shape, glow = false, color = color, onClick = onClick)
             .background(Neon.Panel).background(Brush.verticalGradient(listOf(color.copy(alpha = 0.3f), Color.Transparent)))
-            .padding(horizontal = 14.dp, vertical = 16.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        art()
-        if (title != null) Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+        // Every card gives its picture the same room, so all cards come out the same size.
+        Box(Modifier.fillMaxWidth().height(TileArt), contentAlignment = Alignment.Center) { art() }
+        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
             style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
-        Pill(detail, color, Modifier.padding(top = 10.dp))
+        Pill(detail, color, Modifier.padding(top = 6.dp))
     }
 }
