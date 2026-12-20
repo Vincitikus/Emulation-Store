@@ -15,6 +15,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
@@ -111,7 +112,9 @@ class MainActivity : ComponentActivity() {
                 ) {
                     Box(Modifier.fillMaxSize().background(Neon.Night)
                             // The bottom is left to the screens: the button hints sit right above the system bar.
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))) {
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+                            // The keyboard pushes the app up instead of covering it, and lets it down again when it closes.
+                            .imePadding()) {
                         AppNavHost()
                     }
                 }

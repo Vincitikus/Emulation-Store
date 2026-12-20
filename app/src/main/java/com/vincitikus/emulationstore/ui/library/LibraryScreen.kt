@@ -5,6 +5,7 @@ import com.vincitikus.emulationstore.ui.components.NeonPopup
 import com.vincitikus.emulationstore.ui.components.PopupChoice
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
@@ -52,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import com.vincitikus.emulationstore.ui.components.systemBarHeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -134,8 +136,17 @@ fun LibraryScreen(
     // The page opens with the All tab selected rather than the back arrow. Coming back from a game keeps its place.
     val allTab = remember { FocusRequester() }
     var opened by rememberSaveable { mutableStateOf(false) }
+    var allTabFocused by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        if (!opened) { opened = true; runCatching { allTab.requestFocus() } }
+        if (opened) return@LaunchedEffect
+        opened = true
+        // When the page before this one leaves, the focus it held falls to the first item here, the back arrow.
+        // That can happen a moment after this page appears, so the All tab takes the focus back for a short while.
+        repeat(10) {
+            if (focusedKey != null) return@LaunchedEffect
+            if (!allTabFocused) runCatching { allTab.requestFocus() }
+            kotlinx.coroutines.delay(100)
+        }
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -161,7 +172,7 @@ fun LibraryScreen(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 1.dp, bottom = 5.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            TabChip(str(R.string.tab_all), ui.tab == LibraryViewModel.TabAll, Modifier.focusRequester(allTab)) { vm.selectTab(LibraryViewModel.TabAll) }
+            TabChip(str(R.string.tab_all), ui.tab == LibraryViewModel.TabAll, Modifier.focusRequester(allTab).onFocusChanged { allTabFocused = it.hasFocus }) { vm.selectTab(LibraryViewModel.TabAll) }
             TabChip(str(R.string.tab_installed), ui.tab == LibraryViewModel.TabInstalled) { vm.selectTab(LibraryViewModel.TabInstalled) }
             TabChip(str(R.string.tab_favorites), ui.tab == LibraryViewModel.TabFavorites) { vm.selectTab(LibraryViewModel.TabFavorites) }
             ui.shelves.forEach { shelf -> TabChip(shelf.name, ui.tab == shelf.id) { vm.selectTab(shelf.id) } }

@@ -1,5 +1,7 @@
 package com.vincitikus.emulationstore.ui.components
 
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.Modifier
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -285,6 +287,9 @@ fun PadDialog(onDismissRequest: () -> Unit, properties: DialogProperties = Dialo
     }
     Dialog(onDismissRequest, properties) {
         DialogPadKeys(onBack = onDismissRequest.takeIf { properties.dismissOnBackPress })
-        CompositionLocalProvider(LocalPopup provides popup, content = content)
+        // The keyboard pushes a popup up too, so what is typed and the popup's buttons stay in view.
+        androidx.compose.foundation.layout.Box(Modifier.imePadding()) {
+            CompositionLocalProvider(LocalPopup provides popup, content = content)
+        }
     }
 }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -103,9 +104,15 @@ val NeonGlow = listOf(Neon.Cyan, Neon.Magenta)
 fun colorBorder(color: Color, lit: Boolean): Brush =
     Brush.linearGradient(listOf(color.copy(alpha = if (lit) 1f else 0.75f), color.copy(alpha = if (lit) 0.55f else 0.15f)))
 
-/** The height of the system's bar at the bottom of the screen, which the app draws behind. */
+/**
+ * The height of the system's bar at the bottom of the screen, which the app draws behind. With
+ * the keyboard open it is nothing: the app then ends at the keyboard, which covers that bar.
+ */
 @Composable
-fun systemBarHeight(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+fun systemBarHeight(): Dp {
+    val keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+    return if (keyboard > 0.dp) 0.dp else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+}
 
 @Composable
 fun rememberFocusInteraction() = remember { MutableInteractionSource() }
