@@ -2,7 +2,8 @@ package com.vincitikus.emulationstore.feedback
 
 import android.content.Context
 import android.media.AudioAttributes
-import android.media.MediaPlayer
+import android.media.AudioFormat
+import android.media.AudioTrack
 import android.media.SoundPool
 import android.os.Build
 import android.os.VibrationEffect
@@ -29,7 +30,7 @@ class Feedback(private val context: Context, private val settings: SettingsRepos
         .build()
     private var pool: SoundPool? = null
     private val sounds = mutableMapOf<Effect, Int>()
-    private var music: MediaPlayer? = null
+    private var music: AudioTrack? = null
     private var foreground = false
 
     private val vibrator: Vibrator? =
@@ -77,32 +78,39 @@ class Feedback(private val context: Context, private val settings: SettingsRepos
         pool = created
     }
 
+    /**
+     * The music is one buffer that the audio track repeats by itself, sample after sample. A media
+     * player would stop and start again at the end of the file, which is heard as a gap and a click.
+     */
     private suspend fun updateMusic() {
         val prefs = settings.current.prefs
         val shouldPlay = prefs.music && foreground
         if (!shouldPlay) {
-            music?.let { runCatching { if (it.isPlaying) it.pause() } }
+            music?.let { runCatching { if (it.playState == AudioTrack.PLAYSTATE_PLAYING) it.pause() } }
             return
         }
         val player = music ?: run {
-            val file = File(context.cacheDir, "tones/ambient-v1.wav")
-            if (!file.exists()) withContext(Dispatchers.Default) {
-                file.parentFile?.mkdirs()
-                Tones.writeWav(file, Tones.ambientLoop())
-            }
+            val pcm = withContext(Dispatchers.Default) { Tones.ambientLoop() }
             runCatching {
-                MediaPlayer().apply {
-                    setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                    setDataSource(file.path)
-                    isLooping = true
-                    prepare()
-                }
+                AudioTrack.Builder()
+                    .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    .setAudioFormat(
+                        AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(Tones.SampleRate)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build(),
+                    )
+                    .setTransferMode(AudioTrack.MODE_STATIC)
+                    .setBufferSizeInBytes(pcm.size * 2)
+                    .build()
+                    .apply {
+                        write(pcm, 0, pcm.size)
+                        setLoopPoints(0, pcm.size, -1)
+                    }
             }.getOrNull()?.also { music = it } ?: return
         }
         val volume = prefs.musicVolume / 100f
         runCatching {
-            player.setVolume(volume, volume)
-            if (!player.isPlaying) player.start()
+            player.setVolume(volume)
+            if (player.playState != AudioTrack.PLAYSTATE_PLAYING) player.play()
         }
     }
 }
