@@ -157,6 +157,16 @@ class ScreenshotTest {
 
     @Test fun onboarding() = shoot("01-onboarding", "Welcome") { OnboardingScreen({ _, _ -> }, {}) }
 
+    @Test fun onboardingNintendo() {
+        runBlocking { container.settings.updatePrefs { it.copy(controllerStyle = ControllerStyle.Nintendo) } }
+        shoot("01-onboarding-nintendo", "Welcome") { OnboardingScreen({ _, _ -> }, {}) }
+    }
+
+    @Test fun onboardingPlayStation() {
+        runBlocking { container.settings.updatePrefs { it.copy(controllerStyle = ControllerStyle.PlayStation) } }
+        shoot("01-onboarding-playstation", "Welcome") { OnboardingScreen({ _, _ -> }, {}) }
+    }
+
     @Test fun homeCarousel() = shoot("02-home-carousel", "LIBRARY") { HomeScreen({}, {}, {}, {}, {}, {}) }
 
     @Test fun homeGrid() {

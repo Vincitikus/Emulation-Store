@@ -108,7 +108,7 @@ fun FaceButton(button: PadButton, style: ControllerStyle, modifier: Modifier = M
             PadButton.X -> Color(0xFF2F7FE0) to Color.White
             else -> Color(0xFFE8B923) to Color(0xFF1A1A1A)
         }
-        ControllerStyle.PlayStation -> Color(0xFF1B1D26) to when (button) {
+        ControllerStyle.PlayStation -> Color(0xFF2B2E3B) to when (button) {
             PadButton.A -> Color(0xFF7CB2E8)
             PadButton.B -> Color(0xFFFF6666)
             PadButton.X -> Color(0xFFF7A8D0)
@@ -117,7 +117,7 @@ fun FaceButton(button: PadButton, style: ControllerStyle, modifier: Modifier = M
         ControllerStyle.Nintendo -> Color(0xFFE6E6EA) to Color(0xFF1A1A1A)
     }
     Box(
-        modifier.size(size).background(fill, CircleShape).border(1.dp, ink.copy(alpha = 0.35f), CircleShape),
+        modifier.size(size).background(fill, CircleShape).border(1.dp, ink.copy(alpha = if (style == ControllerStyle.PlayStation) 0.9f else 0.35f), CircleShape),
         contentAlignment = Alignment.Center,
     ) { Text(button.glyph(style), color = ink, fontWeight = FontWeight.Black, fontSize = (size.value * 0.52f).sp, lineHeight = (size.value * 0.6f).sp, maxLines = 1) }
 }
