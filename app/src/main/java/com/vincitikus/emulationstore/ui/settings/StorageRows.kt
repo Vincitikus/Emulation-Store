@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -25,33 +26,63 @@ import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
 import kotlinx.coroutines.launch
 
-/** The ROM folder choice and the all-files permission, shown on first run and in Settings. */
+/** Whether the app may read and write shared storage, and how to ask for it. */
+class FileAccess(val granted: Boolean, val request: () -> Unit)
+
+/** Tracks the all-files permission, re-checking whenever the screen comes back to the front. */
 @Composable
-fun StorageRows() {
+fun rememberFileAccess(): FileAccess {
     val container = LocalContainer.current
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val settings by container.settings.settings.collectAsState()
     var granted by remember { mutableStateOf(StorageAccess.granted(context)) }
     LifecycleResumeEffect(Unit) {
         granted = StorageAccess.granted(context)
         if (granted) container.installed.refresh()
         onPauseOrDispose { }
     }
+    val settingsScreen = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        granted = StorageAccess.granted(context)
+    }
+    val legacyPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    return FileAccess(granted) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) runCatching { settingsScreen.launch(StorageAccess.settingsIntent(context)) }
+        else runCatching { legacyPermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) }
+    }
+}
+
+/** Shows the ROM folder and opens a folder picker to change it. */
+@Composable
+fun RomFolderRow() {
+    val container = LocalContainer.current
+    val scope = rememberCoroutineScope()
+    val settings by container.settings.settings.collectAsState()
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri?.let(StorageAccess::treeUriToFile)?.let { file ->
             scope.launch { container.settings.updatePrefs { it.copy(romRoot = file.absolutePath) } }
         }
     }
-    val settingsScreen = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        granted = StorageAccess.granted(context)
-    }
-    val legacyPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
-
     SettingRow(Icons.Filled.FolderOpen, str(R.string.rom_folder), settings.romRoot.path) { runCatching { folderPicker.launch(null) } }
-    if (granted) SettingRow(Icons.Filled.CheckCircle, str(R.string.storage_granted), str(R.string.storage_granted_detail), tint = Neon.Success)
-    else SettingRow(Icons.Filled.Warning, str(R.string.storage_needed), str(R.string.storage_needed_detail), tint = Neon.Error) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) runCatching { settingsScreen.launch(StorageAccess.settingsIntent(context)) }
-        else legacyPermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+}
+
+/** Shows the BIOS folder and opens a folder picker to change it. */
+@Composable
+fun BiosFolderRow() {
+    val container = LocalContainer.current
+    val scope = rememberCoroutineScope()
+    val settings by container.settings.settings.collectAsState()
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        uri?.let(StorageAccess::treeUriToFile)?.let { file ->
+            scope.launch { container.settings.updatePrefs { it.copy(biosRoot = file.absolutePath) } }
+        }
     }
+    SettingRow(Icons.Filled.Memory, str(R.string.bios_folder), settings.biosRoot.path) { runCatching { folderPicker.launch(null) } }
+}
+
+/** The ROM folder choice and the all-files permission, as shown in Settings. */
+@Composable
+fun StorageRows() {
+    val access = rememberFileAccess()
+    RomFolderRow()
+    if (access.granted) SettingRow(Icons.Filled.CheckCircle, str(R.string.storage_granted), str(R.string.storage_granted_detail), tint = Neon.Success)
+    else SettingRow(Icons.Filled.Warning, str(R.string.storage_needed), str(R.string.storage_needed_detail), tint = Neon.Error, onClick = access.request)
 }

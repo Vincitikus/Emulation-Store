@@ -3,6 +3,7 @@ package com.vincitikus.emulationstore.ui.sources
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -59,7 +61,9 @@ import com.vincitikus.emulationstore.ui.components.NeonTopBar
 import com.vincitikus.emulationstore.ui.components.SectionTitle
 import com.vincitikus.emulationstore.ui.components.SettingRow
 import com.vincitikus.emulationstore.ui.components.SwitchRow
+import com.vincitikus.emulationstore.ui.library.TabChip
 import com.vincitikus.emulationstore.ui.setup.QrScanner
+import com.vincitikus.emulationstore.ui.setup.hasUsableCamera
 import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
 
@@ -79,7 +83,9 @@ fun SourceEditScreen(sourceId: String?, type: SourceType, startScanning: Boolean
     val vm = appViewModel(key = "source/${sourceId ?: "new-$type"}") { SourceEditViewModel(it, sourceId, type) }
     val draft = vm.draft
     val kind = vm.type
-    var scanning by remember { mutableStateOf(startScanning) }
+    val context = LocalContext.current
+    val canScan = remember { hasUsableCamera(context) }
+    var scanning by remember { mutableStateOf(startScanning && canScan) }
     var confirmDelete by remember { mutableStateOf(false) }
     var mapping by remember { mutableStateOf<RemoteEntry?>(null) }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -99,9 +105,6 @@ fun SourceEditScreen(sourceId: String?, type: SourceType, startScanning: Boolean
             Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Field(draft.name, str(R.string.source_name)) { v -> vm.edit { it.copy(name = v) } }
 
-                if (kind == SourceType.RomM) {
-                    SettingRow(Icons.Filled.QrCodeScanner, str(R.string.source_scan_qr), str(R.string.source_scan_qr_detail)) { scanning = true }
-                }
                 if (kind.isRemote) {
                     SectionTitle(str(R.string.source_addresses))
                     Text(
@@ -143,14 +146,30 @@ fun SourceEditScreen(sourceId: String?, type: SourceType, startScanning: Boolean
                 when (kind) {
                     SourceType.RomM -> {
                         SectionTitle(str(R.string.source_sign_in))
-                        Field(draft.pairCode, str(R.string.source_pair_code)) { v -> vm.edit { it.copy(pairCode = v) } }
-                        Text(
-                            str(if (draft.token.isNotEmpty()) R.string.source_paired else R.string.source_pair_hint),
-                            color = if (draft.token.isNotEmpty()) Neon.Success else Neon.TextDim, style = MaterialTheme.typography.bodySmall,
-                        )
-                        Field(draft.username, str(R.string.source_username)) { v -> vm.edit { it.copy(username = v) } }
-                        Field(draft.password, str(R.string.source_password), password = true) { v -> vm.edit { it.copy(password = v) } }
-                        Field(draft.token, str(R.string.source_token), password = true) { v -> vm.edit { it.copy(token = v) } }
+                        Text(str(R.string.source_pair_hint), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
+                        Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TabChip(str(R.string.sign_in_pair_code), vm.method == SignInMethod.PairCode) { vm.selectMethod(SignInMethod.PairCode) }
+                            TabChip(str(R.string.sign_in_password), vm.method == SignInMethod.Password) { vm.selectMethod(SignInMethod.Password) }
+                            TabChip(str(R.string.sign_in_token), vm.method == SignInMethod.Token) { vm.selectMethod(SignInMethod.Token) }
+                        }
+                        when (vm.method) {
+                            SignInMethod.PairCode -> {
+                                Field(draft.pairCode, str(R.string.source_pair_code)) { v -> vm.edit { it.copy(pairCode = v) } }
+                                Text(
+                                    str(if (canScan) R.string.sign_in_pair_code_hint else R.string.sign_in_pair_code_hint_no_camera),
+                                    color = Neon.TextDim, style = MaterialTheme.typography.bodySmall,
+                                )
+                                if (canScan) SettingRow(Icons.Filled.QrCodeScanner, str(R.string.source_scan_qr), str(R.string.source_scan_qr_detail)) { scanning = true }
+                            }
+                            SignInMethod.Password -> {
+                                Field(draft.username, str(R.string.source_username)) { v -> vm.edit { it.copy(username = v) } }
+                                Field(draft.password, str(R.string.source_password), password = true) { v -> vm.edit { it.copy(password = v) } }
+                            }
+                            SignInMethod.Token -> {
+                                Field(draft.token, str(R.string.source_token), password = true) { v -> vm.edit { it.copy(token = v) } }
+                                if (draft.token.isNotEmpty() && draft.token == vm.storedToken) Text(str(R.string.source_paired), color = Neon.Success, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                     }
                     SourceType.Smb -> {
                         Field(draft.share, str(R.string.source_share)) { v -> vm.edit { it.copy(share = v) } }

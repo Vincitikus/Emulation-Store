@@ -45,12 +45,30 @@ class MainActivity : ComponentActivity() {
     private val container get() = (application as EmulationStoreApp).container
     private val controllerConnected = mutableStateOf(false)
     private val pad = MutableSharedFlow<PadButton>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-    private var leftTriggerHeld = false
-    private var rightTriggerHeld = false
+
+    /** A trigger can be held as a key, as an axis, or as both at once, depending on the pad. */
+    private class TriggerState(val button: PadButton) {
+        var key = false
+        var axis = false
+        val held get() = key || axis
+    }
+
+    private val leftTrigger = TriggerState(PadButton.L2)
+    private val rightTrigger = TriggerState(PadButton.R2)
 
     private val lastPress = HashMap<PadButton, Long>()
 
-    /** Triggers can report both a key and an axis for one pull; only the first counts. */
+    /** One pull of a trigger is one press, whether the pad reports it as a key, an axis or both. */
+    private fun trigger(state: TriggerState, key: Boolean = state.key, axis: Boolean = state.axis) {
+        val wasHeld = state.held
+        state.key = key
+        state.axis = axis
+        if (state.held && !wasHeld) press(state.button)
+    }
+
+    /** Pulled past half way counts as held, and it has to come most of the way back to let go. */
+    private fun pulled(value: Float, wasHeld: Boolean): Boolean = value > if (wasHeld) TriggerRelease else TriggerPress
+
     private fun press(button: PadButton) {
         val now = android.os.SystemClock.uptimeMillis()
         if (now - (lastPress[button] ?: 0L) < 120) return
@@ -72,7 +90,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The app is always dark, so the system bars get light icons whatever the device theme is.
+        val bars = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
 
         getSystemService(InputManager::class.java).registerInputDeviceListener(deviceListener, null)
         refreshController()
@@ -111,6 +131,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        // A release that happens while another app is in front never arrives here.
+        for (state in listOf(leftTrigger, rightTrigger)) { state.key = false; state.axis = false }
         container.feedback.setForeground(false)
         super.onStop()
     }
@@ -128,13 +150,16 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val code = physicalToPrinted(event.keyCode)
         val down = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0
+        if (code == KeyEvent.KEYCODE_BUTTON_L2 || code == KeyEvent.KEYCODE_BUTTON_R2) {
+            val state = if (code == KeyEvent.KEYCODE_BUTTON_L2) leftTrigger else rightTrigger
+            if (down) trigger(state, key = true) else if (event.action == KeyEvent.ACTION_UP) trigger(state, key = false)
+            return true
+        }
         val button = when (code) {
             KeyEvent.KEYCODE_BUTTON_X -> PadButton.X
             KeyEvent.KEYCODE_BUTTON_Y -> PadButton.Y
             KeyEvent.KEYCODE_BUTTON_L1 -> PadButton.L1
             KeyEvent.KEYCODE_BUTTON_R1 -> PadButton.R1
-            KeyEvent.KEYCODE_BUTTON_L2 -> PadButton.L2
-            KeyEvent.KEYCODE_BUTTON_R2 -> PadButton.R2
             KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU -> PadButton.Start
             KeyEvent.KEYCODE_BUTTON_SELECT -> PadButton.Select
             else -> null
@@ -168,12 +193,10 @@ class MainActivity : ComponentActivity() {
     /** Analogue triggers arrive as axis movement rather than key presses on many pads. */
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         if (event.source and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK && event.action == MotionEvent.ACTION_MOVE) {
-            val left = maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)) > 0.5f
-            val right = maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)) > 0.5f
-            if (left && !leftTriggerHeld) press(PadButton.L2)
-            if (right && !rightTriggerHeld) press(PadButton.R2)
-            leftTriggerHeld = left
-            rightTriggerHeld = right
+            val left = maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE))
+            val right = maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS))
+            trigger(leftTrigger, axis = pulled(left, leftTrigger.axis))
+            trigger(rightTrigger, axis = pulled(right, rightTrigger.axis))
         }
         return super.dispatchGenericMotionEvent(event)
     }
@@ -196,6 +219,11 @@ class MainActivity : ComponentActivity() {
             sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD ||
                 sources and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK
         }
+    }
+
+    private companion object {
+        const val TriggerPress = 0.5f
+        const val TriggerRelease = 0.3f
     }
 
     private fun askForNotifications() {

@@ -30,12 +30,10 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -82,6 +80,7 @@ import com.vincitikus.emulationstore.ui.components.Pill
 import com.vincitikus.emulationstore.ui.components.SectionTitle
 import com.vincitikus.emulationstore.ui.components.neonClickable
 import com.vincitikus.emulationstore.ui.components.systemLook
+import com.vincitikus.emulationstore.ui.shelves.ShelvesDialog
 import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
 import kotlinx.coroutines.Dispatchers
@@ -361,26 +360,13 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
         str(R.string.delete_title), str(R.string.delete_text, game.title), str(R.string.action_delete),
         onConfirm = { confirmDelete = false; vm.delete() }, onDismiss = { confirmDelete = false }, destructive = true,
     )
-    if (shelfPicker) AlertDialog(
-        onDismissRequest = { shelfPicker = false },
-        title = { Text(str(R.string.action_shelves)) },
-        text = {
-            Column(Modifier.widthIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (ui.shelves.isEmpty()) Text(str(R.string.shelves_none), color = Neon.TextDim)
-                ui.shelves.forEach { shelf ->
-                    val on = shelf.id in ui.onShelves
-                    Text(
-                        (if (on) "✓  " else "") + shelf.name,
-                        color = if (on) Neon.Cyan else Neon.Text,
-                        modifier = Modifier.fillMaxWidth()
-                            .neonClickable(RoundedCornerShape(10.dp), zoom = 1.01f) { vm.toggleShelf(shelf.id) }
-                            .background(if (on) Neon.Cyan.copy(alpha = 0.14f) else Neon.PanelHigh, RoundedCornerShape(10.dp))
-                            .padding(14.dp),
-                    )
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { shelfPicker = false }) { Text(str(R.string.action_close)) } },
+    // One press puts the game on the shelf (or takes it off) and closes the popup.
+    if (shelfPicker) ShelvesDialog(
+        ui.shelves,
+        onPick = { shelf -> vm.toggleShelf(shelf.id); shelfPicker = false },
+        onDismiss = { shelfPicker = false },
+        checked = ui.onShelves,
+        emptyText = str(R.string.shelves_none),
     )
     fullScreenshot?.let { url ->
         androidx.compose.ui.window.Dialog(onDismissRequest = { fullScreenshot = null }) {

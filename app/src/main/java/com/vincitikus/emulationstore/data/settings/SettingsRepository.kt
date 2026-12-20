@@ -38,6 +38,8 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("s
 data class UserPrefs(
     val onboarded: Boolean = false,
     val romRoot: String? = null,
+    /** Folder for BIOS files; null means a "BIOS" folder beside the ROM folder. */
+    val biosRoot: String? = null,
     val systems: Map<String, SystemOptions> = emptyMap(),
     /** Folder names learned from sources (RomM's folder for a platform, a share's folder name). */
     val suggestedFolders: Map<String, String> = emptyMap(),
@@ -69,6 +71,9 @@ data class AppSettings(
 ) {
     /** Folder that holds one sub-folder per system, e.g. /storage/emulated/0/ROMs. */
     val romRoot: File get() = File(prefs.romRoot ?: SettingsRepository.DefaultRomRoot.absolutePath)
+
+    /** Folder that holds one sub-folder of BIOS files per system. */
+    val biosRoot: File get() = prefs.biosRoot?.let(::File) ?: File(romRoot.absoluteFile.parentFile ?: romRoot, "BIOS")
 
     val enabledSources: List<Source> get() = sources.filter { it.enabled }.sortedBy { it.priority }
 

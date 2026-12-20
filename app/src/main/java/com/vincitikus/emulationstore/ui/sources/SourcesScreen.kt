@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,6 +51,7 @@ import com.vincitikus.emulationstore.ui.components.NeonTopBar
 import com.vincitikus.emulationstore.ui.components.Pill
 import com.vincitikus.emulationstore.ui.components.SettingRow
 import com.vincitikus.emulationstore.ui.components.neonClickable
+import com.vincitikus.emulationstore.ui.setup.hasUsableCamera
 import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
 import kotlinx.coroutines.launch
@@ -65,7 +67,7 @@ fun sourceIcon(type: SourceType): ImageVector = when (type) {
 /** The ways to add games, as rows. Used on first run and when adding a source later. */
 @Composable
 fun SourceTypeRows(onPick: (SourceType, scan: Boolean) -> Unit) {
-    SettingRow(Icons.Filled.QrCodeScanner, str(R.string.add_romm_qr), str(R.string.add_romm_qr_detail), tint = Neon.Magenta) { onPick(SourceType.RomM, true) }
+    if (hasUsableCamera(LocalContext.current)) SettingRow(Icons.Filled.QrCodeScanner, str(R.string.add_romm_qr), str(R.string.add_romm_qr_detail), tint = Neon.Magenta) { onPick(SourceType.RomM, true) }
     SettingRow(sourceIcon(SourceType.RomM), str(R.string.add_romm_login), str(R.string.add_romm_login_detail)) { onPick(SourceType.RomM, false) }
     SettingRow(sourceIcon(SourceType.Smb), str(R.string.source_type_smb), str(R.string.add_smb_detail)) { onPick(SourceType.Smb, false) }
     SettingRow(sourceIcon(SourceType.Ftp), str(R.string.source_type_ftp), str(R.string.add_ftp_detail)) { onPick(SourceType.Ftp, false) }

@@ -1,7 +1,10 @@
 package com.vincitikus.emulationstore.ui.setup
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
+import android.hardware.camera2.CameraManager
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
@@ -38,25 +41,47 @@ import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import androidx.compose.ui.res.stringResource
 import com.vincitikus.emulationstore.R
+import com.vincitikus.emulationstore.data.util.CrashLog
 import com.vincitikus.emulationstore.ui.components.MessageState
 import com.vincitikus.emulationstore.ui.theme.Neon
 import java.util.concurrent.Executors
 
-/** A camera view that reports the first QR code it reads. */
+/** True when the device really has a camera to scan with (feature flags alone can't be trusted). */
+fun hasUsableCamera(context: Context): Boolean = runCatching {
+    (context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager)?.cameraIdList?.isNotEmpty() == true
+}.getOrDefault(false)
+
+/** The back camera if there is one, else the front one, else whatever the device offers. */
+private fun pickCamera(provider: ProcessCameraProvider): CameraSelector? = when {
+    runCatching { provider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA) }.getOrDefault(false) -> CameraSelector.DEFAULT_BACK_CAMERA
+    runCatching { provider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA) }.getOrDefault(false) -> CameraSelector.DEFAULT_FRONT_CAMERA
+    else -> runCatching { provider.availableCameraInfos.firstOrNull()?.cameraSelector }.getOrNull()
+}
+
+/**
+ * A camera view that reports the first QR code it reads. When the device has no working camera
+ * it shows a message instead; the caller provides the way to close it.
+ */
 @Composable
 fun QrScanner(onResult: (String) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    var failed by remember { mutableStateOf(!hasUsableCamera(context)) }
+    if (failed) {
+        MessageState(stringResource(R.string.qr_no_camera), modifier = modifier)
+        return
+    }
+
     var granted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
-    LaunchedEffect(Unit) { if (!granted) launcher.launch(Manifest.permission.CAMERA) }
+    LaunchedEffect(Unit) { if (!granted) runCatching { launcher.launch(Manifest.permission.CAMERA) } }
 
     if (!granted) {
         MessageState(
             stringResource(R.string.qr_permission),
             actionLabel = stringResource(R.string.qr_allow),
-            onAction = { launcher.launch(Manifest.permission.CAMERA) },
+            onAction = { runCatching { launcher.launch(Manifest.permission.CAMERA) } },
             modifier = modifier,
         )
         return
@@ -65,33 +90,59 @@ fun QrScanner(onResult: (String) -> Unit, modifier: Modifier = Modifier) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val latestOnResult by rememberUpdatedState(onResult)
     val executor = remember { Executors.newSingleThreadExecutor() }
-    DisposableEffect(Unit) { onDispose { executor.shutdown() } }
+    var bound by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    var disposed by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) {
+        onDispose {
+            disposed = true
+            runCatching { bound?.unbindAll() }
+            executor.shutdown()
+        }
+    }
+
+    fun fail(error: Throwable) {
+        Log.w("QrScanner", "Camera could not start", error)
+        runCatching { CrashLog.write(context, "QR scanner", error) }
+        failed = true
+    }
 
     Box(modifier, contentAlignment = Alignment.Center) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
                 val view = PreviewView(ctx)
-                val providerFuture = ProcessCameraProvider.getInstance(ctx)
-                providerFuture.addListener({
-                    val provider = providerFuture.get()
-                    val preview = Preview.Builder().build().also { it.surfaceProvider = view.surfaceProvider }
-                    var delivered = false
-                    val analysis = ImageAnalysis.Builder()
-                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                        .build()
-                        .also {
-                            it.setAnalyzer(executor) { image ->
-                                val text = image.use(::decodeQr)
-                                if (text != null && !delivered) {
-                                    delivered = true
-                                    view.post { latestOnResult(text) }
+                try {
+                    val providerFuture = ProcessCameraProvider.getInstance(ctx)
+                    // The listener runs once the future is finished, so get() below never waits.
+                    providerFuture.addListener({
+                        try {
+                            if (disposed) return@addListener
+                            val provider = providerFuture.get()
+                            val camera = pickCamera(provider) ?: throw IllegalStateException("No camera available")
+                            val preview = Preview.Builder().build().also { it.surfaceProvider = view.surfaceProvider }
+                            var delivered = false
+                            val analysis = ImageAnalysis.Builder()
+                                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                                .build()
+                                .also {
+                                    it.setAnalyzer(executor) { image ->
+                                        val text = runCatching { image.use(::decodeQr) }.getOrNull()
+                                        if (text != null && !delivered) {
+                                            delivered = true
+                                            view.post { latestOnResult(text) }
+                                        }
+                                    }
                                 }
-                            }
+                            provider.unbindAll()
+                            provider.bindToLifecycle(lifecycleOwner, camera, preview, analysis)
+                            bound = provider
+                        } catch (e: Throwable) {
+                            fail(e)
                         }
-                    provider.unbindAll()
-                    provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
-                }, ContextCompat.getMainExecutor(ctx))
+                    }, ContextCompat.getMainExecutor(ctx))
+                } catch (e: Throwable) {
+                    fail(e)
+                }
                 view
             },
         )

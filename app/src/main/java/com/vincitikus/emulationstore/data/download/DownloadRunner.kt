@@ -14,6 +14,7 @@ import com.vincitikus.emulationstore.data.source.FileSource
 import com.vincitikus.emulationstore.data.source.RemoteStream
 import com.vincitikus.emulationstore.data.source.WebSource
 import com.vincitikus.emulationstore.data.systems.FileNameTags
+import com.vincitikus.emulationstore.data.util.AppLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -45,29 +46,38 @@ class DownloadRunner(
 
     suspend fun run(item: DownloadEntity) {
         var retries = 0
+        val what = "\"${item.fileName}\" (${if (item.bytesTotal > 0) formatBytes(item.bytesTotal) else "size unknown"})"
+        val startedAt = System.currentTimeMillis()
+        AppLog.info(Tag, "Download started: $what" + if (item.isFolder) ", a folder" else "")
         while (true) {
             try {
                 transfer(item)
                 dao.setStatus(item.gameKey, DownloadStatus.Completed)
                 container.installed.refresh()
+                AppLog.info(Tag, "Download completed: $what in ${(System.currentTimeMillis() - startedAt) / 1000} s" + if (retries > 0) " after $retries retries" else "")
                 return
             } catch (e: CancellationException) {
                 // Stopped by the system: leave the item queued so it resumes next time.
+                AppLog.info(Tag, "Download interrupted, back in the queue: $what")
                 dao.setStatus(item.gameKey, DownloadStatus.Queued)
                 throw e
             } catch (e: Cancelled) {
+                AppLog.info(Tag, "Download cancelled by the user: $what")
                 DownloadRepository.deletePartials(item)
                 return
             } catch (e: Throwable) {
                 if (dao.status(item.gameKey) == DownloadStatus.Cancelled) {
+                    AppLog.info(Tag, "Download cancelled by the user: $what")
                     DownloadRepository.deletePartials(item)
                     return
                 }
                 if (retries >= RetryPolicy.MaxRetries || !RetryPolicy.isRetryable(e)) {
+                    AppLog.error(Tag, "Download failed: $what after $retries retries", e)
                     dao.setStatus(item.gameKey, DownloadStatus.Failed, e.friendlyMessage(applicationContext))
                     return
                 }
                 retries++
+                AppLog.warn(Tag, "Download retry $retries of ${RetryPolicy.MaxRetries}: $what · ${e.javaClass.simpleName}: ${e.message}")
                 // The address may be the problem (left the house, server moved): probe them all again.
                 container.endpoints.forget(item.sourceId)
                 dao.setStatus(
@@ -75,6 +85,7 @@ class DownloadRunner(
                     applicationContext.getString(R.string.download_retrying, retries, RetryPolicy.MaxRetries),
                 )
                 if (!waitOrCancelled(item, retryDelayMs(retries))) {
+                    AppLog.info(Tag, "Download cancelled by the user while waiting to retry: $what")
                     DownloadRepository.deletePartials(item)
                     return
                 }
@@ -310,5 +321,6 @@ class DownloadRunner(
 
     private companion object {
         const val TickMs = 500L
+        const val Tag = "Download"
     }
 }

@@ -36,7 +36,10 @@ data class LibraryFilter(
 data class LibraryUi(
     val loading: Boolean = true,
     val systemName: String? = null,
+    /** The shelves that are tabs of this list: all of them in the whole library, none on a console's page. */
     val shelves: List<Shelf> = emptyList(),
+    /** Every shelf the user has, for the Shelves popup. */
+    val allShelves: List<Shelf> = emptyList(),
     /** [LibraryViewModel.TabAll], [LibraryViewModel.TabInstalled], [LibraryViewModel.TabFavorites] or a shelf id. */
     val tab: String = LibraryViewModel.TabAll,
     val games: List<LibraryGame> = emptyList(),
@@ -94,6 +97,7 @@ class LibraryViewModel(private val container: AppContainer, private val system: 
             loading = false,
             systemName = system?.let { slug -> library.systems.firstOrNull { it.slug == slug }?.name ?: slug },
             shelves = visibleShelves,
+            allShelves = shelves,
             tab = tab,
             games = games,
             badges = badges,

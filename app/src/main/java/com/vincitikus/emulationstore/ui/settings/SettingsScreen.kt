@@ -15,8 +15,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FileDownload
@@ -57,7 +59,7 @@ import com.vincitikus.emulationstore.data.romm.friendlyMessage
 import com.vincitikus.emulationstore.data.settings.ControllerStyle
 import com.vincitikus.emulationstore.data.settings.HomeLayout
 import com.vincitikus.emulationstore.data.settings.UserPrefs
-import com.vincitikus.emulationstore.data.util.CrashLog
+import com.vincitikus.emulationstore.data.util.AppLog
 import com.vincitikus.emulationstore.ui.AppLocale
 import com.vincitikus.emulationstore.ui.LocalContainer
 import com.vincitikus.emulationstore.ui.components.ChoiceDialog
@@ -88,7 +90,7 @@ suspend fun resetApp(container: AppContainer) {
     WorkManager.getInstance(container.context).cancelUniqueWork(DownloadRepository.WorkName)
     withContext(Dispatchers.IO) {
         container.database.clearAllTables()
-        CrashLog.file(container.context).delete()
+        AppLog.clear(container.context)
         container.context.cacheDir.resolve("covers").deleteRecursively()
     }
     container.settings.clear()
@@ -135,8 +137,44 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
                 .onFailure { note = context.getString(R.string.import_failed, it.friendlyMessage(context)) }
         }
     }
+    val noLog = str(R.string.error_log_empty)
+    val logTitle = str(R.string.export_error_log)
+    val logCleared = str(R.string.app_log_cleared)
+    var logLines by remember { mutableStateOf<List<String>?>(null) }
+
+    fun openLog() {
+        scope.launch {
+            logLines = withContext(Dispatchers.IO) { AppLog.flush(); AppLog.files(context).tail(AppLogViewLines) }
+        }
+    }
+
+    // Both log files go out as one, so whoever reads it gets the whole story.
+    fun shareLog() {
+        scope.launch {
+            val file = withContext(Dispatchers.IO) { runCatching { AppLog.export(context) }.getOrNull() }
+            if (file == null) note = noLog
+            else runCatching {
+                val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
+                context.startActivity(
+                    Intent.createChooser(
+                        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                        logTitle,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun clearLog() {
+        scope.launch {
+            withContext(Dispatchers.IO) { AppLog.clear(context) }
+            if (logLines != null) logLines = emptyList()
+            note = logCleared
+        }
+    }
+
     val tabs = listOf(R.string.settings_general, R.string.settings_audio, R.string.settings_advanced, R.string.settings_about)
-    PadHandler(enabled = dialog == null) {
+    PadHandler(enabled = dialog == null && logLines == null) {
         when (it) {
             PadButton.L2, PadButton.L1 -> tab = (tab + tabs.size - 1) % tabs.size
             PadButton.R2, PadButton.R1 -> tab = (tab + 1) % tabs.size
@@ -208,21 +246,9 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
                             runCatching { importer.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }
                         }
                         SectionTitle(str(R.string.settings_trouble))
-                        val noLog = str(R.string.error_log_empty)
-                        val logTitle = str(R.string.export_error_log)
-                        SettingRow(Icons.Filled.BugReport, logTitle, str(R.string.export_error_log_detail)) {
-                            val file = CrashLog.file(context)
-                            if (!file.exists() || file.length() == 0L) note = noLog
-                            else runCatching {
-                                val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
-                                context.startActivity(
-                                    Intent.createChooser(
-                                        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
-                                        logTitle,
-                                    ),
-                                )
-                            }
-                        }
+                        SettingRow(Icons.AutoMirrored.Filled.Article, str(R.string.view_app_log), str(R.string.view_app_log_detail)) { openLog() }
+                        SettingRow(Icons.Filled.BugReport, logTitle, str(R.string.export_error_log_detail)) { shareLog() }
+                        SettingRow(Icons.Filled.DeleteSweep, str(R.string.clear_app_log), str(R.string.clear_app_log_detail)) { dialog = "clearLog" }
                         SettingRow(Icons.Filled.RestartAlt, str(R.string.reset_app), str(R.string.reset_app_detail), tint = Neon.Error) { dialog = "reset" }
                     }
                     else -> {
@@ -238,6 +264,9 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
 
     fun close() {
         dialog = null
+    }
+    logLines?.let { lines ->
+        if (dialog == null) AppLogDialog(lines, onExport = ::shareLog, onClear = { dialog = "clearLog" }, onDismiss = { logLines = null })
     }
     when (dialog) {
         "language" -> ChoiceDialog(
@@ -272,6 +301,10 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
             str(R.string.export_config),
             listOf(false to str(R.string.export_without_passwords), true to str(R.string.export_with_passwords)), null,
             { v -> close(); exportSecrets = v; runCatching { exporter.launch("emulation-store-config.json") } }, ::close,
+        )
+        "clearLog" -> ConfirmDialog(
+            str(R.string.clear_app_log), str(R.string.clear_app_log_confirm), str(R.string.action_clear),
+            onConfirm = { close(); clearLog() }, onDismiss = ::close, destructive = true,
         )
         "reset" -> ConfirmDialog(
             str(R.string.reset_app), str(R.string.reset_app_confirm), str(R.string.reset_app),

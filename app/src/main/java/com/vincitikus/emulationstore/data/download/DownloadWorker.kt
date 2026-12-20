@@ -12,6 +12,8 @@ import com.vincitikus.emulationstore.EmulationStoreApp
 import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.data.db.DownloadEntity
 import com.vincitikus.emulationstore.data.db.DownloadStatus
+import com.vincitikus.emulationstore.data.util.AppLog
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -32,17 +34,27 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         dao.requeueInterrupted()
         runCatching { setForeground(foregroundInfo()) }
         val lanes = container.settings.current.prefs.simultaneousDownloads.coerceIn(1, MaxLanes)
-        coroutineScope {
-            repeat(lanes) {
-                launch {
-                    while (true) {
-                        val item = dao.claimNext() ?: break
-                        runner.run(item)
+        AppLog.info("Worker", "Download worker started: $lanes at a time, attempt ${runAttemptCount + 1}")
+        try {
+            coroutineScope {
+                repeat(lanes) {
+                    launch {
+                        while (true) {
+                            val item = dao.claimNext() ?: break
+                            runner.run(item)
+                        }
                     }
                 }
             }
+        } catch (e: CancellationException) {
+            AppLog.warn("Worker", "Download worker stopped before the queue was empty")
+            throw e
+        } catch (e: Throwable) {
+            AppLog.error("Worker", "Download worker failed", e)
+            throw e
         }
         container.installed.refresh()
+        AppLog.info("Worker", "Download worker finished: the queue is empty")
         return Result.success()
     }
 

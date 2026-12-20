@@ -1,15 +1,44 @@
 package com.vincitikus.emulationstore.ui
 
 import androidx.compose.foundation.background
+import android.app.Activity
+import android.content.ContextWrapper
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.vincitikus.emulationstore.ui.components.ControllerHints
+import com.vincitikus.emulationstore.ui.components.Hint
+import com.vincitikus.emulationstore.ui.components.neonClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Dns
@@ -43,7 +72,6 @@ import com.vincitikus.emulationstore.data.model.SourceType
 import com.vincitikus.emulationstore.data.settings.HomeLayout
 import com.vincitikus.emulationstore.ui.components.PadButton
 import com.vincitikus.emulationstore.ui.components.PadHandler
-import com.vincitikus.emulationstore.ui.components.SettingRow
 import com.vincitikus.emulationstore.ui.detail.GameDetailScreen
 import com.vincitikus.emulationstore.ui.downloads.DownloadsScreen
 import com.vincitikus.emulationstore.ui.home.HomeScreen
@@ -100,12 +128,14 @@ fun AppNavHost(nav: NavHostController = rememberNavController()) {
         }
         NavHost(nav, startDestination = if (onboarded) HomeRoute else OnboardingRoute, modifier = Modifier.weight(1f)) {
             composable<OnboardingRoute> {
+                ExitOnBack()
                 OnboardingScreen(
                     onAddSource = { type, scan -> nav.navigate(SourceEditRoute(type = type.name, scan = scan, firstRun = true)) },
                     onDone = ::finishSetup,
                 )
             }
             composable<HomeRoute> {
+                ExitOnBack()
                 HomeScreen(
                     onOpenSystem = { nav.navigate(LibraryRoute(system = it)) },
                     onOpenLibrary = { nav.navigate(LibraryRoute()) },
@@ -124,6 +154,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController()) {
                     onOpenGame = { nav.navigate(DetailRoute(it)) },
                     onSearch = { nav.navigate(SearchRoute) },
                     onEditShelf = { nav.navigate(ShelfEditRoute(it)) },
+                    onOpenShelf = { nav.navigate(LibraryRoute(tab = it)) },
                 )
             }
             composable<DetailRoute> { entry ->
@@ -177,40 +208,122 @@ fun AppNavHost(nav: NavHostController = rememberNavController()) {
     )
 }
 
+/** Asks before Back closes the app. Put it before a root screen's content, so the screen's own back handling wins. */
+@Composable
+private fun ExitOnBack() {
+    var asking by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    BackHandler { asking = true }
+    if (asking) ExitDialog(
+        onExit = {
+            asking = false
+            generateSequence(context) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()?.finish()
+        },
+        onDismiss = { asking = false },
+    )
+}
+
+/** "Exit the App?": confirm exits, back stays. */
+@Composable
+internal fun ExitDialog(onExit: () -> Unit, onDismiss: () -> Unit) {
+    val confirm = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { confirm.requestFocus() } }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(str(R.string.exit_title)) },
+        confirmButton = { Button(onClick = onExit, modifier = Modifier.focusRequester(confirm)) { Text(str(R.string.action_exit)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.action_back)) } },
+        containerColor = Neon.Panel,
+    )
+}
+
 /** The Start-button menu: shortcuts that work from every screen. */
 @Composable
 private fun QuickMenu(onDismiss: () -> Unit, go: (Any) -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        // Tapping outside the panel closes the menu.
+        Box(
+            Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+            contentAlignment = Alignment.Center,
+        ) { QuickMenuPanel(onDismiss, go) }
+    }
+}
+
+private class QuickAction(val icon: ImageVector, val label: String, val detail: String? = null, val onClick: () -> Unit)
+
+/** The wide panel of the quick menu: every shortcut as a large tile, all on screen at once. */
+@Composable
+internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit) {
     val container = LocalContainer.current
     val scope = rememberCoroutineScope()
     val settings by container.settings.settings.collectAsState()
     val sync by container.sync.state.collectAsState()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(str(R.string.quick_menu)) },
-        text = {
-            Column(Modifier.widthIn(max = 440.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SettingRow(Icons.Filled.Home, str(R.string.home)) { go(HomeRoute) }
-                SettingRow(Icons.Filled.LibraryBooks, str(R.string.library)) { go(LibraryRoute()) }
-                SettingRow(Icons.Filled.Search, str(R.string.search)) { go(SearchRoute) }
-                SettingRow(Icons.Filled.Download, str(R.string.downloads_title)) { go(DownloadsRoute) }
-                SettingRow(
-                    Icons.Filled.CloudSync, str(R.string.sync_now),
-                    if (sync.running) sync.current ?: str(R.string.syncing) else null,
-                ) { container.sync.start() }
-                val carousel = settings.prefs.homeLayout == HomeLayout.Carousel
-                SettingRow(
-                    if (carousel) Icons.Filled.GridView else Icons.Filled.ViewCarousel,
-                    str(R.string.home_layout), str(if (carousel) R.string.layout_carousel else R.string.layout_grid),
-                ) {
-                    scope.launch {
-                        container.settings.updatePrefs { it.copy(homeLayout = if (carousel) HomeLayout.Grid else HomeLayout.Carousel) }
-                    }
-                }
-                SettingRow(Icons.Filled.Dns, str(R.string.sources)) { go(SourcesRoute) }
-                SettingRow(Icons.Filled.Settings, str(R.string.settings)) { go(SettingsRoute) }
-            }
+    val carousel = settings.prefs.homeLayout == HomeLayout.Carousel
+    val actions = listOf(
+        QuickAction(Icons.Filled.Home, str(R.string.home)) { go(HomeRoute) },
+        QuickAction(Icons.Filled.LibraryBooks, str(R.string.library)) { go(LibraryRoute()) },
+        QuickAction(Icons.Filled.Search, str(R.string.search)) { go(SearchRoute) },
+        QuickAction(Icons.Filled.Download, str(R.string.downloads_title)) { go(DownloadsRoute) },
+        QuickAction(Icons.Filled.CloudSync, str(R.string.sync_now), if (sync.running) sync.current ?: str(R.string.syncing) else null) {
+            container.sync.start()
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(str(R.string.action_close)) } },
-        containerColor = Neon.Panel,
+        QuickAction(
+            if (carousel) Icons.Filled.ViewCarousel else Icons.Filled.GridView,
+            str(R.string.home_layout), str(if (carousel) R.string.layout_carousel else R.string.layout_grid),
+        ) {
+            scope.launch { container.settings.updatePrefs { it.copy(homeLayout = if (carousel) HomeLayout.Grid else HomeLayout.Carousel) } }
+        },
+        QuickAction(Icons.Filled.Dns, str(R.string.sources)) { go(SourcesRoute) },
+        QuickAction(Icons.Filled.Settings, str(R.string.settings)) { go(SettingsRoute) },
     )
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    val shape = RoundedCornerShape(26.dp)
+    Column(
+        Modifier.fillMaxWidth(0.78f)
+            // Inside the menu's own window the activity does not see the buttons, so Start closes it here.
+            .onPreviewKeyEvent { event ->
+                if (event.key != Key.ButtonStart && event.key != Key.Menu) false
+                else { if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) onDismiss(); true }
+            }
+            .clip(shape)
+            .background(Neon.Panel)
+            .border(1.dp, Neon.Violet.copy(alpha = 0.45f), shape)
+            // Taps between the tiles must not fall through and close the menu.
+            .clickable(remember { MutableInteractionSource() }, indication = null) {}
+            .padding(horizontal = 22.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(str(R.string.quick_menu), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            ControllerHints(listOf(Hint(PadButton.A, str(R.string.hint_select)), Hint(PadButton.B, str(R.string.action_close))))
+        }
+        actions.chunked(4).forEachIndexed { row, chunk ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                chunk.forEachIndexed { column, action ->
+                    QuickTile(action, Modifier.weight(1f).then(if (row == 0 && column == 0) Modifier.focusRequester(first) else Modifier))
+                }
+                repeat(4 - chunk.size) { Box(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickTile(action: QuickAction, modifier: Modifier) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier.height(116.dp).neonClickable(shape, onClick = action.onClick).clip(shape).background(Neon.PanelHigh).padding(horizontal = 10.dp),
+        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(action.icon, null, tint = Neon.Cyan, modifier = Modifier.size(38.dp))
+        Text(
+            action.label, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp),
+        )
+        if (action.detail != null) Text(
+            action.detail, color = Neon.TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.labelMedium,
+        )
+    }
 }

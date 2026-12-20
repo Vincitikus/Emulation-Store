@@ -11,7 +11,12 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import com.vincitikus.emulationstore.AppContainer
 import com.vincitikus.emulationstore.data.db.DownloadEntity
@@ -155,23 +160,69 @@ class ScreenshotTest {
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun onboarding() = shoot("01-onboarding", "Welcome") { OnboardingScreen({ _, _ -> }, {}) }
+    @Test fun onboarding() = shoot("01-onboarding", "Allow File Access") { OnboardingScreen({ _, _ -> }, {}) }
+
+    @Test fun onboardingController() = shoot("01-onboarding-2-controller", "Controller Buttons") { OnboardingScreen({ _, _ -> }, {}, startPage = 1) }
 
     @Test fun onboardingNintendo() {
         runBlocking { container.settings.updatePrefs { it.copy(controllerStyle = ControllerStyle.Nintendo) } }
-        shoot("01-onboarding-nintendo", "Welcome") { OnboardingScreen({ _, _ -> }, {}) }
+        shoot("01-onboarding-nintendo", "Controller Buttons") { OnboardingScreen({ _, _ -> }, {}, startPage = 1) }
     }
 
     @Test fun onboardingPlayStation() {
         runBlocking { container.settings.updatePrefs { it.copy(controllerStyle = ControllerStyle.PlayStation) } }
-        shoot("01-onboarding-playstation", "Welcome") { OnboardingScreen({ _, _ -> }, {}) }
+        shoot("01-onboarding-playstation", "Controller Buttons") { OnboardingScreen({ _, _ -> }, {}, startPage = 1) }
     }
 
-    @Test fun homeCarousel() = shoot("02-home-carousel", "LIBRARY") { HomeScreen({}, {}, {}, {}, {}, {}) }
+    @Test fun onboardingRomFolder() = shoot("01-onboarding-3-roms", "Where Your Games Are Saved") { OnboardingScreen({ _, _ -> }, {}, startPage = 2) }
+
+    @Test fun onboardingBios() = shoot("01-onboarding-4-bios", "Where Your BIOS Files Are Saved") { OnboardingScreen({ _, _ -> }, {}, startPage = 3) }
+
+    @Test fun onboardingSources() = shoot("01-onboarding-5-sources", "Where Your Games Come From") { OnboardingScreen({ _, _ -> }, {}, startPage = 4) }
+
+    @Test fun homeCarousel() = shoot("02-home-carousel", "All Games") { HomeScreen({}, {}, {}, {}, {}, {}) }
 
     @Test fun homeGrid() {
         runBlocking { container.settings.updatePrefs { it.copy(homeLayout = HomeLayout.Grid) } }
         shoot("03-home-grid", "Super Nintendo") { HomeScreen({}, {}, {}, {}, {}, {}) }
+    }
+
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @Test fun homeCarouselTurned() {
+        var opened: String? = null
+        shoot("02-home-carousel", "All Games") { HomeScreen({ opened = it }, {}, {}, {}, {}, {}) }
+        // The first press only gives the row the focus, as on a device that was last touched.
+        repeat(3) {
+            compose.onRoot().performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionRight) }
+            compose.waitForIdle()
+        }
+        save("02-home-carousel-turned")
+        compose.onRoot().performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionCenter) }
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals("n64", opened)
+        repeat(3) { compose.onRoot().performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionLeft) } }
+        compose.waitForIdle()
+        save("02-home-carousel-wrapped")
+    }
+
+    @Test fun homeQuickMenu() = shoot("03-home-quick-menu", "Quick Menu") {
+        HomeScreen({}, {}, {}, {}, {}, {})
+        Box(Modifier.fillMaxSize().background(Neon.Night.copy(alpha = 0.6f)), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            com.vincitikus.emulationstore.ui.QuickMenuPanel({}, {})
+        }
+    }
+
+    @Test fun homeExitDialog() {
+        compose.setContent {
+            EmulationStoreTheme {
+                CompositionLocalProvider(LocalContainer provides container) { com.vincitikus.emulationstore.ui.ExitDialog({}, {}) }
+            }
+        }
+        compose.waitForIdle()
+        val dir = System.getenv("SCREENSHOT_DIR") ?: return
+        val bitmap = compose.onNode(androidx.compose.ui.test.isDialog()).captureToImage().asAndroidBitmap()
+        File(dir).mkdirs()
+        File(dir, "03-home-exit-dialog.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun library() = shoot("04-library", "Chrono Trigger") { LibraryScreen(null, null, {}, {}, {}, {}) }
@@ -183,6 +234,30 @@ class ScreenshotTest {
 
     @Test fun systemGames() = shoot("06-console-games", "Chrono Trigger") { LibraryScreen("snes", null, {}, {}, {}, {}) }
 
+    @Test fun systemGamesPlayStation() {
+        runBlocking { container.settings.updatePrefs { it.copy(controllerStyle = ControllerStyle.PlayStation) } }
+        shoot("06-console-games-playstation", "Chrono Trigger") { LibraryScreen("snes", null, {}, {}, {}, {}) }
+    }
+
+    @Test fun systemGamesNintendo() {
+        runBlocking { container.settings.updatePrefs { it.copy(controllerStyle = ControllerStyle.Nintendo) } }
+        shoot("06-console-games-nintendo", "Chrono Trigger") { LibraryScreen("snes", null, {}, {}, {}, {}) }
+    }
+
+    /** Y opens the Shelves popup on a console's page. */
+    @Test fun systemGamesShelves() {
+        val pad = kotlinx.coroutines.flow.MutableSharedFlow<com.vincitikus.emulationstore.ui.components.PadButton>(extraBufferCapacity = 4)
+        shoot("06-console-games-shelves-closed", "Chrono Trigger") {
+            CompositionLocalProvider(com.vincitikus.emulationstore.ui.components.LocalPad provides pad) { LibraryScreen("snes", null, {}, {}, {}, {}) }
+        }
+        pad.tryEmit(com.vincitikus.emulationstore.ui.components.PadButton.Y)
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Create Shelf").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
+        val dir = System.getenv("SCREENSHOT_DIR") ?: return
+        val bitmap = compose.onNode(androidx.compose.ui.test.isDialog()).captureToImage().asAndroidBitmap()
+        File(dir, "06-console-games-shelves.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     @Test fun detail() = shoot("07-game", "OTHER VERSIONS") { GameDetailScreen(marioKey, {}, {}, {}) }
 
     @Test fun downloads() = shoot("08-downloads", "Advance Wars") { DownloadsScreen({}, {}) }
@@ -191,11 +266,66 @@ class ScreenshotTest {
 
     @Test fun settings() = shoot("10-settings", "ROM folder") { SettingsScreen({}, {}, {}, {}) }
 
+    @Test fun settingsAdvanced() {
+        shoot("10-settings-advanced", "ROM folder") { SettingsScreen({}, {}, {}, {}) }
+        compose.onNodeWithText("Advanced").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("View App Log").assertExists()
+        compose.onNodeWithText("Export App Log").assertExists()
+        compose.onNodeWithText("Clear App Log").assertExists()
+        save("10-settings-advanced")
+    }
+
+    @Test fun appLogViewer() {
+        val at = java.time.Instant.parse("2026-12-20T18:02:11.120Z")
+        val log = com.vincitikus.emulationstore.data.util.AppLog
+        val lines = (
+            "==== 2026-12-20T18:02:10.901Z · App start · version 0.3.1-debug (4) · Android 15 (API 35) · ayn Odin3\n" +
+                log.format(com.vincitikus.emulationstore.data.util.LogLevel.Warning, "Exit", "An earlier run ended at 2026-12-20T17:52:40.310Z: CRASH (uncaught error in the app) · app was on screen · memory 212 MB", null, at) +
+                log.format(com.vincitikus.emulationstore.data.util.LogLevel.Info, "App", "App ready", null, at) +
+                log.format(com.vincitikus.emulationstore.data.util.LogLevel.Info, "Sync", "Sync started: 2 source(s)", null, at) +
+                log.format(com.vincitikus.emulationstore.data.util.LogLevel.Warning, "Sync", "Source \"NAS\" (Smb) failed", java.io.IOException("Connection refused: smb://guest:pw@nas.local/roms"), at) +
+                log.format(com.vincitikus.emulationstore.data.util.LogLevel.Error, "Download", "Download failed: \"Advance Wars (USA).gba\" (3.5 MB) after 5 retries", null, at)
+            ).trimEnd().lines().take(16)
+        compose.setContent {
+            EmulationStoreTheme {
+                CompositionLocalProvider(LocalContainer provides container) {
+                    com.vincitikus.emulationstore.ui.settings.AppLogDialog(lines, {}, {}, {})
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("App Log").assertExists()
+        val dir = System.getenv("SCREENSHOT_DIR") ?: return
+        val bitmap = compose.onNode(androidx.compose.ui.test.isDialog()).captureToImage().asAndroidBitmap()
+        File(dir).mkdirs()
+        File(dir, "10-settings-app-log.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     @Test fun sources() = shoot("11-sources", "Home RomM") { SourcesScreen({}, { _, _ -> }, {}) }
 
     @Test fun sourceEdit() = shoot("12-add-smb", "Share name") { SourceEditScreen(null, SourceType.Smb, false, {}, {}) }
 
-    @Test fun rommEdit() = shoot("13-edit-romm", "Pairing code") { SourceEditScreen("romm", SourceType.RomM, false, {}, {}) }
+    @Test fun rommEdit() = shoot("13-edit-romm", "API Token") { SourceEditScreen("romm", SourceType.RomM, false, {}, {}) }
+
+    @Test fun rommAdd() = shoot("13-add-romm", "Pairing Code") { SourceEditScreen(null, SourceType.RomM, false, {}, {}) }
+
+    /** Each sign-in method shows only its own fields. */
+    @Test fun rommSignInMethods() {
+        fun count(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().size
+        shoot("13-add-romm", "Pairing Code") { SourceEditScreen(null, SourceType.RomM, false, {}, {}) }
+        check(count("Pairing code") == 1 && count("Username") == 0 && count("Password") == 0 && count("API token") == 0)
+        compose.onNodeWithText("Username & Password").performScrollTo().performClick()
+        compose.waitForIdle()
+        check(count("Pairing code") == 0 && count("Username") == 1 && count("Password") == 1 && count("API token") == 0)
+        compose.onNodeWithText("Password").performScrollTo()
+        save("13-add-romm-password")
+        compose.onNodeWithText("API Token").performScrollTo().performClick()
+        compose.waitForIdle()
+        check(count("Pairing code") == 0 && count("Username") == 0 && count("Password") == 0 && count("API token") == 1)
+        compose.onNodeWithText("API token").performScrollTo()
+        save("13-add-romm-token")
+    }
 
     @Test fun consoles() = shoot("14-consoles", "Super Nintendo") { ConsolesScreen {} }
 

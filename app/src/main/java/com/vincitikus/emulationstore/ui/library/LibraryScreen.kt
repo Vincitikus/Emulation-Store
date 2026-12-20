@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterList
@@ -61,6 +62,7 @@ import com.vincitikus.emulationstore.ui.components.PadHandler
 import com.vincitikus.emulationstore.ui.components.SectionTitle
 import com.vincitikus.emulationstore.ui.components.TextInputDialog
 import com.vincitikus.emulationstore.ui.components.neonClickable
+import com.vincitikus.emulationstore.ui.shelves.ShelvesDialog
 import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
 
@@ -86,6 +88,8 @@ fun LibraryScreen(
     onOpenGame: (String) -> Unit,
     onSearch: () -> Unit,
     onEditShelf: (String) -> Unit,
+    /** Opens a shelf picked on a console's page, where shelves are not tabs. */
+    onOpenShelf: (String) -> Unit = {},
 ) {
     val vm = appViewModel(key = "library/$system") { LibraryViewModel(it, system, initialTab) }
     val ui by vm.ui.collectAsState()
@@ -94,17 +98,18 @@ fun LibraryScreen(
     var filterOpen by remember { mutableStateOf(false) }
     var newShelf by remember { mutableStateOf(false) }
     var downloadAll by remember { mutableStateOf(false) }
-    val dialogOpen = sortOpen || filterOpen || newShelf || downloadAll
+    var shelvesOpen by remember { mutableStateOf(false) }
+    val dialogOpen = sortOpen || filterOpen || newShelf || downloadAll || shelvesOpen
 
     PadHandler(enabled = !dialogOpen) {
         when (it) {
-            PadButton.Y -> onSearch()
+            PadButton.Y -> shelvesOpen = true
             PadButton.X -> filterOpen = true
             PadButton.Select -> focusedKey?.let(vm::toggleFavorite)
-            PadButton.L1 -> vm.zoom(1)
-            PadButton.R1 -> vm.zoom(-1)
-            PadButton.L2 -> vm.stepTab(-1)
-            PadButton.R2 -> vm.stepTab(1)
+            PadButton.L1 -> vm.stepTab(-1)
+            PadButton.R1 -> vm.stepTab(1)
+            PadButton.L2 -> vm.zoom(1)
+            PadButton.R2 -> vm.zoom(-1)
             else -> Unit
         }
     }
@@ -117,6 +122,7 @@ fun LibraryScreen(
             actions = {
                 IconButton(onClick = { vm.zoom(1) }) { Icon(Icons.Filled.ZoomOut, str(R.string.zoom_out)) }
                 IconButton(onClick = { vm.zoom(-1) }) { Icon(Icons.Filled.ZoomIn, str(R.string.zoom_in)) }
+                IconButton(onClick = { shelvesOpen = true }) { Icon(Icons.Filled.Bookmarks, str(R.string.action_shelves), tint = Neon.Cyan) }
                 IconButton(onClick = { sortOpen = true }) { Icon(Icons.AutoMirrored.Filled.Sort, str(R.string.sort)) }
                 IconButton(onClick = { filterOpen = true }) {
                     Icon(Icons.Filled.FilterList, str(R.string.filter), tint = if (ui.filter.isActive) Neon.Magenta else Neon.Text)
@@ -179,8 +185,9 @@ fun LibraryScreen(
                     Hint(PadButton.A, str(R.string.hint_open)),
                     Hint(PadButton.Select, str(R.string.hint_favorite)),
                     Hint(PadButton.X, str(R.string.filter)),
-                    Hint(PadButton.L1, str(R.string.hint_zoom)),
-                    Hint(PadButton.L2, str(R.string.hint_tabs)),
+                    Hint(PadButton.Y, str(R.string.action_shelves)),
+                    Hint(PadButton.L1, str(R.string.hint_tabs), PadButton.R1),
+                    Hint(PadButton.L2, str(R.string.hint_zoom), PadButton.R2),
                     Hint(PadButton.B, str(R.string.action_back)),
                 ),
                 Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
@@ -194,6 +201,17 @@ fun LibraryScreen(
         ui.sort, { vm.setSort(it); sortOpen = false }, { sortOpen = false },
     )
     if (filterOpen) FilterDialog(ui, vm::setFilter) { filterOpen = false }
+    if (shelvesOpen) ShelvesDialog(
+        ui.allShelves,
+        onPick = { shelf ->
+            shelvesOpen = false
+            if (system == null) vm.selectTab(shelf.id) else onOpenShelf(shelf.id)
+        },
+        onDismiss = { shelvesOpen = false },
+        checked = setOfNotNull(ui.shelf?.id),
+        emptyText = str(R.string.shelf_hint),
+        onCreate = { shelvesOpen = false; newShelf = true },
+    )
     if (newShelf) TextInputDialog(
         str(R.string.shelf_new), "", str(R.string.shelf_name),
         onSave = { name -> newShelf = false; vm.createShelf(name, onEditShelf) },

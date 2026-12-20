@@ -41,6 +41,16 @@ data class SourceDraft(
     val mappings: Map<String, String> = emptyMap(),
 )
 
+/** The ways to sign in to a RomM server; only the chosen one's fields are shown and used. */
+enum class SignInMethod { PairCode, Password, Token }
+
+/** The draft with every sign-in value that doesn't belong to [method] blanked. */
+fun SourceDraft.onlyFor(method: SignInMethod): SourceDraft = when (method) {
+    SignInMethod.PairCode -> copy(username = "", password = "", token = "")
+    SignInMethod.Password -> copy(pairCode = "", token = "")
+    SignInMethod.Token -> copy(pairCode = "", username = "", password = "")
+}
+
 data class Notice(val text: String, val isError: Boolean)
 
 class SourceEditViewModel(private val container: AppContainer, sourceId: String?, type: SourceType) : ViewModel() {
@@ -51,6 +61,19 @@ class SourceEditViewModel(private val container: AppContainer, sourceId: String?
     private val context = container.context
 
     var draft by mutableStateOf(existing?.toDraft() ?: SourceDraft(path = if (type == SourceType.Local) container.settings.current.romRoot.path else ""))
+        private set
+    /** How to sign in to RomM: a pairing code for a new source, else whatever the source already has. */
+    var method by mutableStateOf(
+        when {
+            existing == null -> SignInMethod.PairCode
+            !existing.auth.token.isNullOrEmpty() -> SignInMethod.Token
+            !existing.auth.username.isNullOrEmpty() -> SignInMethod.Password
+            else -> SignInMethod.PairCode
+        },
+    )
+        private set
+    /** The token this device got by pairing (or already had), as opposed to one being typed. */
+    var storedToken by mutableStateOf(existing?.auth?.token.orEmpty())
         private set
     var busy by mutableStateOf(false)
         private set
@@ -69,10 +92,15 @@ class SourceEditViewModel(private val container: AppContainer, sourceId: String?
         draft = transform(draft)
     }
 
+    fun selectMethod(next: SignInMethod) {
+        method = next
+    }
+
     /** Fills the address and code from a scanned or pasted pairing link. False when it isn't one. */
     fun applyPairingLink(text: String): Boolean {
         val link = PairingLink.parse(text) ?: return false
         draft = draft.copy(addresses = listOf(link.serverUrl.toString()) + draft.addresses.filter { it.isNotBlank() }.drop(1), pairCode = link.code, token = "")
+        method = SignInMethod.PairCode
         return true
     }
 
@@ -159,7 +187,8 @@ class SourceEditViewModel(private val container: AppContainer, sourceId: String?
 
     /** Checks the form and turns it into a source, trading a pairing code for a token first. */
     private suspend fun build(): Source {
-        val d = draft
+        // Values typed for a sign-in method that isn't selected are left out.
+        val d = if (type == SourceType.RomM) draft.onlyFor(method) else draft
         val addresses = d.addresses.map { it.trim() }.filter { it.isNotEmpty() }
         fun fail(id: Int): Nothing = throw UserMessageException(context.getString(id))
         if (type.isRemote && addresses.isEmpty()) fail(R.string.source_need_address)
@@ -174,9 +203,18 @@ class SourceEditViewModel(private val container: AppContainer, sourceId: String?
         if (type == SourceType.RomM && d.pairCode.isNotBlank()) {
             val base = ServerConfig.normalizeUrl(addresses.first())!!
             token = container.api.exchangePairCode(base, d.pairCode).rawToken
-            draft = draft.copy(token = token, pairCode = "")
+            // The code is spent; from here on the source signs in with the token it bought.
+            draft = d.copy(token = token, pairCode = "")
+            storedToken = token
+            method = SignInMethod.Token
         }
-        if (type == SourceType.RomM && token.isEmpty() && d.username.isBlank()) fail(R.string.source_need_login)
+        if (type == SourceType.RomM && token.isEmpty() && d.username.isBlank()) fail(
+            when (method) {
+                SignInMethod.PairCode -> R.string.source_need_pair_code
+                SignInMethod.Password -> R.string.source_need_username
+                SignInMethod.Token -> R.string.source_need_token
+            },
+        )
 
         val host = addresses.firstOrNull()?.let { ServerConfig.normalizeUrl(it)?.host ?: it.substringBefore(':') }
         return Source(

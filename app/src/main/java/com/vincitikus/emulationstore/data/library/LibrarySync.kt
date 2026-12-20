@@ -15,6 +15,7 @@ import com.vincitikus.emulationstore.data.source.RemoteEntry
 import com.vincitikus.emulationstore.data.source.SourceGateway
 import com.vincitikus.emulationstore.data.systems.FileNameTags
 import com.vincitikus.emulationstore.data.systems.SystemCatalog
+import com.vincitikus.emulationstore.data.util.AppLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +75,11 @@ class LibrarySync(
         val sources = settings.current.enabledSources.filter { onlySource == null || it.id == onlySource }
         _state.value = SyncState(running = true, total = sources.size)
         val errors = mutableMapOf<String, String>()
+        val startedAt = System.currentTimeMillis()
+        AppLog.info(
+            "Sync",
+            "Sync started: ${sources.size} source(s)" + (onlySystem?.let { ", only system $it" } ?: "") + (if (onlySource != null) ", one source only" else ""),
+        )
         try {
             // Rows of sources that were deleted or switched off have no owner any more.
             if (onlySystem == null && onlySource == null) {
@@ -83,16 +89,20 @@ class LibrarySync(
                 _state.update { it.copy(current = source.name, done = index) }
                 try {
                     if (source.type == SourceType.RomM) syncRomm(source, onlySystem) else syncFolders(source, onlySystem)
+                    AppLog.info("Sync", "Source \"${source.name}\" (${source.type}) synced")
                 } catch (e: CancellationException) {
+                    AppLog.info("Sync", "Sync cancelled while reading \"${source.name}\" (${source.type})")
                     throw e
                 } catch (e: Throwable) {
                     errors[source.id] = e.friendlyMessage(context)
+                    AppLog.warn("Sync", "Source \"${source.name}\" (${source.type}) failed", e)
                 }
             }
             if (onlySystem == null && onlySource == null) settings.updatePrefs { it.copy(lastSyncAt = System.currentTimeMillis()) }
             installed.refreshNow()
         } finally {
             _state.value = SyncState(running = false, errors = errors, done = sources.size, total = sources.size, finishedAt = System.currentTimeMillis())
+            AppLog.info("Sync", "Sync ended after ${System.currentTimeMillis() - startedAt} ms: ${sources.size} source(s), ${errors.size} failed")
         }
     }
 
