@@ -1,5 +1,6 @@
 package com.vincitikus.emulationstore.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +24,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -98,37 +99,33 @@ fun ControllerHints(hints: List<Hint>, modifier: Modifier = Modifier) {
 }
 
 
-/** A face button drawn the way it looks on the controller: coloured on Xbox, symbols on PlayStation. */
+/** The picture of the confirm (A) or back (B) button for a layout. */
+private fun facePicture(button: PadButton, style: ControllerStyle): Int? = when (style) {
+    ControllerStyle.Nintendo -> when (button) { PadButton.A -> R.drawable.pad_nintendo_a; PadButton.B -> R.drawable.pad_nintendo_b; else -> null }
+    ControllerStyle.Xbox -> when (button) { PadButton.A -> R.drawable.pad_xbox_a; PadButton.B -> R.drawable.pad_xbox_b; else -> null }
+    ControllerStyle.PlayStation -> when (button) { PadButton.A -> R.drawable.pad_playstation_a; PadButton.B -> R.drawable.pad_playstation_b; else -> null }
+}
+
+/** A face button as it looks on the controller of the chosen layout. */
 @Composable
 fun FaceButton(button: PadButton, style: ControllerStyle, modifier: Modifier = Modifier, size: Dp = 22.dp) {
-    val (fill, ink) = when (style) {
-        ControllerStyle.Xbox -> when (button) {
-            PadButton.A -> Color(0xFF3FAE3F) to Color.White
-            PadButton.B -> Color(0xFFD9382E) to Color.White
-            PadButton.X -> Color(0xFF2F7FE0) to Color.White
-            else -> Color(0xFFE8B923) to Color(0xFF1A1A1A)
+    val picture = facePicture(button, style)
+    if (picture != null) {
+        Image(painterResource(picture), button.glyph(style), modifier.size(size))
+    } else {
+        Box(modifier.size(size).border(1.dp, Neon.Text, CircleShape), contentAlignment = Alignment.Center) {
+            Text(button.glyph(style), color = Neon.Text, fontWeight = FontWeight.Black, fontSize = (size.value * 0.5f).sp, maxLines = 1)
         }
-        ControllerStyle.PlayStation -> Color(0xFF2B2E3B) to when (button) {
-            PadButton.A -> Color(0xFF7CB2E8)
-            PadButton.B -> Color(0xFFFF6666)
-            PadButton.X -> Color(0xFFF7A8D0)
-            else -> Color(0xFF40E2A0)
-        }
-        ControllerStyle.Nintendo -> Color(0xFFE6E6EA) to Color(0xFF1A1A1A)
     }
-    Box(
-        modifier.size(size).background(fill, CircleShape).border(1.dp, ink.copy(alpha = if (style == ControllerStyle.PlayStation) 0.9f else 0.35f), CircleShape),
-        contentAlignment = Alignment.Center,
-    ) { Text(button.glyph(style), color = ink, fontWeight = FontWeight.Black, fontSize = (size.value * 0.52f).sp, lineHeight = (size.value * 0.6f).sp, maxLines = 1) }
 }
 
 /** "(A) confirms  (B) goes back", with the buttons of the chosen layout. */
 @Composable
 fun ConfirmBackLegend(style: ControllerStyle, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        FaceButton(PadButton.A, style, size = 11.dp)
+        FaceButton(PadButton.A, style, size = 16.dp)
         Text(stringResource(R.string.controller_confirms), color = Neon.TextDim, fontSize = 13.sp, maxLines = 1)
-        FaceButton(PadButton.B, style, Modifier.padding(start = 10.dp), size = 11.dp)
+        FaceButton(PadButton.B, style, Modifier.padding(start = 10.dp), size = 16.dp)
         Text(stringResource(R.string.controller_goes_back), color = Neon.TextDim, fontSize = 13.sp, maxLines = 1)
     }
 }
