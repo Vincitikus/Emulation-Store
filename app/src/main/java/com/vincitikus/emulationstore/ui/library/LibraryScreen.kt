@@ -57,6 +57,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import com.vincitikus.emulationstore.ui.components.systemBarHeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import com.vincitikus.emulationstore.ui.LocalContainer
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
 import com.vincitikus.emulationstore.R
@@ -165,7 +167,7 @@ fun LibraryScreen(
                     Icon(Icons.Filled.FilterList, str(R.string.filter), tint = if (ui.filter.isActive) Neon.Magenta else Neon.Text)
                 }
                 IconButton(onClick = { downloadAll = true }) { Icon(Icons.Filled.Download, str(R.string.download_all)) }
-                IconButton(onClick = vm::refresh) { Icon(Icons.Filled.Refresh, str(R.string.sync_now)) }
+                SyncButton(onClick = vm::refresh)
                 IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, str(R.string.search)) }
             },
         )
@@ -345,3 +347,29 @@ private fun Set<String>.toggle(value: String): Set<String> = if (value in this) 
 
 /** How far the button hints of a console page reach down into the system bar's space. */
 private val HintsDrop = 10.dp
+
+/**
+ * Fetches the list of games again. The arrow turns while that runs, and always at least one full
+ * turn after a press, so a quick sync still shows that something happened.
+ */
+@Composable
+private fun SyncButton(onClick: () -> Unit) {
+    val running = LocalContainer.current.sync.state.collectAsState().value.running
+    val turn = remember { androidx.compose.animation.core.Animatable(0f) }
+    var presses by remember { mutableStateOf(0) }
+    LaunchedEffect(running, presses) {
+        if (!running && presses == 0) return@LaunchedEffect
+        do {
+            turn.snapTo(0f)
+            turn.animateTo(360f, androidx.compose.animation.core.tween(700, easing = androidx.compose.animation.core.LinearEasing))
+        } while (running)
+        turn.snapTo(0f)
+    }
+    IconButton(onClick = { presses++; onClick() }) {
+        Icon(
+            Icons.Filled.Refresh, str(R.string.sync_now),
+            tint = if (turn.value != 0f) Neon.Cyan else Neon.Text,
+            modifier = Modifier.graphicsLayer { rotationZ = turn.value },
+        )
+    }
+}
