@@ -1,0 +1,65 @@
+package com.vincitikus.emulationstore.ui.theme
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+
+/** Colours taken from the app logo: deep violet night, cyan and magenta neon. */
+object Neon {
+    val Night = Color(0xFF0A0612)
+    val Panel = Color(0xFF150D24)
+    val PanelHigh = Color(0xFF211437)
+    val Cyan = Color(0xFF22E5FF)
+    val Magenta = Color(0xFFFF2BD6)
+    val Violet = Color(0xFF8B5CF6)
+    val Text = Color(0xFFF1ECFF)
+    val TextDim = Color(0xFFA79BC4)
+    val Success = Color(0xFF3DF5A0)
+    val Error = Color(0xFFFF5470)
+
+    val Stripe = Brush.horizontalGradient(listOf(Cyan, Magenta))
+}
+
+private val Scheme = darkColorScheme(
+    primary = Neon.Cyan,
+    onPrimary = Neon.Night,
+    secondary = Neon.Magenta,
+    onSecondary = Neon.Night,
+    tertiary = Neon.Violet,
+    background = Neon.Night,
+    onBackground = Neon.Text,
+    surface = Neon.Panel,
+    onSurface = Neon.Text,
+    surfaceVariant = Neon.PanelHigh,
+    onSurfaceVariant = Neon.TextDim,
+    surfaceContainer = Neon.Panel,
+    surfaceContainerHigh = Neon.PanelHigh,
+    surfaceContainerHighest = Neon.PanelHigh,
+    error = Neon.Error,
+    outline = Color(0xFF3B2A5C),
+)
+
+private val Base = Typography()
+private val Display = FontFamily.SansSerif
+
+private val AppTypography = Base.copy(
+    headlineLarge = Base.headlineLarge.copy(fontFamily = Display, fontWeight = FontWeight.Black, letterSpacing = 0.5.sp),
+    headlineMedium = Base.headlineMedium.copy(fontFamily = Display, fontWeight = FontWeight.Bold),
+    titleLarge = Base.titleLarge.copy(fontWeight = FontWeight.Bold),
+    titleMedium = Base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+    labelLarge = Base.labelLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp),
+)
+
+val CaptionStyle = TextStyle(fontSize = 12.sp, color = Neon.TextDim)
+
+@Composable
+fun EmulationStoreTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = Scheme, typography = AppTypography, content = content)
+}
