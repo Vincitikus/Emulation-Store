@@ -222,34 +222,32 @@ fun ControllerDiagram(style: ControllerStyle, mode: PadDiagramMode, modifier: Mo
             val end = spot.line.last()
             val y = d(BodyTop + spot.labelY) - (LabelH / 2).dp
             when (spot.side) {
-                Side.Right -> PadLabel(str(function), spot.button, style, right = true, labelWidth, Modifier.offset(left + d(RightEnd) + 6.dp, y))
-                Side.Left -> PadLabel(str(function), spot.button, style, right = false, labelWidth, Modifier.offset(0.dp, y))
+                Side.Right -> PadLabel(str(function), right = true, labelWidth, Modifier.offset(left + d(RightEnd) + 6.dp, y))
+                Side.Left -> PadLabel(str(function), right = false, labelWidth, Modifier.offset(0.dp, y))
                 // Above the controller the label ends, or starts, at its line.
-                Side.OverLeft -> PadLabel(str(function), spot.button, style, right = false, OverLabelW.dp, Modifier.offset(left + d(end.x) - (6f + OverLabelW).dp, y))
-                Side.OverRight -> PadLabel(str(function), spot.button, style, right = true, OverLabelW.dp, Modifier.offset(left + d(end.x) + 6.dp, y))
+                Side.OverLeft -> PadLabel(str(function), right = false, OverLabelW.dp, Modifier.offset(left + d(end.x) - (6f + OverLabelW).dp, y))
+                Side.OverRight -> PadLabel(str(function), right = true, OverLabelW.dp, Modifier.offset(left + d(end.x) + 6.dp, y))
             }
         }
-        PadLabel(str(R.string.pad_fn_move), null, style, right = false, labelWidth, Modifier.offset(0.dp, d(BodyTop + MoveY) - (LabelH / 2).dp))
+        PadLabel(str(R.string.pad_fn_move), right = false, labelWidth, Modifier.offset(0.dp, d(BodyTop + MoveY) - (LabelH / 2).dp))
     }
 }
 
 private const val OverLabelW = 150f
 
-/** One function beside the controller, with the button's picture on the side nearest its line. */
+/** One function beside the controller, as text at the end of its line. */
 @Composable
-private fun PadLabel(text: String, button: PadButton?, style: ControllerStyle, right: Boolean, width: Dp, modifier: Modifier) {
+private fun PadLabel(text: String, right: Boolean, width: Dp, modifier: Modifier) {
     Row(
         modifier.width(width).height(LabelH.dp),
         horizontalArrangement = if (right) Arrangement.Start else Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (right && button != null) FaceButton(button, style, size = 20.dp)
         Text(
             text, color = Neon.Text, fontSize = 12.sp, lineHeight = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
             textAlign = if (right) TextAlign.Start else TextAlign.End,
             modifier = Modifier.weight(1f, fill = false).padding(horizontal = 4.dp),
         )
-        if (!right && button != null) FaceButton(button, style, size = 20.dp)
     }
 }
 

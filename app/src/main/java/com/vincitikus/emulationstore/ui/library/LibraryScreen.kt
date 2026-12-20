@@ -157,8 +157,8 @@ fun LibraryScreen(
             },
         )
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 1.dp, bottom = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             TabChip(str(R.string.tab_all), ui.tab == LibraryViewModel.TabAll, Modifier.focusRequester(allTab)) { vm.selectTab(LibraryViewModel.TabAll) }
             TabChip(str(R.string.tab_installed), ui.tab == LibraryViewModel.TabInstalled) { vm.selectTab(LibraryViewModel.TabInstalled) }
@@ -271,12 +271,12 @@ fun TabChip(label: String, selected: Boolean, modifier: Modifier = Modifier, onC
     Text(
         label,
         color = if (selected) Neon.Night else Neon.Text,
-        style = MaterialTheme.typography.labelLarge,
+        style = MaterialTheme.typography.labelMedium,
         maxLines = 1,
         modifier = modifier
             .neonClickable(shape, onClick = onClick)
             .background(if (selected) Neon.Cyan else Neon.PanelHigh, shape)
-            .padding(horizontal = 14.dp, vertical = 5.dp),
+            .padding(horizontal = 12.dp, vertical = 3.dp),
     )
 }
 
