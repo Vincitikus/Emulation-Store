@@ -60,16 +60,19 @@ import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
 
-/** The slim bar at the top of a screen: back or the app's logo, the title with a short detail beside it, then actions. */
+/** The slim bar at the top of a screen: back, a [leading] button or the app's logo, the title with a short detail beside it, then actions. */
 @Composable
 fun NeonTopBar(
     title: String,
     onBack: (() -> Unit)? = null,
     subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(Modifier.fillMaxWidth().height(TopBarHeight).padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.width(44.dp)) {
+        if (leading != null) Box(Modifier.padding(start = 4.dp)) {
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp, content = leading)
+        } else if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.width(44.dp)) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = str(R.string.action_back), modifier = Modifier.size(20.dp))
         } else Image(
             painterResource(R.drawable.app_logo), contentDescription = null,

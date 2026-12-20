@@ -130,8 +130,10 @@ fun HomeScreen(
 
     Column(Modifier.fillMaxSize()) {
         NeonTopBar(
-            title = str(R.string.app_name),
+            // No logo or name here: settings on the left, search and downloads on the right.
+            title = "",
             subtitle = syncLine(sync),
+            leading = { IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, str(R.string.settings)) } },
             actions = {
                 if (sync.running) CircularProgressIndicator(Modifier.size(20.dp), color = Neon.Cyan, strokeWidth = 2.dp)
                 else if (sync.errors.isNotEmpty()) IconButton(onClick = onSources) {
@@ -148,7 +150,6 @@ fun HomeScreen(
                             .defaultMinSize(minWidth = 12.dp).background(Neon.Magenta, RoundedCornerShape(50)).padding(horizontal = 3.dp, vertical = 2.dp),
                     )
                 }
-                IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, str(R.string.settings)) }
             },
         )
         val current = library
