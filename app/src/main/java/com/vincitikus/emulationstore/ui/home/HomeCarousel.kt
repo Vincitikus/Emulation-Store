@@ -1,6 +1,11 @@
 package com.vincitikus.emulationstore.ui.home
 
 import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -19,8 +24,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LibraryBooks
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -208,27 +211,62 @@ private fun CarouselCard(
     ) { content() }
 }
 
-/** The texts every card shows under its picture: name, a line of details and the number of games. */
+/** The texts under a card's picture: its name (left out when the logo already says it), details and the number of games. */
 @Composable
-private fun CardTexts(title: String, detail: String?, games: String, color: Color) {
-    Text(
+private fun CardTexts(title: String?, detail: String?, games: String, color: Color) {
+    if (title != null) Text(
         title, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
         style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 14.dp),
     )
     if (detail != null) Text(
         detail, color = Neon.TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp),
+        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = if (title == null) 16.dp else 2.dp),
     )
     Pill(games, color, Modifier.padding(top = 10.dp))
+}
+
+/** A game: where it stands on its shelf, how big it is, its colour and how far it leans. */
+private class ShelfGame(val x: Float, val width: Float, val height: Float, val color: Color, val lean: Float = 0f)
+
+private val TopShelf = listOf(
+    ShelfGame(0.07f, 0.07f, 0.80f, Neon.Cyan), ShelfGame(0.15f, 0.09f, 0.92f, Neon.Magenta), ShelfGame(0.25f, 0.06f, 0.72f, Neon.Violet),
+    ShelfGame(0.32f, 0.08f, 0.86f, Color(0xFFFFC857)), ShelfGame(0.41f, 0.07f, 0.78f, Neon.Cyan), ShelfGame(0.52f, 0.08f, 0.84f, Neon.Magenta, lean = 14f),
+    ShelfGame(0.66f, 0.09f, 0.90f, Neon.Violet), ShelfGame(0.76f, 0.07f, 0.74f, Neon.Cyan), ShelfGame(0.84f, 0.08f, 0.88f, Neon.Magenta),
+)
+private val BottomShelf = listOf(
+    ShelfGame(0.07f, 0.09f, 0.88f, Neon.Magenta), ShelfGame(0.17f, 0.07f, 0.76f, Neon.Cyan), ShelfGame(0.25f, 0.08f, 0.92f, Neon.Violet),
+    ShelfGame(0.37f, 0.08f, 0.82f, Neon.Cyan, lean = -12f), ShelfGame(0.49f, 0.07f, 0.74f, Color(0xFFFFC857)), ShelfGame(0.57f, 0.09f, 0.90f, Neon.Magenta),
+    ShelfGame(0.67f, 0.06f, 0.70f, Neon.Cyan), ShelfGame(0.74f, 0.08f, 0.86f, Neon.Violet), ShelfGame(0.83f, 0.09f, 0.80f, Color(0xFFFFC857)),
+)
+
+/** The picture on the All Games card: two shelves full of game cases. */
+@Composable
+private fun GameShelf(modifier: Modifier) {
+    Canvas(modifier) {
+        val board = size.height * 0.045f
+        val rowHeight = size.height / 2
+        listOf(TopShelf, BottomShelf).forEachIndexed { row, games ->
+            val floor = rowHeight * (row + 1) - board
+            games.forEach { game ->
+                val w = game.width * size.width
+                val h = game.height * (rowHeight - board * 1.6f)
+                val left = game.x * size.width
+                rotate(game.lean, pivot = Offset(left + w / 2, floor)) {
+                    drawRoundRect(game.color.copy(alpha = 0.9f), Offset(left, floor - h), Size(w, h), CornerRadius(w * 0.18f))
+                    // The label band across each spine.
+                    drawRoundRect(Color.White.copy(alpha = 0.55f), Offset(left + w * 0.22f, floor - h * 0.82f), Size(w * 0.56f, h * 0.2f), CornerRadius(w * 0.1f))
+                }
+            }
+            drawRoundRect(Neon.Text.copy(alpha = 0.85f), Offset(0f, floor), Size(size.width, board), CornerRadius(board / 2))
+        }
+    }
 }
 
 @Composable
 private fun AllGamesFace(title: String, games: String, cardHeight: Dp) {
     val art = cardHeight * 0.46f
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(art).background(Neon.Magenta.copy(alpha = 0.18f), RoundedCornerShape(art * 0.22f)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.LibraryBooks, null, tint = Neon.Magenta, modifier = Modifier.size(art * 0.58f))
-        }
+        GameShelf(Modifier.size(art * 1.5f, art))
         CardTexts(title, null, games, Neon.Magenta)
     }
 }
@@ -251,7 +289,7 @@ private fun SystemFace(system: LibrarySystem, cardHeight: Dp) {
             )
         } else SystemIcon(look, system.slug, art)
         CardTexts(
-            system.name,
+            system.name.takeIf { logo == 0 },
             listOfNotNull(system.info?.maker, system.info?.year?.toString()).joinToString(" · ").ifEmpty { null },
             gamesCount(system.count),
             look.color,
