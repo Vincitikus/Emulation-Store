@@ -155,10 +155,7 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
                         2 -> {
                             Text(str(R.string.setup_games_saved_text), color = Neon.TextDim, style = MaterialTheme.typography.bodyMedium)
                             RomFolderRow()
-                            FolderLayout(
-                                str(R.string.setup_roms_layout_text),
-                                listOf("roms/", "snes/", "${str(R.string.setup_layout_game)} 1.sfc", "${str(R.string.setup_layout_game)} 2.sfc", "psx/", "${str(R.string.setup_layout_game)} 3.chd"),
-                            )
+                            FolderLayout(str(R.string.setup_roms_layout_text), "roms", str(R.string.setup_layout_games))
                         }
                         3 -> BiosPage()
                         else -> {
@@ -311,27 +308,29 @@ private fun ModeOption(label: String, selected: Boolean, onClick: () -> Unit) {
 private fun BiosPage() {
     Text(str(R.string.setup_bios_text), color = Neon.TextDim, style = MaterialTheme.typography.bodyMedium)
     BiosFolderRow()
-    FolderLayout(str(R.string.setup_bios_layout_text), listOf("bios/", "psx/", "scph5501.bin", "dc/", "dc_boot.bin"))
+    FolderLayout(str(R.string.setup_bios_layout_text), "bios", str(R.string.setup_layout_bios_files))
 }
 
 /**
- * An explanation with a folder tree beside it. [tree] is the folder under the root, then each
- * console folder followed by the files in it.
+ * How folder-based sources are expected to be laid out, as one line of steps from the root
+ * folder down to the files: Root Folder > roms > Console > Games.
  */
 @Composable
-private fun FolderLayout(text: String, tree: List<String>) {
-    val lines = buildString {
-        append(str(R.string.setup_layout_root)).append("/")
-        tree.forEachIndexed { index, entry ->
-            val depth = if (index == 0) 1 else if (entry.endsWith("/")) 2 else 3
-            append("\n").append("    ".repeat(depth)).append(entry)
+private fun FolderLayout(text: String, folder: String, files: String) {
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text, color = Neon.TextDim, style = MaterialTheme.typography.labelMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            val steps = listOf(str(R.string.setup_layout_root), folder, str(R.string.setup_layout_console), files)
+            steps.forEachIndexed { index, step ->
+                if (index > 0) Text("›", color = Neon.TextDim, style = MaterialTheme.typography.titleMedium)
+                // The folder that has to carry exactly this name stands out.
+                val fixed = index == 1
+                Text(
+                    step, color = if (fixed) Neon.Cyan else Neon.Text, maxLines = 1,
+                    fontFamily = if (fixed) FontFamily.Monospace else null, style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.background(if (fixed) Neon.Cyan.copy(alpha = 0.14f) else Neon.Panel, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 7.dp),
+                )
+            }
         }
-    }
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, color = Neon.TextDim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Text(
-            lines, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 17.sp, color = Neon.Text,
-            modifier = Modifier.width(280.dp).background(Neon.Panel, RoundedCornerShape(14.dp)).padding(horizontal = 18.dp, vertical = 12.dp),
-        )
     }
 }
