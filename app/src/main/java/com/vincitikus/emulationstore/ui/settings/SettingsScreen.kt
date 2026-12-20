@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.SdStorage
@@ -159,6 +160,19 @@ fun SettingsScreen(onChangeServer: () -> Unit, onSignedOut: () -> Unit, onBack: 
 
             item { Section("About") }
             item { SettingRow(Icons.Filled.Info, "Emulation Store", "Version ${BuildConfigInfo.versionName(context)}") {} }
+            item {
+                SettingRow(
+                    Icons.Filled.Favorite, "Console logos",
+                    "Monochrome Gaming Logos by HVR88 · github.com/HVR88/Monochrome-Gaming-Logos",
+                    tint = Neon.Magenta,
+                ) {
+                    runCatching {
+                        context.startActivity(
+                            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(LogosUrl)),
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -208,6 +222,8 @@ fun SettingsScreen(onChangeServer: () -> Unit, onSignedOut: () -> Unit, onBack: 
         )
     }
 }
+
+private const val LogosUrl = "https://github.com/HVR88/Monochrome-Gaming-Logos"
 
 @Composable
 private fun Section(title: String) {

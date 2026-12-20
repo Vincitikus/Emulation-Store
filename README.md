@@ -29,3 +29,7 @@ Requires JDK 17+ and the Android SDK (compile SDK 37.2).
 ```
 
 Release builds are signed when a `keystore.properties` file (storeFile, storePassword, keyAlias, keyPassword) sits in the project root.
+
+## Credits
+
+Console logos are from [Monochrome Gaming Logos](https://github.com/HVR88/Monochrome-Gaming-Logos) by HVR88. Console names and logos are trademarks of their owners and are used only to identify systems.

@@ -148,7 +148,7 @@ private fun PlatformShelf(platforms: List<Platform>, onOpenPlatform: (Int) -> Un
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.weight(0.6f))
             when (focused) {
-                is ShelfEntry.System -> SystemWordmark(focused.look, focused.platform.displayName)
+                is ShelfEntry.System -> SystemWordmark(focused.look, focused.platform.displayName, focused.platform.slug)
                 else -> SystemWordmark(SystemLook("ALL", Neon.Magenta, com.vincitikus.emulationstore.data.systems.DeviceKind.Other, null), "Library")
             }
             Spacer(Modifier.height(24.dp))

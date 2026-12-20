@@ -7,6 +7,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,21 +58,26 @@ fun systemLook(slug: String, fsSlug: String, name: String): SystemLook {
 }
 
 /**
- * A system's icon. Uses a bundled image named `sys_<slug>` when the APK ships one,
- * otherwise draws a neon badge from the device shape and short name.
+ * The bundled console logo for a system (from Monochrome Gaming Logos by HVR88), or 0 when the
+ * APK has none. Logos are white on transparent so they can be tinted.
  */
 @SuppressLint("DiscouragedApi")
 @Composable
-fun SystemIcon(look: SystemLook, slug: String, size: Dp, modifier: Modifier = Modifier) {
+fun rememberSystemLogo(look: SystemLook, slug: String): Int {
     val context = LocalContext.current
-    val resId = remember(slug, look.info) {
+    return remember(slug, look.info) {
         val key = (look.info?.slug ?: slug).replace('-', '_').lowercase()
         context.resources.getIdentifier("sys_$key", "drawable", context.packageName)
     }
-    if (resId != 0) {
-        Image(painterResource(resId), contentDescription = look.short, modifier = modifier.size(size))
-        return
-    }
+}
+
+/**
+ * A system's square icon: its console logo tinted in the system colour, or a neon badge with
+ * the device shape and short name for systems without a bundled logo.
+ */
+@Composable
+fun SystemIcon(look: SystemLook, slug: String, size: Dp, modifier: Modifier = Modifier) {
+    val logo = rememberSystemLogo(look, slug)
     val shape = RoundedCornerShape(size * 0.22f)
     Box(
         modifier
@@ -75,6 +86,15 @@ fun SystemIcon(look: SystemLook, slug: String, size: Dp, modifier: Modifier = Mo
             .border(1.5.dp, look.color.copy(alpha = 0.8f), shape),
         contentAlignment = Alignment.Center,
     ) {
+        if (logo != 0) {
+            Image(
+                painterResource(logo), contentDescription = look.short,
+                colorFilter = ColorFilter.tint(look.color),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize().padding(size * 0.12f),
+            )
+            return@Box
+        }
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(size * 0.08f)) {
             Icon(kindIcon(look.kind), contentDescription = null, tint = look.color, modifier = Modifier.size(size * 0.42f))
             Text(
@@ -91,9 +111,29 @@ fun SystemIcon(look: SystemLook, slug: String, size: Dp, modifier: Modifier = Mo
     }
 }
 
-/** A big neon wordmark for the home carousel. */
+/** A big neon wordmark for the home carousel: the console logo with a glow, or its short name. */
 @Composable
-fun SystemWordmark(look: SystemLook, name: String, modifier: Modifier = Modifier) {
+fun SystemWordmark(look: SystemLook, name: String, slug: String = "", modifier: Modifier = Modifier) {
+    val logo = rememberSystemLogo(look, slug)
+    if (logo != 0) {
+        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.height(110.dp).fillMaxWidth(0.6f), contentAlignment = Alignment.Center) {
+            Image(
+                painterResource(logo), null, colorFilter = ColorFilter.tint(look.color),
+                contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().blur(18.dp, BlurredEdgeTreatment.Unbounded),
+            )
+            Image(
+                painterResource(logo), name, colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.92f)),
+                contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Text(
+            name.uppercase(), maxLines = 1, modifier = Modifier.padding(top = 10.dp),
+            style = TextStyle(color = look.color, fontWeight = FontWeight.Bold, fontSize = 14.sp, letterSpacing = 4.sp),
+        )
+        }
+        return
+    }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             look.short,
