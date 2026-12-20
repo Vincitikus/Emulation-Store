@@ -75,6 +75,7 @@ import com.vincitikus.emulationstore.ui.components.PadHandler
 import com.vincitikus.emulationstore.ui.components.SectionTitle
 import com.vincitikus.emulationstore.ui.components.TextInputDialog
 import com.vincitikus.emulationstore.ui.components.neonClickable
+import com.vincitikus.emulationstore.ui.components.roomForGlow
 import com.vincitikus.emulationstore.ui.shelves.ShelvesDialog
 import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
@@ -189,7 +190,7 @@ fun LibraryScreen(
                 )
                 else -> LazyVerticalGrid(
                     columns = GridCells.Adaptive(ZoomSizes[ui.zoom.coerceIn(0, 4)]),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -198,6 +199,7 @@ fun LibraryScreen(
                             game, ui.badges,
                             showSystem = system == null,
                             onClick = { onOpenGame(game.key) },
+                            modifier = Modifier.roomForGlow(),
                             sourceBadge = if (ui.showSourceBadges) sourceBadge(game.sourceIds, ui.sourceNames) else null,
                             onFocused = { focusedKey = game.key },
                         )
@@ -205,8 +207,9 @@ fun LibraryScreen(
                 }
             }
         }
-        // The button hints have a strip of their own under the games, right above the system bar, so they never cover a game.
-        Box(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = systemBarHeight() + 2.dp), contentAlignment = Alignment.Center) {
+        // The button hints have a thin strip of their own under the games, so they never cover a game. It sits low,
+        // partly in the system bar's space: the hints are small enough to stay clear of the gesture handle.
+        Box(Modifier.fillMaxWidth().padding(bottom = (systemBarHeight() - HintsDrop).coerceAtLeast(2.dp)), contentAlignment = Alignment.Center) {
             ControllerHints(
                 listOf(
                     Hint(PadButton.A, str(R.string.hint_open)),
@@ -327,3 +330,6 @@ private fun FilterDialog(ui: LibraryUi, onChange: (LibraryFilter) -> Unit, onDis
 }
 
 private fun Set<String>.toggle(value: String): Set<String> = if (value in this) this - value else this + value
+
+/** How far the button hints of a console page reach down into the system bar's space. */
+private val HintsDrop = 10.dp

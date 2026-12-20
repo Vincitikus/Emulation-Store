@@ -1,5 +1,10 @@
 package com.vincitikus.emulationstore.ui.components
 
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -104,3 +109,23 @@ fun systemBarHeight(): Dp = WindowInsets.navigationBars.asPaddingValues().calcul
 
 @Composable
 fun rememberFocusInteraction() = remember { MutableInteractionSource() }
+
+/**
+ * Scrolling brings a focused item just inside the edge of a list, which cuts off its outline and
+ * glow there. This asks for [room] more above and below, so the whole lit item is in view.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun Modifier.roomForGlow(room: androidx.compose.ui.unit.Dp = 22.dp): Modifier = composed {
+    val requester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var size by remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    val extra = with(androidx.compose.ui.platform.LocalDensity.current) { room.toPx() }
+    this
+        .onSizeChanged { size = it }
+        .bringIntoViewRequester(requester)
+        .onFocusChanged {
+            if (it.hasFocus) scope.launch {
+                requester.bringIntoView(androidx.compose.ui.geometry.Rect(0f, -extra, size.width.toFloat(), size.height + extra))
+            }
+        }
+}

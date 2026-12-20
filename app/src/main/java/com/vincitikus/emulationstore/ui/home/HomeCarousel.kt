@@ -202,7 +202,7 @@ private fun CarouselCard(
             }
             .evenGlow(
                 if (ownColors) listOf(color) else NeonGlow, shape,
-                (if (focused) 28.dp else 18.dp) * near, alpha = 0.9f * near,
+                (if (focused) 17.dp else 11.dp) * near, alpha = 0.9f * near,
             )
             .clip(shape)
             .background(Neon.Panel)
