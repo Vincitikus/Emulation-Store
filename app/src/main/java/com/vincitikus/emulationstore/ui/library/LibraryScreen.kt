@@ -122,7 +122,7 @@ fun LibraryScreen(
 
     PadHandler(enabled = !dialogOpen) {
         when (it) {
-            PadButton.Y -> filterOpen = true
+            PadButton.Y -> onSearch()
             PadButton.X -> shelvesOpen = true
             PadButton.Select -> focusedKey?.let(vm::toggleFavorite)
             PadButton.L1 -> vm.stepTab(-1)
@@ -160,7 +160,8 @@ fun LibraryScreen(
                 IconButton(onClick = { shelvesOpen = true }) { Icon(Icons.Filled.Bookmarks, str(R.string.action_shelves)) }
                 if (bios.isNotEmpty()) IconButton(onClick = { biosOpen = true }) { Icon(Icons.Filled.Memory, str(R.string.bios_files)) }
                 IconButton(onClick = { sortOpen = true }) { Icon(Icons.AutoMirrored.Filled.Sort, str(R.string.sort)) }
-                IconButton(onClick = { filterOpen = true }) {
+                // A console's page has no filter: Y searches there. All Games and shelves keep the filter in the bar.
+                if (system == null) IconButton(onClick = { filterOpen = true }) {
                     Icon(Icons.Filled.FilterList, str(R.string.filter), tint = if (ui.filter.isActive) Neon.Magenta else Neon.Text)
                 }
                 IconButton(onClick = { downloadAll = true }) { Icon(Icons.Filled.Download, str(R.string.download_all)) }
@@ -225,7 +226,7 @@ fun LibraryScreen(
                 listOf(
                     Hint(PadButton.A, str(R.string.hint_open)),
                     Hint(PadButton.Select, str(R.string.hint_favorite)),
-                    Hint(PadButton.Y, str(R.string.filter)),
+                    Hint(PadButton.Y, str(R.string.search)),
                     Hint(PadButton.X, str(R.string.action_shelves)),
                     Hint(PadButton.L1, str(R.string.hint_tabs), PadButton.R1),
                     Hint(PadButton.L2, str(R.string.hint_zoom), PadButton.R2),
