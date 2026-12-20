@@ -157,8 +157,8 @@ fun LibraryScreen(
             actions = {
                 IconButton(onClick = { vm.zoom(1) }) { Icon(Icons.Filled.ZoomOut, str(R.string.zoom_out)) }
                 IconButton(onClick = { vm.zoom(-1) }) { Icon(Icons.Filled.ZoomIn, str(R.string.zoom_in)) }
-                IconButton(onClick = { shelvesOpen = true }) { Icon(Icons.Filled.Bookmarks, str(R.string.action_shelves), tint = Neon.Cyan) }
-                if (bios.isNotEmpty()) IconButton(onClick = { biosOpen = true }) { Icon(Icons.Filled.Memory, str(R.string.bios_files), tint = Neon.Cyan) }
+                IconButton(onClick = { shelvesOpen = true }) { Icon(Icons.Filled.Bookmarks, str(R.string.action_shelves)) }
+                if (bios.isNotEmpty()) IconButton(onClick = { biosOpen = true }) { Icon(Icons.Filled.Memory, str(R.string.bios_files)) }
                 IconButton(onClick = { sortOpen = true }) { Icon(Icons.AutoMirrored.Filled.Sort, str(R.string.sort)) }
                 IconButton(onClick = { filterOpen = true }) {
                     Icon(Icons.Filled.FilterList, str(R.string.filter), tint = if (ui.filter.isActive) Neon.Magenta else Neon.Text)
