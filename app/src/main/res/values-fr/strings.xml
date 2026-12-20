@@ -42,8 +42,8 @@
     <string name="consoles">Consoles</string>
     <string name="consoles_subtitle">Dossier et options de décompression par console</string>
     <string name="controller_buttons">Boutons de la manette</string>
-    <string name="controller_confirms">confirme</string>
-    <string name="controller_goes_back">revient</string>
+    <string name="controller_confirms">Confirme</string>
+    <string name="controller_goes_back">Revient</string>
     <string name="controller_pick">Choisissez votre disposition de manette préférée</string>
     <string name="delete_text">« %1$s » sera supprimé de votre dossier de ROM. Vous pourrez le retélécharger plus tard.</string>
     <string name="delete_title">Supprimer de cet appareil ?</string>

@@ -119,16 +119,16 @@ fun FaceButton(button: PadButton, style: ControllerStyle, modifier: Modifier = M
     Box(
         modifier.size(size).background(fill, CircleShape).border(1.dp, ink.copy(alpha = 0.35f), CircleShape),
         contentAlignment = Alignment.Center,
-    ) { Text(button.glyph(style), color = ink, fontWeight = FontWeight.Black, fontSize = (size.value * 0.52f).sp, maxLines = 1) }
+    ) { Text(button.glyph(style), color = ink, fontWeight = FontWeight.Black, fontSize = (size.value * 0.52f).sp, lineHeight = (size.value * 0.6f).sp, maxLines = 1) }
 }
 
 /** "(A) confirms  (B) goes back", with the buttons of the chosen layout. */
 @Composable
 fun ConfirmBackLegend(style: ControllerStyle, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        FaceButton(PadButton.A, style)
+        FaceButton(PadButton.A, style, size = 11.dp)
         Text(stringResource(R.string.controller_confirms), color = Neon.TextDim, fontSize = 13.sp, maxLines = 1)
-        FaceButton(PadButton.B, style, Modifier.padding(start = 10.dp))
+        FaceButton(PadButton.B, style, Modifier.padding(start = 10.dp), size = 11.dp)
         Text(stringResource(R.string.controller_goes_back), color = Neon.TextDim, fontSize = 13.sp, maxLines = 1)
     }
 }

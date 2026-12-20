@@ -42,8 +42,8 @@
     <string name="consoles">Consoles</string>
     <string name="consoles_subtitle">Pasta e opções de descompactação por console</string>
     <string name="controller_buttons">Botões do controle</string>
-    <string name="controller_confirms">confirma</string>
-    <string name="controller_goes_back">volta</string>
+    <string name="controller_confirms">Confirma</string>
+    <string name="controller_goes_back">Volta</string>
     <string name="controller_pick">Escolha o layout de controle que preferir</string>
     <string name="delete_text">\"%1$s\" será excluído da sua pasta de ROMs. Você pode baixá-lo de novo depois.</string>
     <string name="delete_title">Excluir deste dispositivo?</string>

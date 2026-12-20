@@ -42,8 +42,8 @@
     <string name="consoles">Consolas</string>
     <string name="consoles_subtitle">Carpeta y opciones de descompresión por consola</string>
     <string name="controller_buttons">Botones del mando</string>
-    <string name="controller_confirms">confirma</string>
-    <string name="controller_goes_back">vuelve</string>
+    <string name="controller_confirms">Confirma</string>
+    <string name="controller_goes_back">Vuelve</string>
     <string name="controller_pick">Elige tu diseño de mando preferido</string>
     <string name="delete_text">«%1$s» se eliminará de tu carpeta de ROM. Puedes volver a descargarlo después.</string>
     <string name="delete_title">¿Eliminar de este dispositivo?</string>
