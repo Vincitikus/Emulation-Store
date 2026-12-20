@@ -258,6 +258,57 @@ class ScreenshotTest {
         File(dir, "06-console-games-shelves.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    /** The BIOS button on a console's page opens the list of its BIOS files, one in each state. */
+    @Test fun systemGamesBios() {
+        fun file(name: String, size: Long) = com.vincitikus.emulationstore.data.bios.BiosFile("romm", "psx", name, name, size)
+        val files = listOf(file("scph1001.bin", 524_288), file("scph5501.bin", 524_288), file("scph7001.bin", 524_288), file("ps1_rom.bin", 4_089_584))
+        runBlocking {
+            container.bios.replace("romm", files)
+            val onDevice = com.vincitikus.emulationstore.data.bios.BiosStorage.target(container.settings.current, "psx", files[0].fileName)
+            onDevice.parentFile!!.mkdirs()
+            onDevice.writeBytes(ByteArray(524_288))
+            fun queued(file: com.vincitikus.emulationstore.data.bios.BiosFile, status: DownloadStatus, done: Long = 0, error: String? = null) =
+                DownloadEntity(file.downloadKey, file.fileName, "psx", "PlayStation", null, "romm", file.remoteKey, file.fileName, "/tmp/b", false, false, status, done, file.sizeBytes, error = error)
+            container.database.downloads().upsert(queued(files[1], DownloadStatus.Downloading, done = 200_000))
+            container.database.downloads().upsert(queued(files[3], DownloadStatus.Failed, error = "The server took too long to answer."))
+        }
+        shoot("06-console-games-bios-closed", "Crash Bandicoot") { LibraryScreen("psx", null, {}, {}, {}, {}) }
+        compose.waitUntil(10_000) { compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("BIOS Files")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("BIOS Files")).performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Download All").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
+        compose.onNodeWithText("2 missing files").assertExists()
+        compose.onNodeWithText("512 KB · Installed").assertExists()
+        compose.onNodeWithText("512 KB · Downloading 38%").assertExists()
+        compose.onNodeWithText("512 KB · Missing").assertExists()
+        compose.onNodeWithText("3.9 MB · The server took too long to answer.").assertExists()
+        val dir = System.getenv("SCREENSHOT_DIR") ?: return
+        val bitmap = compose.onNode(androidx.compose.ui.test.isDialog()).captureToImage().asAndroidBitmap()
+        File(dir, "06-console-games-bios.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** A console without BIOS files from any source has no BIOS button. */
+    @Test fun systemGamesWithoutBiosHaveNoBiosButton() {
+        shoot("06-console-games", "Chrono Trigger") { LibraryScreen("snes", null, {}, {}, {}, {}) }
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("BIOS Files")).assertDoesNotExist()
+    }
+
+    @Test fun biosOffer() {
+        val files = List(3) { com.vincitikus.emulationstore.data.bios.BiosFile("romm", "psx", "scph$it.bin", "$it") }
+        compose.setContent {
+            EmulationStoreTheme {
+                com.vincitikus.emulationstore.ui.bios.BiosOfferDialog(com.vincitikus.emulationstore.ui.bios.BiosOffer("psx", "PlayStation", files), {}, {})
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Download BIOS Files Too?").assertExists()
+        compose.onNodeWithText("PlayStation is missing 3 BIOS files on this device. Download them as well?").assertExists()
+        compose.onNodeWithText("Not Now").assertExists()
+        val dir = System.getenv("SCREENSHOT_DIR") ?: return
+        val bitmap = compose.onNode(androidx.compose.ui.test.isDialog()).captureToImage().asAndroidBitmap()
+        File(dir, "07-game-bios-offer.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     @Test fun detail() = shoot("07-game", "OTHER VERSIONS") { GameDetailScreen(marioKey, {}, {}, {}) }
 
     @Test fun downloads() = shoot("08-downloads", "Advance Wars") { DownloadsScreen({}, {}) }

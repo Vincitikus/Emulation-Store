@@ -1,5 +1,6 @@
 package com.vincitikus.emulationstore.data.source
 
+import com.vincitikus.emulationstore.data.library.FolderScanner
 import com.vincitikus.emulationstore.data.model.Source
 import com.vincitikus.emulationstore.data.model.SourceType
 import com.vincitikus.emulationstore.data.romm.RommApi
@@ -67,14 +68,27 @@ class SourceGateway(
         }
     }
 
+    /** Finds out how [source] is laid out. The folder on this device is always the ROM folder itself. */
+    fun layout(source: Source, files: FileSource): SourceLayout =
+        if (source.type == SourceType.Local) SourceLayout.Flat else SourceLayout.detect(files.list(""))
+
+    /** The folders that may each hold one console's games. */
+    fun consoleFolders(files: FileSource, layout: SourceLayout): List<RemoteEntry> =
+        files.list(layout.romsPath).filter { it.isDirectory && !it.name.startsWith(".") }
+
     /**
-     * Matches the folders in a folder-based source's root to systems by name, then applies the
-     * user's own mappings on top. Returns system slug -> folder path.
+     * Matches a folder-based source's console folders to systems by name, then applies the
+     * user's own mappings on top. Returns system slug -> folder path from the source's root.
      */
-    fun mappings(source: Source, files: FileSource, extraFolders: Map<String, String> = emptyMap()): Map<String, String> {
+    fun mappings(
+        source: Source,
+        files: FileSource,
+        extraFolders: Map<String, String> = emptyMap(),
+        layout: SourceLayout = layout(source, files),
+    ): Map<String, String> {
         val result = linkedMapOf<String, String>()
         if (source.autoMap) {
-            val folders = files.list("").filter { it.isDirectory && !it.name.startsWith(".") }
+            val folders = consoleFolders(files, layout)
             val byName = folders.associateBy { it.name.lowercase() }
             // Folders the user already assigned to a system on this device win over name guesses.
             extraFolders.forEach { (system, folder) -> byName[folder.lowercase()]?.let { result[system] = it.path } }
@@ -83,7 +97,23 @@ class SourceGateway(
                 if (folder.path !in result.values) result.putIfAbsent(system, folder.path)
             }
         }
-        source.mappings.forEach { (system, path) -> if (path.isNotBlank()) result[system] = path.trim('/') }
+        source.mappings.forEach { (system, path) -> if (path.isNotBlank()) result[system] = FileSource.join(layout.romsPath, path) }
+        return result
+    }
+
+    /**
+     * Matches the console folders inside a source's BIOS folder to systems. A folder named like
+     * a console's game folder ([romMappings], so the user's own choices count) belongs to that
+     * console; any other is matched by name. Returns system slug -> folder path.
+     */
+    fun biosFolders(files: FileSource, layout: SourceLayout, romMappings: Map<String, String>): Map<String, String> {
+        val biosPath = layout.biosPath ?: return emptyMap()
+        val byFolderName = romMappings.entries.associate { (system, path) -> path.substringAfterLast('/').lowercase() to system }
+        val result = linkedMapOf<String, String>()
+        files.list(biosPath).filter { it.isDirectory && !it.name.startsWith(".") && FolderScanner.isSafeName(it.name) }.forEach { folder ->
+            val system = byFolderName[folder.name.lowercase()] ?: SystemCatalog.find(folder.name)?.slug ?: return@forEach
+            result.putIfAbsent(system, folder.path)
+        }
         return result
     }
 }

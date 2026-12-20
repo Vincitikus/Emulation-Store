@@ -14,12 +14,24 @@ data class Platform(
     @SerialName("display_name") val serverDisplayName: String? = null,
     @SerialName("rom_count") val romCount: Int = 0,
     val category: String? = null,
+    val firmware: List<Firmware> = emptyList(),
 ) {
     val displayName: String
         get() = customName?.takeIf { it.isNotBlank() }
             ?: serverDisplayName?.takeIf { it.isNotBlank() }
             ?: name.ifBlank { slug }
 }
+
+/** A BIOS or firmware file the server keeps for a platform. */
+@Serializable
+data class Firmware(
+    val id: Int,
+    @SerialName("file_name") val fileName: String = "",
+    @SerialName("file_size_bytes") val sizeBytes: Long = 0,
+    @SerialName("md5_hash") val md5: String? = null,
+    /** The server knows the file but no longer has it, so it can't be downloaded. */
+    @SerialName("missing_from_fs") val missingFromFs: Boolean = false,
+)
 
 @Serializable
 data class RomFile(

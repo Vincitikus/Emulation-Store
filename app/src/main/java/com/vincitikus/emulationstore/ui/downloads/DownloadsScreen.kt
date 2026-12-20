@@ -82,7 +82,8 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
                 items(sorted, key = { it.gameKey }) { item ->
                     DownloadRow(
                         item,
-                        onOpen = { onOpenGame(item.gameKey) },
+                        // A BIOS file has no game page to open.
+                        onOpen = { if (!item.isBios) onOpenGame(item.gameKey) },
                         onCancel = { scope.launch { container.downloads.cancel(item.gameKey) } },
                         onRetry = { scope.launch { container.downloads.retry(item.gameKey) } },
                         onRemove = { scope.launch { container.downloads.remove(item.gameKey) } },

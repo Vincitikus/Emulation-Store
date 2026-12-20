@@ -3,6 +3,7 @@ package com.vincitikus.emulationstore.data.download
 import android.content.Context
 import com.vincitikus.emulationstore.AppContainer
 import com.vincitikus.emulationstore.R
+import com.vincitikus.emulationstore.data.bios.BiosStorage
 import com.vincitikus.emulationstore.data.db.DownloadEntity
 import com.vincitikus.emulationstore.data.db.DownloadStatus
 import com.vincitikus.emulationstore.data.library.FolderScanner
@@ -27,7 +28,7 @@ import java.io.IOException
 import kotlin.coroutines.coroutineContext
 
 /**
- * Downloads one queued game from start to finish: picks the address, resumes what is already
+ * Downloads one queued game or BIOS file from start to finish: picks the address, resumes what is already
  * there, checks that everything arrived, unpacks it if asked, and tries again by itself when
  * the network lets it down. Progress and the outcome are written to the database.
  */
@@ -135,7 +136,8 @@ class DownloadRunner(
         val part = DownloadRepository.partFile(item)
         val servedName = if (source.type == SourceType.RomM) {
             val config = container.gateway.rommConfig(source)
-            val url = container.api.contentUrl(config, item.remoteKey, item.fileName, asZip = item.isFolder)
+            val url = if (item.isBios) container.api.firmwareUrl(config, item.remoteKey, item.fileName)
+            else container.api.contentUrl(config, item.remoteKey, item.fileName, asZip = item.isFolder)
             copyTo(part, progress, parent) { offset -> openHttp(url.toString(), offset) }
         } else {
             container.gateway.openFiles(source).use { files ->
@@ -143,6 +145,12 @@ class DownloadRunner(
             }
         }
         origin.delete()
+
+        if (item.isBios) {
+            verifyChecksum(item, part)
+            replace(target, part)
+            return@withContext
+        }
 
         // RomM sometimes zips a game it listed as one file; its answer says so in the file name.
         val surpriseZip = !item.fileName.endsWith(".zip", ignoreCase = true) &&
@@ -174,6 +182,17 @@ class DownloadRunner(
             RomStorage.installExtracted(staging, parent, FileNameTags.stripExtension(item.fileName))
         }
         part.delete()
+    }
+
+    /**
+     * Compares a downloaded BIOS file with the checksum its source lists, when it lists one.
+     * A file that differs is deleted: an emulator would reject it or misbehave.
+     */
+    private fun verifyChecksum(item: DownloadEntity, file: File) {
+        val expected = container.bios.find(item.gameKey)?.md5 ?: return
+        if (BiosStorage.md5(file).equals(expected, ignoreCase = true)) return
+        file.delete()
+        throw UserMessageException(applicationContext.getString(R.string.error_bios_checksum, item.fileName))
     }
 
     private fun looksLikeZip(file: File): Boolean = runCatching {

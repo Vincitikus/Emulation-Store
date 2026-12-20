@@ -15,6 +15,7 @@
     <string name="action_exit">終了</string>
     <string name="action_favorite">お気に入り</string>
     <string name="action_next">次へ</string>
+    <string name="action_not_now">今はしない</string>
     <string name="action_remove">取り除く</string>
     <string name="action_retry">再試行</string>
     <string name="action_save">保存</string>
@@ -37,7 +38,10 @@
     <string name="app_log_cleared">アプリログを消去しました。</string>
     <string name="auto_sync">自動同期</string>
     <string name="auto_sync_off">オフ</string>
+    <string name="bios_files">BIOSファイル</string>
     <string name="bios_folder">BIOSフォルダー</string>
+    <string name="bios_missing">未取得</string>
+    <string name="bios_offer_title">BIOSファイルもダウンロードしますか？</string>
     <string name="bytes_of">%1$s / %2$s</string>
     <string name="choose_folder">フォルダーを選ぶ</string>
     <string name="clear_app_log">アプリログを消去</string>
@@ -46,6 +50,7 @@
     <string name="console_auto_extract">ダウンロードを展開</string>
     <string name="console_auto_extract_detail">ダウンロード後に.zipを展開し、アーカイブを削除します。</string>
     <string name="console_auto_extract_short">展開</string>
+    <string name="console_bios_default">既定のBIOSフォルダーを使う</string>
     <string name="console_folder">フォルダー名</string>
     <string name="console_folder_hint">%1$s の中</string>
     <string name="consoles">本体</string>
@@ -85,6 +90,7 @@
     <string name="empty_games">ここにはまだゲームがありません。</string>
     <string name="empty_installed">まだ何もインストールされていません。ダウンロードしたゲームがここに表示されます。</string>
     <string name="empty_shelf">このシェルフは空です。ルールを追加するか、ゲームのページから追加してください。</string>
+    <string name="error_bios_checksum">BIOSファイル %1$s は破損しています。チェックサムがソースの値と一致しません。ファイルは削除されました。もう一度ダウンロードしてください。</string>
     <string name="error_cant_create_folder">フォルダー %1$s を作成できませんでした。設定でファイルアクセスを確認してください。</string>
     <string name="error_cant_save">ダウンロードは完了しましたが、保存先へ移動できませんでした。</string>
     <string name="error_connect">接続できませんでした。サーバーの電源とアドレスを確認してください。</string>
@@ -258,7 +264,7 @@
     <string name="source_pair_hint">RomMサーバーへのサインイン方法を選んでください。選んだ方法だけが使われます。</string>
     <string name="source_paired">ペアリング済み。この端末専用のトークンがあります。</string>
     <string name="source_password">パスワード</string>
-    <string name="source_path">本体フォルダーがあるフォルダー（任意）</string>
+    <string name="source_path">romsフォルダーとbiosフォルダーがあるルートフォルダー（任意）</string>
     <string name="source_scan_qr">ペアリング用QRコードを読み取る</string>
     <string name="source_scan_qr_detail">RomMが新しいクライアントトークン用に表示するQRコードにカメラを向けてください。</string>
     <string name="source_share">共有名</string>
@@ -304,6 +310,12 @@
     <string name="welcome_title">Emulation Store へようこそ</string>
     <string name="zoom_in">カバーを大きく</string>
     <string name="zoom_out">カバーを小さく</string>
+    <plurals name="bios_missing_count">
+        <item quantity="other">未取得のファイル：%1$d個</item>
+    </plurals>
+    <plurals name="bios_offer_text">
+        <item quantity="other">この端末には %2$s のBIOSファイルが%1$d個ありません。一緒にダウンロードしますか？</item>
+    </plurals>
     <plurals name="download_all_confirm">
         <item quantity="other">未インストールの%1$d本をダウンロードキューに追加しますか？</item>
     </plurals>

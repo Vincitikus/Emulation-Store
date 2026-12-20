@@ -48,7 +48,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import com.vincitikus.emulationstore.ui.components.PadDialog
 import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.data.model.SourceType
 import com.vincitikus.emulationstore.data.settings.StorageAccess
@@ -227,7 +227,7 @@ fun SourceEditScreen(sourceId: String?, type: SourceType, startScanning: Boolean
         }
     }
 
-    if (scanning) Dialog(onDismissRequest = { scanning = false }) {
+    if (scanning) PadDialog(onDismissRequest = { scanning = false }) {
         Column(Modifier.clip(RoundedCornerShape(20.dp)).background(Neon.Panel).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(str(R.string.source_scan_qr_detail), color = Neon.TextDim, modifier = Modifier.padding(bottom = 12.dp))
             Box(Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(14.dp))) {

@@ -15,6 +15,7 @@
     <string name="action_exit">Salir</string>
     <string name="action_favorite">Favorito</string>
     <string name="action_next">Siguiente</string>
+    <string name="action_not_now">Ahora no</string>
     <string name="action_remove">Quitar</string>
     <string name="action_retry">Reintentar</string>
     <string name="action_save">Guardar</string>
@@ -37,7 +38,10 @@
     <string name="app_log_cleared">Se borró el registro de la app.</string>
     <string name="auto_sync">Sincronización automática</string>
     <string name="auto_sync_off">Desactivada</string>
+    <string name="bios_files">Archivos BIOS</string>
     <string name="bios_folder">Carpeta de BIOS</string>
+    <string name="bios_missing">Falta</string>
+    <string name="bios_offer_title">¿Descargar también los archivos BIOS?</string>
     <string name="bytes_of">%1$s de %2$s</string>
     <string name="choose_folder">Elegir carpeta</string>
     <string name="clear_app_log">Borrar Registro de la App</string>
@@ -46,6 +50,7 @@
     <string name="console_auto_extract">Descomprimir descargas</string>
     <string name="console_auto_extract_detail">Descomprime los .zip tras la descarga y borra el archivo.</string>
     <string name="console_auto_extract_short">Descomprimir</string>
+    <string name="console_bios_default">Usar la carpeta de BIOS predeterminada</string>
     <string name="console_folder">Nombre de la carpeta</string>
     <string name="console_folder_hint">Dentro de %1$s</string>
     <string name="consoles">Consolas</string>
@@ -85,6 +90,7 @@
     <string name="empty_games">Aún no hay juegos aquí.</string>
     <string name="empty_installed">Nada instalado todavía. Los juegos descargados aparecen aquí.</string>
     <string name="empty_shelf">Este estante está vacío. Añade reglas o juegos desde sus páginas.</string>
+    <string name="error_bios_checksum">El archivo BIOS %1$s llegó dañado: su suma de comprobación no coincide con la que indica la fuente. Se ha eliminado. Intenta descargarlo de nuevo.</string>
     <string name="error_cant_create_folder">No se pudo crear la carpeta %1$s. Revisa el acceso a archivos en Ajustes.</string>
     <string name="error_cant_save">La descarga terminó pero no se pudo mover a su lugar.</string>
     <string name="error_connect">No se pudo conectar. ¿Está encendido el servidor y es correcta la dirección?</string>
@@ -258,7 +264,7 @@
     <string name="source_pair_hint">Elige cómo iniciar sesión en tu servidor RomM. Solo se usa el método que selecciones.</string>
     <string name="source_paired">Emparejado. Este dispositivo tiene su propio token.</string>
     <string name="source_password">Contraseña</string>
-    <string name="source_path">Carpeta que contiene las carpetas de consolas (opcional)</string>
+    <string name="source_path">Carpeta raíz con las carpetas roms y bios (opcional)</string>
     <string name="source_scan_qr">Escanear código QR de emparejamiento</string>
     <string name="source_scan_qr_detail">Apunta la cámara al código QR que RomM muestra para un nuevo token de cliente.</string>
     <string name="source_share">Nombre del recurso</string>
@@ -304,6 +310,14 @@
     <string name="welcome_title">Bienvenido a Emulation Store</string>
     <string name="zoom_in">Carátulas más grandes</string>
     <string name="zoom_out">Carátulas más pequeñas</string>
+    <plurals name="bios_missing_count">
+        <item quantity="one">Falta %1$d archivo</item>
+        <item quantity="other">Faltan %1$d archivos</item>
+    </plurals>
+    <plurals name="bios_offer_text">
+        <item quantity="one">A %2$s le falta %1$d archivo BIOS en este dispositivo. ¿Descargarlo también?</item>
+        <item quantity="other">A %2$s le faltan %1$d archivos BIOS en este dispositivo. ¿Descargarlos también?</item>
+    </plurals>
     <plurals name="download_all_confirm">
         <item quantity="one">¿Añadir %1$d juego aún no instalado a la cola de descargas?</item>
         <item quantity="other">¿Añadir %1$d juegos aún no instalados a la cola de descargas?</item>

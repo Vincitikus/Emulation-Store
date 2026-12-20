@@ -49,7 +49,10 @@ data class Source(
     val endpoints: List<String> = emptyList(),
     /** SMB share name. */
     val share: String? = null,
-    /** Folder inside the share / FTP server that holds the system folders, or a device path for Local. */
+    /**
+     * The source's root: the folder inside the share / FTP or web server that holds the `roms` and
+     * `bios` folders (or the system folders themselves), or a device path for Local.
+     */
     val path: String = "",
     val auth: SourceAuth = SourceAuth(),
     /** Lower wins when the same game is on several sources. */
@@ -57,7 +60,10 @@ data class Source(
     val enabled: Boolean = true,
     /** Folder-based sources: match system folders by name on every sync. */
     val autoMap: Boolean = true,
-    /** Folder-based sources: system slug -> folder path relative to [path]. Overrides auto-matching. */
+    /**
+     * Folder-based sources: system slug -> folder path relative to the folder that holds the
+     * system folders (the `roms` folder when [path] has one, else [path]). Overrides auto-matching.
+     */
     val mappings: Map<String, String> = emptyMap(),
     /** FTP over TLS. */
     val secure: Boolean = false,
@@ -86,4 +92,6 @@ data class SystemOptions(
     val folder: String? = null,
     /** Unpack downloaded .zip files and delete the archive. */
     val autoExtract: Boolean = false,
+    /** Absolute path of this system's BIOS folder; null uses its sub-folder of the BIOS folder. */
+    val biosFolder: String? = null,
 )

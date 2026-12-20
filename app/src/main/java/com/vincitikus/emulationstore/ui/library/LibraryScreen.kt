@@ -26,11 +26,12 @@ import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
-import androidx.compose.material3.AlertDialog
+import com.vincitikus.emulationstore.ui.components.PadAlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.data.settings.LibrarySort
 import com.vincitikus.emulationstore.ui.appViewModel
+import com.vincitikus.emulationstore.ui.bios.BiosFilesDialog
+import com.vincitikus.emulationstore.ui.bios.BiosOfferDialog
 import com.vincitikus.emulationstore.ui.components.ChoiceDialog
 import com.vincitikus.emulationstore.ui.components.ConfirmDialog
 import com.vincitikus.emulationstore.ui.components.ControllerHints
@@ -99,7 +102,10 @@ fun LibraryScreen(
     var newShelf by remember { mutableStateOf(false) }
     var downloadAll by remember { mutableStateOf(false) }
     var shelvesOpen by remember { mutableStateOf(false) }
-    val dialogOpen = sortOpen || filterOpen || newShelf || downloadAll || shelvesOpen
+    val bios by vm.bios.collectAsState()
+    val biosOffer by vm.biosOffer.offer.collectAsState()
+    var biosOpen by remember { mutableStateOf(false) }
+    val dialogOpen = sortOpen || filterOpen || newShelf || downloadAll || shelvesOpen || biosOpen || biosOffer != null
 
     PadHandler(enabled = !dialogOpen) {
         when (it) {
@@ -123,6 +129,7 @@ fun LibraryScreen(
                 IconButton(onClick = { vm.zoom(1) }) { Icon(Icons.Filled.ZoomOut, str(R.string.zoom_out)) }
                 IconButton(onClick = { vm.zoom(-1) }) { Icon(Icons.Filled.ZoomIn, str(R.string.zoom_in)) }
                 IconButton(onClick = { shelvesOpen = true }) { Icon(Icons.Filled.Bookmarks, str(R.string.action_shelves), tint = Neon.Cyan) }
+                if (bios.isNotEmpty()) IconButton(onClick = { biosOpen = true }) { Icon(Icons.Filled.Memory, str(R.string.bios_files), tint = Neon.Cyan) }
                 IconButton(onClick = { sortOpen = true }) { Icon(Icons.AutoMirrored.Filled.Sort, str(R.string.sort)) }
                 IconButton(onClick = { filterOpen = true }) {
                     Icon(Icons.Filled.FilterList, str(R.string.filter), tint = if (ui.filter.isActive) Neon.Magenta else Neon.Text)
@@ -228,6 +235,8 @@ fun LibraryScreen(
             onDismiss = { downloadAll = false },
         )
     }
+    if (biosOpen) BiosFilesDialog(bios, vm::downloadBios) { biosOpen = false }
+    biosOffer?.let { BiosOfferDialog(it, vm.biosOffer::accept, vm.biosOffer::decline) }
 }
 
 /** The best source's name, plus how many other sources have the game. */
@@ -256,7 +265,7 @@ fun TabChip(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun FilterDialog(ui: LibraryUi, onChange: (LibraryFilter) -> Unit, onDismiss: () -> Unit) {
     val filter = ui.filter
-    AlertDialog(
+    PadAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(str(R.string.filter)) },
         text = {

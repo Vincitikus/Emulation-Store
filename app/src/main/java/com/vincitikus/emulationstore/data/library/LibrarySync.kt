@@ -1,18 +1,24 @@
 package com.vincitikus.emulationstore.data.library
 
 import android.content.Context
+import com.vincitikus.emulationstore.data.bios.BiosFile
+import com.vincitikus.emulationstore.data.bios.BiosRepository
+import com.vincitikus.emulationstore.data.bios.BiosScanner
 import com.vincitikus.emulationstore.data.db.AppDatabase
 import com.vincitikus.emulationstore.data.db.GameDetail
 import com.vincitikus.emulationstore.data.db.GameEntity
 import com.vincitikus.emulationstore.data.download.RomStorage
 import com.vincitikus.emulationstore.data.model.Source
 import com.vincitikus.emulationstore.data.model.SourceType
+import com.vincitikus.emulationstore.data.romm.Firmware
 import com.vincitikus.emulationstore.data.romm.Platform
 import com.vincitikus.emulationstore.data.romm.Rom
 import com.vincitikus.emulationstore.data.romm.friendlyMessage
 import com.vincitikus.emulationstore.data.settings.SettingsRepository
+import com.vincitikus.emulationstore.data.source.FileSource
 import com.vincitikus.emulationstore.data.source.RemoteEntry
 import com.vincitikus.emulationstore.data.source.SourceGateway
+import com.vincitikus.emulationstore.data.source.SourceLayout
 import com.vincitikus.emulationstore.data.systems.FileNameTags
 import com.vincitikus.emulationstore.data.systems.SystemCatalog
 import com.vincitikus.emulationstore.data.util.AppLog
@@ -41,8 +47,9 @@ data class SyncState(
 )
 
 /**
- * Copies each source's game list into the offline cache. One sync runs at a time; a source that
- * fails keeps its previous games and reports its error without stopping the others.
+ * Copies each source's game list into the offline cache, and its BIOS file list into [bios].
+ * One sync runs at a time; a source that fails keeps its previous games and reports its error
+ * without stopping the others.
  */
 class LibrarySync(
     private val context: Context,
@@ -50,6 +57,7 @@ class LibrarySync(
     private val settings: SettingsRepository,
     private val gateway: SourceGateway,
     private val installed: InstalledIndex,
+    private val bios: BiosRepository,
     private val scope: CoroutineScope,
 ) {
     private val _state = MutableStateFlow(SyncState())
@@ -83,7 +91,9 @@ class LibrarySync(
         try {
             // Rows of sources that were deleted or switched off have no owner any more.
             if (onlySystem == null && onlySource == null) {
-                database.games().deleteSourcesExcept(settings.current.sources.map { it.id })
+                val existing = settings.current.sources.map { it.id }
+                database.games().deleteSourcesExcept(existing)
+                bios.retainSources(existing)
             }
             sources.forEachIndexed { index, source ->
                 _state.update { it.copy(current = source.name, done = index) }
@@ -112,6 +122,10 @@ class LibrarySync(
         val platforms = api.platforms(config)
         val bySystem = platforms.groupBy { systemOf(it) }
         rememberFolders(bySystem.mapValues { it.value.first().fsSlug.ifBlank { it.value.first().slug } })
+        val firmware = bySystem.filterKeys { onlySystem == null || it == onlySystem }.flatMap { (system, group) ->
+            group.flatMap { it.firmware }.filterNot { it.missingFromFs }.map { it.toBiosFile(source.id, system) }
+        }
+        bios.replace(source.id, firmware, onlySystem)
         for ((system, group) in bySystem) {
             if (onlySystem != null && system != onlySystem) continue
             val name = SystemCatalog.get(system)?.name ?: group.first().displayName
@@ -131,7 +145,8 @@ class LibrarySync(
             val known = if (source.type == SourceType.Local) {
                 current.prefs.suggestedFolders + current.prefs.systems.mapNotNull { (k, v) -> v.folder?.let { k to it } }
             } else emptyMap()
-            val mappings = gateway.mappings(source, files, known)
+            val layout = gateway.layout(source, files)
+            val mappings = gateway.mappings(source, files, known, layout)
             if (source.type != SourceType.Local) rememberFolders(mappings.mapValues { it.value.substringAfterLast('/') })
             for ((system, path) in mappings) {
                 if (onlySystem != null && system != onlySystem) continue
@@ -143,6 +158,21 @@ class LibrarySync(
                 database.games().replaceSystem(source.id, system, games)
             }
             if (onlySystem == null) database.games().deleteSystemsExcept(source.id, mappings.keys.toList())
+            syncBios(source, files, layout, mappings, onlySystem)
+        }
+    }
+
+    /** Reads the source's BIOS folder. Trouble there is logged and never fails the games sync. */
+    private suspend fun syncBios(source: Source, files: FileSource, layout: SourceLayout, mappings: Map<String, String>, onlySystem: String?) {
+        try {
+            val found = gateway.biosFolders(files, layout, mappings)
+                .filterKeys { onlySystem == null || it == onlySystem }
+                .flatMap { (system, path) -> BiosScanner.scan(files, path).map { it.toBiosFile(source.id, system) } }
+            bios.replace(source.id, found, onlySystem)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            AppLog.warn("Sync", "BIOS files of \"${source.name}\" (${source.type}) could not be listed", e)
         }
     }
 
@@ -197,6 +227,13 @@ class LibrarySync(
                 detailJson = LibraryRepository.encodeDetail(detail),
             )
         }
+
+        fun Firmware.toBiosFile(sourceId: String, system: String): BiosFile =
+            BiosFile(sourceId, system, fileName, remoteKey = id.toString(), sizeBytes = sizeBytes, md5 = md5?.takeIf { it.isNotBlank() })
+
+        /** For an entry found by [BiosScanner], whose name is its path inside the console's BIOS folder. */
+        fun RemoteEntry.toBiosFile(sourceId: String, system: String): BiosFile =
+            BiosFile(sourceId, system, fileName = name, remoteKey = path, sizeBytes = size)
 
         fun RemoteEntry.toEntity(sourceId: String, system: String, systemName: String): GameEntity {
             val tags = FileNameTags.parse(name)

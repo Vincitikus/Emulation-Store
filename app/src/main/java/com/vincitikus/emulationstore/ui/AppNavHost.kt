@@ -28,8 +28,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.vincitikus.emulationstore.ui.components.PadDialog
 import com.vincitikus.emulationstore.ui.components.ControllerHints
 import com.vincitikus.emulationstore.ui.components.Hint
 import com.vincitikus.emulationstore.ui.components.neonClickable
@@ -49,7 +49,7 @@ import androidx.compose.material.icons.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ViewCarousel
-import androidx.compose.material3.AlertDialog
+import com.vincitikus.emulationstore.ui.components.PadAlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -228,7 +228,7 @@ private fun ExitOnBack() {
 internal fun ExitDialog(onExit: () -> Unit, onDismiss: () -> Unit) {
     val confirm = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { confirm.requestFocus() } }
-    AlertDialog(
+    PadAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(str(R.string.exit_title)) },
         confirmButton = { Button(onClick = onExit, modifier = Modifier.focusRequester(confirm)) { Text(str(R.string.action_exit)) } },
@@ -240,7 +240,7 @@ internal fun ExitDialog(onExit: () -> Unit, onDismiss: () -> Unit) {
 /** The Start-button menu: shortcuts that work from every screen. */
 @Composable
 private fun QuickMenu(onDismiss: () -> Unit, go: (Any) -> Unit) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    PadDialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         // Tapping outside the panel closes the menu.
         Box(
             Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),

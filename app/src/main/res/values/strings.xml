@@ -16,6 +16,7 @@
     <string name="action_exit">Exit</string>
     <string name="action_favorite">Favorite</string>
     <string name="action_next">Next</string>
+    <string name="action_not_now">Not Now</string>
     <string name="action_remove">Remove</string>
     <string name="action_retry">Retry</string>
     <string name="action_save">Save</string>
@@ -38,7 +39,10 @@
     <string name="app_log_cleared">The app log was cleared.</string>
     <string name="auto_sync">Automatic sync</string>
     <string name="auto_sync_off">Off</string>
+    <string name="bios_files">BIOS Files</string>
     <string name="bios_folder">BIOS Folder</string>
+    <string name="bios_missing">Missing</string>
+    <string name="bios_offer_title">Download BIOS Files Too?</string>
     <string name="bytes_of">%1$s of %2$s</string>
     <string name="choose_folder">Choose folder</string>
     <string name="clear_app_log">Clear App Log</string>
@@ -47,6 +51,7 @@
     <string name="console_auto_extract">Unzip downloads</string>
     <string name="console_auto_extract_detail">Unpack .zip files after download and delete the archive.</string>
     <string name="console_auto_extract_short">Unzip</string>
+    <string name="console_bios_default">Use Default BIOS Folder</string>
     <string name="console_folder">Folder name</string>
     <string name="console_folder_hint">Inside %1$s</string>
     <string name="consoles">Consoles</string>
@@ -72,7 +77,7 @@
     <string name="detail_rating">Rating</string>
     <string name="detail_released">Released</string>
     <string name="detail_screenshots">Screenshots</string>
-    <string name="download_all">Download all</string>
+    <string name="download_all">Download All</string>
     <string name="download_covers">Download all covers</string>
     <string name="download_covers_detail">Keeps cover art on this device so browsing works offline.</string>
     <string name="download_covers_progress">%1$d of %2$d covers</string>
@@ -86,6 +91,7 @@
     <string name="empty_games">No games here yet.</string>
     <string name="empty_installed">Nothing installed yet. Downloaded games show up here.</string>
     <string name="empty_shelf">This shelf is empty. Add rules, or add games from their pages.</string>
+    <string name="error_bios_checksum">The BIOS file %1$s arrived damaged: its checksum does not match the one the source lists. It was deleted. Try downloading it again.</string>
     <string name="error_cant_create_folder">Could not create the folder %1$s. Check file access in Settings.</string>
     <string name="error_cant_save">The download finished but could not be moved into place.</string>
     <string name="error_connect">Could not connect. Is the server on and the address right?</string>
@@ -187,7 +193,7 @@
     <string name="setup_games_saved">Where Your Games Are Saved</string>
     <string name="setup_games_saved_text">Downloaded games go into this folder, in one sub-folder per console. Pick the folder your emulators already use, if you have one.</string>
     <string name="setup_layout_root">Root Folder</string>
-    <string name="setup_layout_text">Network shares, FTP servers, web folders and folders on this device are expected to be laid out like a RomM library: one root folder with a roms folder and a bios folder inside, each holding one folder per console.</string>
+    <string name="setup_layout_text">Network shares, FTP servers and web folders are expected to be laid out like a RomM library: one root folder with a roms folder and a bios folder inside, each holding one folder per console.</string>
     <string name="setup_sources">Where Your Games Come From</string>
     <string name="shelf_add_rule">Add rule</string>
     <string name="shelf_create">Create Shelf</string>
@@ -259,7 +265,7 @@
     <string name="source_pair_hint">Choose how to sign in to your RomM server. Only the method you select is used.</string>
     <string name="source_paired">Paired. This device has its own token.</string>
     <string name="source_password">Password</string>
-    <string name="source_path">Folder that holds the console folders (optional)</string>
+    <string name="source_path">Root folder with the roms and bios folders (optional)</string>
     <string name="source_scan_qr">Scan pairing QR code</string>
     <string name="source_scan_qr_detail">Point the camera at the QR code RomM shows for a new client token.</string>
     <string name="source_share">Share name</string>
@@ -305,6 +311,14 @@
     <string name="welcome_title">Welcome to Emulation Store</string>
     <string name="zoom_in">Larger covers</string>
     <string name="zoom_out">Smaller covers</string>
+    <plurals name="bios_missing_count">
+        <item quantity="one">%1$d missing file</item>
+        <item quantity="other">%1$d missing files</item>
+    </plurals>
+    <plurals name="bios_offer_text">
+        <item quantity="one">%2$s is missing %1$d BIOS file on this device. Download it as well?</item>
+        <item quantity="other">%2$s is missing %1$d BIOS files on this device. Download them as well?</item>
+    </plurals>
     <plurals name="download_all_confirm">
         <item quantity="one">Add %1$d game that isn\'t installed yet to the download queue?</item>
         <item quantity="other">Add %1$d games that aren\'t installed yet to the download queue?</item>

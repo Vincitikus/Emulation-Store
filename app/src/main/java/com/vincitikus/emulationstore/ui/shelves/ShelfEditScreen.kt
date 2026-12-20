@@ -27,7 +27,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterAlt
-import androidx.compose.material3.AlertDialog
+import com.vincitikus.emulationstore.ui.components.PadAlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -202,7 +202,7 @@ fun ShelfEditScreen(shelfId: String, onBack: () -> Unit) {
 private fun RuleDialog(initial: ShelfRule, systems: List<Pair<String, String>>, onSave: (ShelfRule) -> Unit, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf(initial.text) }
     var picked by remember { mutableStateOf(initial.systems.toSet()) }
-    AlertDialog(
+    PadAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(str(R.string.shelf_add_rule)) },
         text = {

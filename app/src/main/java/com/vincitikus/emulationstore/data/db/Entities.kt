@@ -107,7 +107,10 @@ enum class DownloadStatus {
     val isActive get() = this == Queued || this == Downloading || this == Extracting
 }
 
-/** One game in the download queue, kept across app restarts. */
+/**
+ * One game in the download queue, kept across app restarts. BIOS files wait in the same queue
+ * under a [biosKey], which no game's key can equal.
+ */
 @Entity(tableName = "downloads")
 data class DownloadEntity(
     @PrimaryKey val gameKey: String,
@@ -132,4 +135,15 @@ data class DownloadEntity(
     val updatedAt: Long = System.currentTimeMillis(),
 ) {
     val progress: Float get() = if (bytesTotal > 0) (bytesDone.toFloat() / bytesTotal).coerceIn(0f, 1f) else 0f
+
+    /** A BIOS file rather than a game. */
+    val isBios: Boolean get() = gameKey.startsWith(BiosKeyPrefix)
+
+    companion object {
+        private const val BiosKeyPrefix = "bios:"
+
+        /** The queue key of a BIOS file: one per source, console and file name. */
+        fun biosKey(sourceId: String, system: String, fileName: String): String =
+            BiosKeyPrefix + sourceId + ":" + system + "/" + fileName.lowercase()
+    }
 }

@@ -44,6 +44,10 @@ class RommApi(private val client: OkHttpClient, private val json: Json = Default
     fun contentUrl(config: ServerConfig, romId: String, fileName: String, asZip: Boolean): HttpUrl =
         config.baseUrl.api("roms", romId, "content", downloadName(fileName, asZip)).build()
 
+    /** The URL that streams a platform's BIOS or firmware file. */
+    fun firmwareUrl(config: ServerConfig, firmwareId: String, fileName: String): HttpUrl =
+        config.baseUrl.api("firmware", firmwareId, "content", fileName).build()
+
     /** Swaps a one-time pairing code (from a QR code or typed in) for a client token. */
     suspend fun exchangePairCode(base: HttpUrl, code: String): ClientToken {
         val body = buildJsonObject { put("code", PairingLink.normalizeCode(code)) }.toString()

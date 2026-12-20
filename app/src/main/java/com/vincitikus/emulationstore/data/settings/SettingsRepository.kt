@@ -63,6 +63,8 @@ data class UserPrefs(
     /** BCP-47 tag, or empty for the system language. */
     val language: String = "",
     val librarySort: LibrarySort = LibrarySort.NameAsc,
+    /** Systems for which the user turned down downloading BIOS files along with a game. */
+    val biosOfferDeclined: Set<String> = emptySet(),
 )
 
 data class AppSettings(

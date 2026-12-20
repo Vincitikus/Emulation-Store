@@ -2,6 +2,8 @@ package com.vincitikus.emulationstore
 
 import android.content.Context
 import androidx.room.Room
+import com.vincitikus.emulationstore.data.bios.BiosInstaller
+import com.vincitikus.emulationstore.data.bios.BiosRepository
 import com.vincitikus.emulationstore.data.db.AppDatabase
 import com.vincitikus.emulationstore.data.download.DownloadRepository
 import com.vincitikus.emulationstore.data.library.CoverPreloader
@@ -30,6 +32,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import com.vincitikus.emulationstore.data.library.GameBadges
 import okhttp3.OkHttpClient
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 /** Builds the app's long-lived objects once. Screens get what they need from here. */
@@ -72,9 +75,13 @@ class AppContainer(val context: Context, secrets: SecretCodec = SecretBox()) {
 
     val shelves = ShelfRepository(database.shelves(), appScope)
 
-    val sync = LibrarySync(context, database, settings, gateway, installed, appScope)
+    val bios = BiosRepository(File(context.filesDir, "bios.json"), settings)
+
+    val sync = LibrarySync(context, database, settings, gateway, installed, bios, appScope)
 
     val downloads = DownloadRepository(context, database.downloads(), library, settings, appScope)
+
+    val biosInstaller = BiosInstaller(bios, downloads, settings)
 
     val badges: StateFlow<GameBadges> = combine(installed.snapshot, library.favorites, downloads.all) { snapshot, favorites, queue ->
         GameBadges(snapshot, favorites, queue.associateBy { it.gameKey })

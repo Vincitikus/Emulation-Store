@@ -15,6 +15,7 @@
     <string name="action_exit">退出</string>
     <string name="action_favorite">收藏</string>
     <string name="action_next">下一步</string>
+    <string name="action_not_now">暂不</string>
     <string name="action_remove">移除</string>
     <string name="action_retry">重试</string>
     <string name="action_save">保存</string>
@@ -37,7 +38,10 @@
     <string name="app_log_cleared">应用日志已清除。</string>
     <string name="auto_sync">自动同步</string>
     <string name="auto_sync_off">关闭</string>
+    <string name="bios_files">BIOS 文件</string>
     <string name="bios_folder">BIOS 文件夹</string>
+    <string name="bios_missing">缺失</string>
+    <string name="bios_offer_title">同时下载 BIOS 文件？</string>
     <string name="bytes_of">%1$s / %2$s</string>
     <string name="choose_folder">选择文件夹</string>
     <string name="clear_app_log">清除应用日志</string>
@@ -46,6 +50,7 @@
     <string name="console_auto_extract">解压下载内容</string>
     <string name="console_auto_extract_detail">下载后解压 .zip 文件并删除压缩包。</string>
     <string name="console_auto_extract_short">解压</string>
+    <string name="console_bios_default">使用默认 BIOS 文件夹</string>
     <string name="console_folder">文件夹名称</string>
     <string name="console_folder_hint">位于 %1$s 内</string>
     <string name="consoles">主机</string>
@@ -85,6 +90,7 @@
     <string name="empty_games">这里还没有游戏。</string>
     <string name="empty_installed">尚未安装任何游戏。已下载的游戏会显示在这里。</string>
     <string name="empty_shelf">这个书架是空的。添加规则，或从游戏页面添加游戏。</string>
+    <string name="error_bios_checksum">BIOS 文件 %1$s 已损坏：校验和与来源提供的不一致。文件已删除，请重新下载。</string>
     <string name="error_cant_create_folder">无法创建文件夹 %1$s。请在设置中检查文件访问权限。</string>
     <string name="error_cant_save">下载已完成，但无法移动到目标位置。</string>
     <string name="error_connect">无法连接。服务器是否已开启，地址是否正确？</string>
@@ -258,7 +264,7 @@
     <string name="source_pair_hint">选择登录 RomM 服务器的方式。只会使用所选的方式。</string>
     <string name="source_paired">已配对。此设备拥有自己的令牌。</string>
     <string name="source_password">密码</string>
-    <string name="source_path">包含各主机文件夹的目录（可选）</string>
+    <string name="source_path">包含 roms 和 bios 文件夹的根目录（可选）</string>
     <string name="source_scan_qr">扫描配对二维码</string>
     <string name="source_scan_qr_detail">将相机对准 RomM 为新客户端令牌显示的二维码。</string>
     <string name="source_share">共享名称</string>
@@ -304,6 +310,12 @@
     <string name="welcome_title">欢迎使用 Emulation Store</string>
     <string name="zoom_in">放大封面</string>
     <string name="zoom_out">缩小封面</string>
+    <plurals name="bios_missing_count">
+        <item quantity="other">缺少 %1$d 个文件</item>
+    </plurals>
+    <plurals name="bios_offer_text">
+        <item quantity="other">此设备缺少 %2$s 的 %1$d 个 BIOS 文件。要一并下载吗？</item>
+    </plurals>
     <plurals name="download_all_confirm">
         <item quantity="other">将 %1$d 个尚未安装的游戏加入下载队列？</item>
     </plurals>

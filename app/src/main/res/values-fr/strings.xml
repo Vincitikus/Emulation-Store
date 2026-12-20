@@ -15,6 +15,7 @@
     <string name="action_exit">Quitter</string>
     <string name="action_favorite">Favori</string>
     <string name="action_next">Suivant</string>
+    <string name="action_not_now">Pas maintenant</string>
     <string name="action_remove">Retirer</string>
     <string name="action_retry">Réessayer</string>
     <string name="action_save">Enregistrer</string>
@@ -37,7 +38,10 @@
     <string name="app_log_cleared">Le journal de l\'app a été effacé.</string>
     <string name="auto_sync">Synchronisation automatique</string>
     <string name="auto_sync_off">Désactivée</string>
+    <string name="bios_files">Fichiers BIOS</string>
     <string name="bios_folder">Dossier BIOS</string>
+    <string name="bios_missing">Manquant</string>
+    <string name="bios_offer_title">Télécharger aussi les fichiers BIOS ?</string>
     <string name="bytes_of">%1$s sur %2$s</string>
     <string name="choose_folder">Choisir un dossier</string>
     <string name="clear_app_log">Effacer le Journal de l\'App</string>
@@ -46,6 +50,7 @@
     <string name="console_auto_extract">Décompresser les téléchargements</string>
     <string name="console_auto_extract_detail">Décompresse les .zip après téléchargement et supprime l\'archive.</string>
     <string name="console_auto_extract_short">Décompresser</string>
+    <string name="console_bios_default">Utiliser le dossier BIOS par défaut</string>
     <string name="console_folder">Nom du dossier</string>
     <string name="console_folder_hint">Dans %1$s</string>
     <string name="consoles">Consoles</string>
@@ -85,6 +90,7 @@
     <string name="empty_games">Aucun jeu ici pour l\'instant.</string>
     <string name="empty_installed">Rien d\'installé pour l\'instant. Les jeux téléchargés apparaissent ici.</string>
     <string name="empty_shelf">Cette étagère est vide. Ajoutez des règles ou des jeux depuis leurs pages.</string>
+    <string name="error_bios_checksum">Le fichier BIOS %1$s est arrivé endommagé : sa somme de contrôle ne correspond pas à celle indiquée par la source. Il a été supprimé. Réessayez le téléchargement.</string>
     <string name="error_cant_create_folder">Impossible de créer le dossier %1$s. Vérifiez l\'accès aux fichiers dans les Paramètres.</string>
     <string name="error_cant_save">Le téléchargement est terminé mais n\'a pas pu être déplacé.</string>
     <string name="error_connect">Connexion impossible. Le serveur est-il allumé et l\'adresse correcte ?</string>
@@ -258,7 +264,7 @@
     <string name="source_pair_hint">Choisissez comment vous connecter à votre serveur RomM. Seule la méthode sélectionnée est utilisée.</string>
     <string name="source_paired">Associé. Cet appareil a son propre jeton.</string>
     <string name="source_password">Mot de passe</string>
-    <string name="source_path">Dossier contenant les dossiers des consoles (facultatif)</string>
+    <string name="source_path">Dossier racine contenant les dossiers roms et bios (facultatif)</string>
     <string name="source_scan_qr">Scanner le QR code d\'association</string>
     <string name="source_scan_qr_detail">Pointez la caméra vers le QR code affiché par RomM pour un nouveau jeton client.</string>
     <string name="source_share">Nom du partage</string>
@@ -304,6 +310,14 @@
     <string name="welcome_title">Bienvenue dans Emulation Store</string>
     <string name="zoom_in">Jaquettes plus grandes</string>
     <string name="zoom_out">Jaquettes plus petites</string>
+    <plurals name="bios_missing_count">
+        <item quantity="one">%1$d fichier manquant</item>
+        <item quantity="other">%1$d fichiers manquants</item>
+    </plurals>
+    <plurals name="bios_offer_text">
+        <item quantity="one">Il manque %1$d fichier BIOS pour %2$s sur cet appareil. Le télécharger aussi ?</item>
+        <item quantity="other">Il manque %1$d fichiers BIOS pour %2$s sur cet appareil. Les télécharger aussi ?</item>
+    </plurals>
     <plurals name="download_all_confirm">
         <item quantity="one">Ajouter %1$d jeu pas encore installé à la file de téléchargement ?</item>
         <item quantity="other">Ajouter %1$d jeux pas encore installés à la file de téléchargement ?</item>

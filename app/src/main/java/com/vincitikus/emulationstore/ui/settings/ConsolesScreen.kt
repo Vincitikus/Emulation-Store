@@ -11,9 +11,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material.icons.filled.Unarchive
-import androidx.compose.material3.AlertDialog
+import com.vincitikus.emulationstore.ui.components.PadAlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -31,13 +35,16 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vincitikus.emulationstore.R
+import com.vincitikus.emulationstore.data.bios.BiosStorage
 import com.vincitikus.emulationstore.data.download.RomStorage
 import com.vincitikus.emulationstore.data.library.Library
 import com.vincitikus.emulationstore.data.library.LibrarySystem
+import com.vincitikus.emulationstore.data.settings.StorageAccess
 import com.vincitikus.emulationstore.data.systems.SystemCatalog
 import com.vincitikus.emulationstore.ui.LocalContainer
 import com.vincitikus.emulationstore.ui.components.NeonTopBar
 import com.vincitikus.emulationstore.ui.components.Pill
+import com.vincitikus.emulationstore.ui.components.SettingRow
 import com.vincitikus.emulationstore.ui.components.SwitchRow
 import com.vincitikus.emulationstore.ui.components.SystemIcon
 import com.vincitikus.emulationstore.ui.components.neonClickable
@@ -46,7 +53,7 @@ import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
 import kotlinx.coroutines.launch
 
-/** Per-console choices: which folder its games go in, and whether zips are unpacked. */
+/** Per-console choices: which folders its games and BIOS files go in, and whether zips are unpacked. */
 @Composable
 fun ConsolesScreen(onBack: () -> Unit) {
     val container = LocalContainer.current
@@ -90,7 +97,12 @@ fun ConsolesScreen(onBack: () -> Unit) {
         val options = settings.options(system.slug)
         var folder by remember(system.slug) { mutableStateOf(RomStorage.folderName(settings, system.slug)) }
         var extract by remember(system.slug) { mutableStateOf(options.autoExtract) }
-        AlertDialog(
+        var biosFolder by remember(system.slug) { mutableStateOf(options.biosFolder) }
+        val biosPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            uri?.let(StorageAccess::treeUriToFile)?.let { biosFolder = it.absolutePath }
+        }
+        val defaultBiosFolder = BiosStorage.defaultDir(settings, system.slug).path
+        PadAlertDialog(
             onDismissRequest = { editing = null },
             title = { Text(system.name) },
             text = {
@@ -98,6 +110,8 @@ fun ConsolesScreen(onBack: () -> Unit) {
                     OutlinedTextField(folder, { folder = it }, singleLine = true, label = { Text(str(R.string.console_folder)) })
                     Text(str(R.string.console_folder_hint, settings.romRoot.path), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
                     SwitchRow(Icons.Filled.Unarchive, str(R.string.console_auto_extract), str(R.string.console_auto_extract_detail), extract) { extract = it }
+                    SettingRow(Icons.Filled.Memory, str(R.string.bios_folder), biosFolder ?: defaultBiosFolder) { runCatching { biosPicker.launch(null) } }
+                    if (biosFolder != null) SettingRow(Icons.Filled.SettingsBackupRestore, str(R.string.console_bios_default), defaultBiosFolder) { biosFolder = null }
                 }
             },
             confirmButton = {
@@ -105,7 +119,7 @@ fun ConsolesScreen(onBack: () -> Unit) {
                     val name = folder.trim().trim('/')
                     scope.launch {
                         container.settings.setSystemOptions(system.slug) {
-                            it.copy(folder = name.ifEmpty { null }, autoExtract = extract)
+                            it.copy(folder = name.ifEmpty { null }, autoExtract = extract, biosFolder = biosFolder)
                         }
                     }
                     editing = null

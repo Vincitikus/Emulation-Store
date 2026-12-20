@@ -49,6 +49,32 @@ class RommApiTest {
         assertEquals("Bearer secret", request.headers["Authorization"])
     }
 
+    @Test fun platformsCarryTheirFirmwareFiles() = runBlocking {
+        json(
+            """[{"id":4,"slug":"psx","fs_slug":"psx","name":"PlayStation","rom_count":3,"firmware_count":2,"firmware":[
+               {"id":11,"platform_id":4,"file_name":"scph1001.bin","file_name_no_ext":"scph1001","file_extension":"bin","file_path":"bios/psx",
+                "file_size_bytes":524288,"full_path":"bios/psx/scph1001.bin","is_verified":true,"crc_hash":"37157331",
+                "md5_hash":"924e392ed05558ffdb115408c263dccf","sha1_hash":"10155d8d6e6e832d6ea66db9bc098321fb5e8ebf","missing_from_fs":false},
+               {"id":12,"platform_id":4,"file_name":"gone.bin","file_size_bytes":null,"md5_hash":"","missing_from_fs":true}]},
+               {"id":5,"slug":"snes","fs_slug":"snes","name":"Super Nintendo","rom_count":1}]""",
+        )
+        val platforms = api.platforms(config).associateBy { it.slug }
+        val firmware = platforms.getValue("psx").firmware
+        assertEquals(listOf("scph1001.bin", "gone.bin"), firmware.map { it.fileName })
+        assertEquals(524288L, firmware[0].sizeBytes)
+        assertEquals("924e392ed05558ffdb115408c263dccf", firmware[0].md5)
+        assertEquals(false, firmware[0].missingFromFs)
+        assertEquals(0L, firmware[1].sizeBytes)
+        assertTrue(firmware[1].missingFromFs)
+        assertTrue(platforms.getValue("snes").firmware.isEmpty())
+    }
+
+    @Test fun firmwareContentUrlNamesTheFile() {
+        val url = api.firmwareUrl(config, "11", "PSX - SCPH 1001 [!].bin")
+        assertEquals("/api/firmware/11/content/PSX%20-%20SCPH%201001%20[!].bin", url.encodedPath)
+        assertEquals(listOf("api", "firmware", "11", "content", "PSX - SCPH 1001 [!].bin"), url.pathSegments)
+    }
+
     @Test fun romsAreFetchedPageByPage() = runBlocking {
         val page1 = (1..RommApi.PageSize).joinToString(",") { """{"id":$it,"fs_name":"g$it.sfc"}""" }
         json("""{"items":[$page1],"total":${RommApi.PageSize + 1},"limit":500,"offset":0}""")

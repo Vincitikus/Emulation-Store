@@ -3,17 +3,21 @@ package com.vincitikus.emulationstore.ui.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vincitikus.emulationstore.AppContainer
+import com.vincitikus.emulationstore.data.bios.BiosFile
+import com.vincitikus.emulationstore.data.bios.BiosStatus
 import com.vincitikus.emulationstore.data.library.GameBadges
 import com.vincitikus.emulationstore.data.library.Library
 import com.vincitikus.emulationstore.data.library.LibraryGame
 import com.vincitikus.emulationstore.data.library.Shelf
 import com.vincitikus.emulationstore.data.settings.AppSettings
 import com.vincitikus.emulationstore.data.settings.LibrarySort
+import com.vincitikus.emulationstore.ui.bios.BiosOfferController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -69,6 +73,12 @@ class LibraryViewModel(private val container: AppContainer, private val system: 
     val ui: StateFlow<LibraryUi> = combine(base, container.badges, local) { (library, shelves, settings), badges, local ->
         if (library == null) LibraryUi() else build(library, shelves, settings, badges, local)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUi())
+
+    /** The console's BIOS files and their state; always empty for the whole library. */
+    val bios: StateFlow<List<BiosStatus>> = (system?.let(container.biosInstaller::observe) ?: flowOf(emptyList()))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val biosOffer = BiosOfferController(container.biosInstaller, viewModelScope)
 
     private fun build(library: Library, shelves: List<Shelf>, settings: AppSettings, badges: GameBadges, local: Local): LibraryUi {
         val scope = if (system == null) library.games else library.games.filter { it.system == system }
@@ -150,8 +160,14 @@ class LibraryViewModel(private val container: AppContainer, private val system: 
     fun downloadAll() {
         val state = ui.value
         viewModelScope.launch {
-            state.games.filter { it.downloadable && !state.badges.isInstalled(it) }.forEach { container.downloads.enqueue(it) }
+            val queued = state.games.filter { it.downloadable && !state.badges.isInstalled(it) }.count { container.downloads.enqueue(it) }
+            // Only a console's own page asks: the whole library would mean one question per console.
+            if (system != null && queued > 0) biosOffer.check(system, state.systemName ?: system)
         }
+    }
+
+    fun downloadBios(files: List<BiosFile>) {
+        viewModelScope.launch { container.biosInstaller.download(files) }
     }
 
     companion object {

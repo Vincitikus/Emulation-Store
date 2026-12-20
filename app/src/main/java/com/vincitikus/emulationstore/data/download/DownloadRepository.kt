@@ -7,6 +7,8 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
+import com.vincitikus.emulationstore.data.bios.BiosFile
+import com.vincitikus.emulationstore.data.bios.BiosStorage
 import com.vincitikus.emulationstore.data.db.DownloadDao
 import com.vincitikus.emulationstore.data.db.DownloadEntity
 import com.vincitikus.emulationstore.data.db.DownloadStatus
@@ -14,6 +16,7 @@ import com.vincitikus.emulationstore.data.library.LibraryGame
 import com.vincitikus.emulationstore.data.library.LibraryRepository
 import com.vincitikus.emulationstore.data.model.SourceType
 import com.vincitikus.emulationstore.data.settings.SettingsRepository
+import com.vincitikus.emulationstore.data.systems.SystemCatalog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -63,6 +66,29 @@ class DownloadRepository(
         )
         startWorker()
         return true
+    }
+
+    /** Adds a BIOS file to the queue, or re-queues it after a failure or cancel. It is saved as it comes, never unpacked. */
+    suspend fun enqueueBios(file: BiosFile) {
+        if (dao.get(file.downloadKey)?.status?.isActive == true) return
+        dao.upsert(
+            DownloadEntity(
+                gameKey = file.downloadKey,
+                title = file.fileName,
+                system = file.system,
+                systemName = SystemCatalog.get(file.system)?.name ?: file.system,
+                cover = null,
+                sourceId = file.sourceId,
+                remoteKey = file.remoteKey,
+                fileName = file.fileName,
+                targetPath = BiosStorage.target(settings.current, file.system, file.fileName).absolutePath,
+                isFolder = false,
+                extract = false,
+                status = DownloadStatus.Queued,
+                bytesTotal = file.sizeBytes,
+            ),
+        )
+        startWorker()
     }
 
     suspend fun cancel(gameKey: String) {

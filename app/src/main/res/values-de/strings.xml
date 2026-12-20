@@ -15,6 +15,7 @@
     <string name="action_exit">Beenden</string>
     <string name="action_favorite">Favorit</string>
     <string name="action_next">Weiter</string>
+    <string name="action_not_now">Nicht jetzt</string>
     <string name="action_remove">Entfernen</string>
     <string name="action_retry">Erneut versuchen</string>
     <string name="action_save">Speichern</string>
@@ -37,7 +38,10 @@
     <string name="app_log_cleared">Das App-Protokoll wurde geleert.</string>
     <string name="auto_sync">Automatischer Abgleich</string>
     <string name="auto_sync_off">Aus</string>
+    <string name="bios_files">BIOS-Dateien</string>
     <string name="bios_folder">BIOS-Ordner</string>
+    <string name="bios_missing">Fehlt</string>
+    <string name="bios_offer_title">BIOS-Dateien auch herunterladen?</string>
     <string name="bytes_of">%1$s von %2$s</string>
     <string name="choose_folder">Ordner wählen</string>
     <string name="clear_app_log">App-Protokoll Leeren</string>
@@ -46,6 +50,7 @@
     <string name="console_auto_extract">Downloads entpacken</string>
     <string name="console_auto_extract_detail">Entpackt .zip-Dateien nach dem Download und löscht das Archiv.</string>
     <string name="console_auto_extract_short">Entpacken</string>
+    <string name="console_bios_default">Standard-BIOS-Ordner verwenden</string>
     <string name="console_folder">Ordnername</string>
     <string name="console_folder_hint">In %1$s</string>
     <string name="consoles">Konsolen</string>
@@ -85,6 +90,7 @@
     <string name="empty_games">Hier gibt es noch keine Spiele.</string>
     <string name="empty_installed">Noch nichts installiert. Heruntergeladene Spiele erscheinen hier.</string>
     <string name="empty_shelf">Dieses Regal ist leer. Füge Regeln hinzu oder Spiele über ihre Seiten.</string>
+    <string name="error_bios_checksum">Die BIOS-Datei %1$s kam beschädigt an: Ihre Prüfsumme stimmt nicht mit der Angabe der Quelle überein. Sie wurde gelöscht. Versuche den Download erneut.</string>
     <string name="error_cant_create_folder">Der Ordner %1$s konnte nicht erstellt werden. Prüfe den Dateizugriff in den Einstellungen.</string>
     <string name="error_cant_save">Der Download ist fertig, konnte aber nicht an seinen Platz verschoben werden.</string>
     <string name="error_connect">Verbindung fehlgeschlagen. Läuft der Server und stimmt die Adresse?</string>
@@ -258,7 +264,7 @@
     <string name="source_pair_hint">Wähle, wie du dich bei deinem RomM-Server anmeldest. Nur die gewählte Methode wird verwendet.</string>
     <string name="source_paired">Gekoppelt. Dieses Gerät hat ein eigenes Token.</string>
     <string name="source_password">Passwort</string>
-    <string name="source_path">Ordner mit den Konsolenordnern (optional)</string>
+    <string name="source_path">Stammordner mit den Ordnern roms und bios (optional)</string>
     <string name="source_scan_qr">Kopplungs-QR-Code scannen</string>
     <string name="source_scan_qr_detail">Richte die Kamera auf den QR-Code, den RomM für ein neues Client-Token anzeigt.</string>
     <string name="source_share">Freigabename</string>
@@ -304,6 +310,14 @@
     <string name="welcome_title">Willkommen bei Emulation Store</string>
     <string name="zoom_in">Größere Cover</string>
     <string name="zoom_out">Kleinere Cover</string>
+    <plurals name="bios_missing_count">
+        <item quantity="one">%1$d Datei fehlt</item>
+        <item quantity="other">%1$d Dateien fehlen</item>
+    </plurals>
+    <plurals name="bios_offer_text">
+        <item quantity="one">Für %2$s fehlt auf diesem Gerät %1$d BIOS-Datei. Auch herunterladen?</item>
+        <item quantity="other">Für %2$s fehlen auf diesem Gerät %1$d BIOS-Dateien. Auch herunterladen?</item>
+    </plurals>
     <plurals name="download_all_confirm">
         <item quantity="one">%1$d noch nicht installiertes Spiel zur Download-Warteschlange hinzufügen?</item>
         <item quantity="other">%1$d noch nicht installierte Spiele zur Download-Warteschlange hinzufügen?</item>

@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vincitikus.emulationstore.ui.components.PadDialog
 import com.vincitikus.emulationstore.AppContainer
 import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.data.db.DownloadEntity
@@ -66,6 +67,8 @@ import com.vincitikus.emulationstore.data.library.LibraryGame
 import com.vincitikus.emulationstore.data.library.Shelf
 import com.vincitikus.emulationstore.feedback.Tones.Effect
 import com.vincitikus.emulationstore.ui.appViewModel
+import com.vincitikus.emulationstore.ui.bios.BiosOfferController
+import com.vincitikus.emulationstore.ui.bios.BiosOfferDialog
 import com.vincitikus.emulationstore.ui.components.ConfirmDialog
 import com.vincitikus.emulationstore.ui.components.ControllerHints
 import com.vincitikus.emulationstore.ui.components.CoverImage
@@ -112,6 +115,8 @@ data class DetailUi(
 class GameDetailViewModel(private val container: AppContainer, private val gameKey: String) : ViewModel() {
     private val message = MutableStateFlow<String?>(null)
 
+    val biosOffer = BiosOfferController(container.biosInstaller, viewModelScope)
+
     val ui: StateFlow<DetailUi> = combine(
         container.library.library, container.library.observeCopies(gameKey), container.badges, container.shelves.shelves, message,
     ) { library, copies, badges, shelves, message ->
@@ -137,8 +142,13 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
     fun download(notOffered: String) {
         val game = ui.value.game ?: return
         viewModelScope.launch {
-            if (container.downloads.enqueue(game)) container.feedback.play(Effect.Success)
-            else { message.value = notOffered; container.feedback.play(Effect.Error) }
+            if (container.downloads.enqueue(game)) {
+                container.feedback.play(Effect.Success)
+                biosOffer.check(game.system, game.systemName)
+            } else {
+                message.value = notOffered
+                container.feedback.play(Effect.Error)
+            }
         }
     }
 
@@ -196,11 +206,12 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     var confirmDelete by remember { mutableStateOf(false) }
     var shelfPicker by remember { mutableStateOf(false) }
     var fullScreenshot by remember { mutableStateOf<String?>(null) }
+    val biosOffer by vm.biosOffer.offer.collectAsState()
     val notOffered = str(R.string.detail_no_source)
     val shareTitle = str(R.string.action_share)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
-    PadHandler(enabled = !confirmDelete && !shelfPicker) {
+    PadHandler(enabled = !confirmDelete && !shelfPicker && biosOffer == null) {
         when (it) {
             PadButton.Select -> vm.toggleFavorite()
             PadButton.X -> onDownloads()
@@ -368,8 +379,9 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
         checked = ui.onShelves,
         emptyText = str(R.string.shelves_none),
     )
+    biosOffer?.let { BiosOfferDialog(it, vm.biosOffer::accept, vm.biosOffer::decline) }
     fullScreenshot?.let { url ->
-        androidx.compose.ui.window.Dialog(onDismissRequest = { fullScreenshot = null }) {
+        PadDialog(onDismissRequest = { fullScreenshot = null }) {
             CoverImage(
                 url, "",
                 Modifier.fillMaxWidth().aspectRatio(16f / 10f).neonClickable(RoundedCornerShape(12.dp)) { fullScreenshot = null }.clip(RoundedCornerShape(12.dp)),

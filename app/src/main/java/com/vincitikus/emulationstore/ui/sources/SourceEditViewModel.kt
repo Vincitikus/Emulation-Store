@@ -124,24 +124,28 @@ class SourceEditViewModel(private val container: AppContainer, sourceId: String?
         viewModelScope.launch {
             container.settings.deleteSource(id)
             container.database.games().deleteSource(id)
+            container.bios.replace(id, emptyList())
             onDone()
         }
     }
 
     fun loadFolders() = run { source ->
-        folders = container.gateway.withFiles(source) { files -> files.list("").filter { it.isDirectory && !it.name.startsWith(".") } }
+        folders = container.gateway.withFiles(source) { files -> container.gateway.consoleFolders(files, container.gateway.layout(source, files)) }
             .sortedBy { it.name.lowercase() }
         notice = null
     }
 
-    /** The system a folder counts as right now: the user's choice, else a name match. */
+    /**
+     * The system a folder counts as right now: the user's choice, else a name match. Choices are
+     * saved by folder name, which is the folder's path inside the folder that holds the consoles.
+     */
     fun systemOf(folder: RemoteEntry): String? =
-        draft.mappings.entries.firstOrNull { it.value.trim('/') == folder.path.trim('/') }?.key
+        draft.mappings.entries.firstOrNull { it.value.trim('/') == folder.name }?.key
             ?: if (draft.autoMap) SystemCatalog.find(folder.name)?.slug?.takeIf { it !in draft.mappings } else null
 
     fun mapFolder(folder: RemoteEntry, system: String?) {
-        val without = draft.mappings.filterValues { it.trim('/') != folder.path.trim('/') }
-        draft = draft.copy(mappings = if (system == null) without else without + (system to folder.path))
+        val without = draft.mappings.filterValues { it.trim('/') != folder.name }
+        draft = draft.copy(mappings = if (system == null) without else without + (system to folder.name))
     }
 
     /** Listens for servers announcing themselves on the local network for a few seconds. */

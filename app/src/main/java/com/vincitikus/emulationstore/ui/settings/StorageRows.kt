@@ -78,11 +78,12 @@ fun BiosFolderRow() {
     SettingRow(Icons.Filled.Memory, str(R.string.bios_folder), settings.biosRoot.path) { runCatching { folderPicker.launch(null) } }
 }
 
-/** The ROM folder choice and the all-files permission, as shown in Settings. */
+/** The ROM and BIOS folder choices and the all-files permission, as shown in Settings. */
 @Composable
 fun StorageRows() {
     val access = rememberFileAccess()
     RomFolderRow()
+    BiosFolderRow()
     if (access.granted) SettingRow(Icons.Filled.CheckCircle, str(R.string.storage_granted), str(R.string.storage_granted_detail), tint = Neon.Success)
     else SettingRow(Icons.Filled.Warning, str(R.string.storage_needed), str(R.string.storage_needed_detail), tint = Neon.Error, onClick = access.request)
 }

@@ -41,8 +41,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.vincitikus.emulationstore.ui.components.PadDialog
 import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
@@ -57,7 +57,7 @@ const val AppLogViewLines = 800
  */
 @Composable
 fun AppLogDialog(lines: List<String>, onExport: () -> Unit, onClear: () -> Unit, onDismiss: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    PadDialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier
                 .fillMaxWidth(0.94f).fillMaxHeight(0.92f)
