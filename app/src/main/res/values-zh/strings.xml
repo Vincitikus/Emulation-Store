@@ -7,6 +7,7 @@
     <string name="about_version">版本 %1$s</string>
     <string name="action_back">返回</string>
     <string name="action_cancel">取消</string>
+    <string name="action_change">更改</string>
     <string name="action_clear">清除</string>
     <string name="action_close">关闭</string>
     <string name="action_complete">完成</string>

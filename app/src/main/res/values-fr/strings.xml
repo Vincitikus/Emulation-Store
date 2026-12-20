@@ -7,6 +7,7 @@
     <string name="about_version">Version %1$s</string>
     <string name="action_back">Retour</string>
     <string name="action_cancel">Annuler</string>
+    <string name="action_change">Modifier</string>
     <string name="action_clear">Effacer</string>
     <string name="action_close">Fermer</string>
     <string name="action_complete">Terminer</string>

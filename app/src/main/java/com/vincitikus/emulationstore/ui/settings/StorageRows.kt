@@ -9,6 +9,11 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -16,7 +21,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.data.settings.StorageAccess
@@ -50,6 +57,15 @@ fun rememberFileAccess(): FileAccess {
     }
 }
 
+/** The "Change" button drawn at the end of a folder card. Pressing anywhere on the card does the same. */
+@Composable
+private fun ChangeLabel() {
+    Text(
+        str(R.string.action_change), color = Neon.Night, style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier.background(Neon.Cyan, RoundedCornerShape(50)).padding(horizontal = 18.dp, vertical = 8.dp),
+    )
+}
+
 /** Shows the ROM folder and opens a folder picker to change it. */
 @Composable
 fun RomFolderRow() {
@@ -61,7 +77,9 @@ fun RomFolderRow() {
             scope.launch { container.settings.updatePrefs { it.copy(romRoot = file.absolutePath) } }
         }
     }
-    SettingRow(Icons.Filled.FolderOpen, str(R.string.rom_folder), settings.romRoot.path) { runCatching { folderPicker.launch(null) } }
+    SettingRow(Icons.Filled.FolderOpen, str(R.string.rom_folder), settings.romRoot.path, trailing = { ChangeLabel() }) {
+        runCatching { folderPicker.launch(null) }
+    }
 }
 
 /** Shows the BIOS folder and opens a folder picker to change it. */
@@ -75,7 +93,9 @@ fun BiosFolderRow() {
             scope.launch { container.settings.updatePrefs { it.copy(biosRoot = file.absolutePath) } }
         }
     }
-    SettingRow(Icons.Filled.Memory, str(R.string.bios_folder), settings.biosRoot.path) { runCatching { folderPicker.launch(null) } }
+    SettingRow(Icons.Filled.Memory, str(R.string.bios_folder), settings.biosRoot.path, trailing = { ChangeLabel() }) {
+        runCatching { folderPicker.launch(null) }
+    }
 }
 
 /** The ROM and BIOS folder choices and the all-files permission, as shown in Settings. */

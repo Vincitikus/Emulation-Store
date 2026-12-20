@@ -56,6 +56,12 @@ import com.vincitikus.emulationstore.ui.components.PadHandler
 import com.vincitikus.emulationstore.ui.components.SystemIcon
 import com.vincitikus.emulationstore.ui.components.neonClickable
 import com.vincitikus.emulationstore.ui.components.systemLook
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import com.vincitikus.emulationstore.ui.components.TextInputDialog
+import com.vincitikus.emulationstore.ui.shelves.ShelvesDialog
+import kotlinx.coroutines.launch
 import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
 
@@ -77,6 +83,8 @@ fun HomeScreen(
     onDownloads: () -> Unit,
     onSettings: () -> Unit,
     onSources: () -> Unit,
+    onOpenShelf: (String) -> Unit = {},
+    onEditShelf: (String) -> Unit = {},
 ) {
     val container = LocalContainer.current
     val library by container.library.library.collectAsState()
@@ -84,13 +92,31 @@ fun HomeScreen(
     val sync by container.sync.state.collectAsState()
     val downloads by container.downloads.all.collectAsState()
 
-    PadHandler {
+    val shelves by container.shelves.shelves.collectAsState()
+    val scope = rememberCoroutineScope()
+    var shelvesOpen by remember { mutableStateOf(false) }
+    var newShelf by remember { mutableStateOf(false) }
+    PadHandler(enabled = !shelvesOpen && !newShelf) {
         when (it) {
             PadButton.Y -> onSearch()
-            PadButton.X -> onDownloads()
+            PadButton.X -> shelvesOpen = true
+            PadButton.Select -> onDownloads()
             else -> Unit
         }
     }
+    if (shelvesOpen) ShelvesDialog(
+        shelves,
+        onPick = { shelf -> shelvesOpen = false; onOpenShelf(shelf.id) },
+        onDismiss = { shelvesOpen = false },
+        emptyText = str(R.string.shelf_hint),
+        onCreate = { shelvesOpen = false; newShelf = true },
+    )
+    if (newShelf) TextInputDialog(
+        str(R.string.shelf_new), "", str(R.string.shelf_name),
+        onSave = { name -> newShelf = false; scope.launch { onEditShelf(container.shelves.create(name).id) } },
+        onDismiss = { newShelf = false },
+        hint = str(R.string.shelf_hint),
+    )
 
     Column(Modifier.fillMaxSize()) {
         NeonTopBar(
@@ -133,7 +159,8 @@ fun HomeScreen(
                 listOf(
                     Hint(PadButton.A, str(R.string.hint_open)),
                     Hint(PadButton.Y, str(R.string.search)),
-                    Hint(PadButton.X, str(R.string.downloads_title)),
+                    Hint(PadButton.X, str(R.string.action_shelves)),
+                    Hint(PadButton.Select, str(R.string.downloads_title)),
                     Hint(PadButton.Start, str(R.string.hint_menu)),
                 ),
                 Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),

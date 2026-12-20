@@ -250,7 +250,7 @@ class ScreenshotTest {
         shoot("06-console-games-shelves-closed", "Chrono Trigger") {
             CompositionLocalProvider(com.vincitikus.emulationstore.ui.components.LocalPad provides pad) { LibraryScreen("snes", null, {}, {}, {}, {}) }
         }
-        pad.tryEmit(com.vincitikus.emulationstore.ui.components.PadButton.Y)
+        pad.tryEmit(com.vincitikus.emulationstore.ui.components.PadButton.X)
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Create Shelf").fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
         val dir = System.getenv("SCREENSHOT_DIR") ?: return

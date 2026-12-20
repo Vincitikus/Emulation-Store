@@ -1,5 +1,13 @@
 package com.vincitikus.emulationstore.ui
 
+import com.vincitikus.emulationstore.data.settings.ControllerStyle
+import com.vincitikus.emulationstore.ui.components.LocalControllerStyle
+import com.vincitikus.emulationstore.ui.components.FaceButton
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.background
 import android.app.Activity
 import android.content.ContextWrapper
@@ -143,6 +151,8 @@ fun AppNavHost(nav: NavHostController = rememberNavController()) {
                     onDownloads = { nav.navigate(DownloadsRoute) },
                     onSettings = { nav.navigate(SettingsRoute) },
                     onSources = { nav.navigate(SourcesRoute) },
+                    onOpenShelf = { nav.navigate(LibraryRoute(tab = it)) },
+                    onEditShelf = { nav.navigate(ShelfEditRoute(it)) },
                 )
             }
             composable<LibraryRoute> { entry ->
@@ -223,18 +233,61 @@ private fun ExitOnBack() {
     )
 }
 
-/** "Exit the App?": confirm exits, back stays. */
+/**
+ * "Exit the App?": one press of the confirm button exits, one press of back stays. Nothing in
+ * it takes focus; the two choices sit in the bottom corners with the button that picks them.
+ */
 @Composable
 internal fun ExitDialog(onExit: () -> Unit, onDismiss: () -> Unit) {
-    val confirm = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { confirm.requestFocus() } }
-    PadAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(str(R.string.exit_title)) },
-        confirmButton = { Button(onClick = onExit, modifier = Modifier.focusRequester(confirm)) { Text(str(R.string.action_exit)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.action_back)) } },
-        containerColor = Neon.Panel,
-    )
+    val style = LocalControllerStyle.current
+    val keys = remember { FocusRequester() }
+    var confirmDown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { runCatching { keys.requestFocus() } }
+    val shape = RoundedCornerShape(26.dp)
+    PadDialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.widthIn(min = 380.dp, max = 460.dp)
+                .focusRequester(keys)
+                .onKeyEvent { event ->
+                    when (event.key) {
+                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
+                            // Only a press that started in this popup counts.
+                            if (event.type == KeyEventType.KeyDown) confirmDown = true
+                            else if (confirmDown) onExit()
+                            true
+                        }
+                        else -> false
+                    }
+                }
+                .focusable()
+                .clip(shape)
+                .background(Neon.Panel)
+                .border(1.dp, Neon.Violet.copy(alpha = 0.45f), shape)
+                .padding(horizontal = 26.dp, vertical = 22.dp),
+        ) {
+            Text(
+                str(R.string.exit_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 34.dp),
+            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                ExitChoice(PadButton.B, style, str(R.string.action_back), onDismiss)
+                Box(Modifier.weight(1f))
+                ExitChoice(PadButton.A, style, str(R.string.action_exit), onExit)
+            }
+        }
+    }
+}
+
+/** One choice of the exit popup: the button's picture and what it does. Tappable, never focused. */
+@Composable
+private fun ExitChoice(button: PadButton, style: ControllerStyle, label: String, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(50)).pointerInput(onClick) { detectTapGestures { onClick() } }.padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FaceButton(button, style, size = 34.dp)
+        Text(label, style = MaterialTheme.typography.titleMedium)
+    }
 }
 
 /** The Start-button menu: shortcuts that work from every screen. */
@@ -261,8 +314,6 @@ internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit) {
     val carousel = settings.prefs.homeLayout == HomeLayout.Carousel
     val actions = listOf(
         QuickAction(Icons.Filled.Home, str(R.string.home)) { go(HomeRoute) },
-        QuickAction(Icons.Filled.LibraryBooks, str(R.string.library)) { go(LibraryRoute()) },
-        QuickAction(Icons.Filled.Search, str(R.string.search)) { go(SearchRoute) },
         QuickAction(Icons.Filled.Download, str(R.string.downloads_title)) { go(DownloadsRoute) },
         QuickAction(Icons.Filled.CloudSync, str(R.string.sync_now), if (sync.running) sync.current ?: str(R.string.syncing) else null) {
             container.sync.start()
@@ -298,12 +349,12 @@ internal fun QuickMenuPanel(onDismiss: () -> Unit, go: (Any) -> Unit) {
             Text(str(R.string.quick_menu), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             ControllerHints(listOf(Hint(PadButton.A, str(R.string.hint_select)), Hint(PadButton.B, str(R.string.action_close))))
         }
-        actions.chunked(4).forEachIndexed { row, chunk ->
+        actions.chunked(3).forEachIndexed { row, chunk ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 chunk.forEachIndexed { column, action ->
                     QuickTile(action, Modifier.weight(1f).then(if (row == 0 && column == 0) Modifier.focusRequester(first) else Modifier))
                 }
-                repeat(4 - chunk.size) { Box(Modifier.weight(1f)) }
+                repeat(3 - chunk.size) { Box(Modifier.weight(1f)) }
             }
         }
     }

@@ -109,8 +109,8 @@ fun LibraryScreen(
 
     PadHandler(enabled = !dialogOpen) {
         when (it) {
-            PadButton.Y -> shelvesOpen = true
-            PadButton.X -> filterOpen = true
+            PadButton.Y -> filterOpen = true
+            PadButton.X -> shelvesOpen = true
             PadButton.Select -> focusedKey?.let(vm::toggleFavorite)
             PadButton.L1 -> vm.stepTab(-1)
             PadButton.R1 -> vm.stepTab(1)
@@ -191,8 +191,8 @@ fun LibraryScreen(
                 listOf(
                     Hint(PadButton.A, str(R.string.hint_open)),
                     Hint(PadButton.Select, str(R.string.hint_favorite)),
-                    Hint(PadButton.X, str(R.string.filter)),
-                    Hint(PadButton.Y, str(R.string.action_shelves)),
+                    Hint(PadButton.Y, str(R.string.filter)),
+                    Hint(PadButton.X, str(R.string.action_shelves)),
                     Hint(PadButton.L1, str(R.string.hint_tabs), PadButton.R1),
                     Hint(PadButton.L2, str(R.string.hint_zoom), PadButton.R2),
                     Hint(PadButton.B, str(R.string.action_back)),

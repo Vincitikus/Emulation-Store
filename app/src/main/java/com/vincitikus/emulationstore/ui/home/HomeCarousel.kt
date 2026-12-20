@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import androidx.compose.ui.zIndex
 import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.data.library.LibrarySystem
 import com.vincitikus.emulationstore.ui.components.Pill
@@ -113,8 +114,8 @@ internal fun HomeCarousel(systems: List<LibrarySystem>, total: Int, onOpenSystem
             .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.16f), Color.Transparent)))
             .padding(bottom = HintsSpace),
     ) {
-        val cardHeight = (maxHeight * 0.84f).coerceIn(180.dp, 380.dp)
-        val cardWidth = (cardHeight * 1.42f).coerceAtMost(maxWidth * 0.62f)
+        val cardHeight = (maxHeight * 0.96f).coerceIn(180.dp, 520.dp)
+        val cardWidth = (cardHeight * 1.5f).coerceAtMost(maxWidth * 0.66f)
         HorizontalPager(
             state = pager,
             contentPadding = PaddingValues(horizontal = (maxWidth - cardWidth) / 2),
@@ -175,18 +176,22 @@ private fun CarouselCard(
 ) {
     val shape = RoundedCornerShape(28.dp)
     val centred = page == pager.currentPage
+    // The nearer a card is to the middle, the higher it sits in the stack.
+    val depth = 1f - ((pager.currentPage - page) + pager.currentPageOffsetFraction).absoluteValue.coerceAtMost(1f)
     Box(
         modifier
+            .zIndex(depth)
             .graphicsLayer {
                 // 0 in the middle, -1 one card to the right, +1 one card to the left.
                 val offset = ((pager.currentPage - page) + pager.currentPageOffsetFraction).coerceIn(-1f, 1f)
                 val away = offset.absoluteValue
-                val scale = lerp(1f, 0.76f, away)
+                val scale = lerp(1f, 0.8f, away)
                 scaleX = scale
                 scaleY = scale
                 alpha = lerp(1f, 0.42f, away)
                 rotationY = offset * 14f
-                translationX = offset * size.width * 0.11f
+                // Pulled in under the middle card, so the neighbours overlap it a little.
+                translationX = offset * size.width * 0.2f
                 cameraDistance = 14f * density
             }
             .then(
@@ -219,7 +224,7 @@ private fun CardTexts(title: String, detail: String?, games: String, color: Colo
 
 @Composable
 private fun AllGamesFace(title: String, games: String, cardHeight: Dp) {
-    val art = cardHeight * 0.36f
+    val art = cardHeight * 0.46f
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(art).background(Neon.Magenta.copy(alpha = 0.18f), RoundedCornerShape(art * 0.22f)), contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.LibraryBooks, null, tint = Neon.Magenta, modifier = Modifier.size(art * 0.58f))
@@ -232,9 +237,9 @@ private fun AllGamesFace(title: String, games: String, cardHeight: Dp) {
 private fun SystemFace(system: LibrarySystem, cardHeight: Dp) {
     val look = systemLook(system.slug, system.name)
     val logo = rememberSystemLogo(look, system.slug)
-    val art = cardHeight * 0.36f
+    val art = cardHeight * 0.5f
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (logo != 0) Box(Modifier.height(art).fillMaxWidth(0.62f), contentAlignment = Alignment.Center) {
+        if (logo != 0) Box(Modifier.height(art).fillMaxWidth(0.88f), contentAlignment = Alignment.Center) {
             // The logo in the console's colour, blurred, glows behind the white one.
             Image(
                 painterResource(logo), null, colorFilter = ColorFilter.tint(look.color), contentScale = ContentScale.Fit,
