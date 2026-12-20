@@ -190,7 +190,7 @@
     <string name="reset_erase_everything">Erase Everything</string>
     <string name="reset_sure_text">All sources, settings, shelves, favorites and download history will be erased. This cannot be undone.</string>
     <string name="reset_sure_title">Are You Sure?</string>
-    <string name="rom_folder">ROM folder</string>
+    <string name="rom_folder">ROM Folder</string>
     <string name="search">Search</string>
     <string name="search_hint">Search every console</string>
     <string name="search_none">Nothing found for \"%1$s\".</string>

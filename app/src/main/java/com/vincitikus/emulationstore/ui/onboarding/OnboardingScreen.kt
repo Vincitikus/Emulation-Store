@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -48,7 +50,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -123,10 +124,10 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
 
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.widthIn(max = 760.dp).fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.app_logo), null, Modifier.size(if (page == 0) 56.dp else 36.dp).clip(RoundedCornerShape(12.dp)))
+            Row(Modifier.fillMaxWidth().padding(top = if (page == 0) 12.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(R.drawable.app_logo), null, Modifier.size(if (page == 0) 48.dp else 26.dp).clip(RoundedCornerShape(if (page == 0) 12.dp else 7.dp)))
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                    Text(str(R.string.welcome_title), style = if (page == 0) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium)
+                    Text(str(R.string.welcome_title), style = if (page == 0) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall)
                     if (page == 0) Text(str(R.string.welcome_text), color = Neon.TextDim, style = MaterialTheme.typography.bodyMedium)
                 }
                 StepIndicator(page)
@@ -141,11 +142,13 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
             }
             Text(
                 str(title), color = Neon.Magenta, fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 18.dp, bottom = 10.dp),
+                style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp),
             )
 
             key(page) {
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // The controller page sizes its drawing to the room there is; the other pages scroll when they are long.
+                val body = Modifier.weight(1f).fillMaxWidth()
+                Column(if (page == 1) body else body.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when (page) {
                         0 -> FileAccessPage()
                         1 -> ControllerPage()
@@ -167,11 +170,11 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
                             error?.let { Text(it, color = Neon.Error, modifier = Modifier.padding(top = 8.dp)) }
                         }
                     }
-                    Spacer(Modifier.size(4.dp))
+                    if (page != 1) Spacer(Modifier.size(4.dp))
                 }
             }
 
-            Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (page > 0) WizardButton(str(R.string.action_back), primary = false) { page-- }
                 Spacer(Modifier.weight(1f))
                 WizardButton(str(if (last) R.string.action_complete else R.string.action_next), primary = true, modifier = Modifier.focusRequester(nextFocus)) {
@@ -200,7 +203,7 @@ private fun WizardButton(label: String, primary: Boolean, modifier: Modifier = M
         modifier
             .neonClickable(shape, onClick = onClick)
             .background(if (primary) Neon.Cyan else Neon.PanelHigh, shape)
-            .padding(horizontal = 30.dp, vertical = 12.dp),
+            .padding(horizontal = 26.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, color = if (primary) Neon.Night else Neon.Text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, maxLines = 1)
@@ -244,9 +247,9 @@ private fun ControllerPage() {
     // The layout under the focus is previewed on the controller until the focus moves on.
     var preview by remember { mutableStateOf<ControllerStyle?>(null) }
     var mode by rememberSaveable { mutableStateOf(PadDiagramMode.MainMenu) }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(Modifier.width(168.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(str(R.string.controller_pick), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 2.dp))
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.width(IntrinsicSize.Max).widthIn(min = 168.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(str(R.string.controller_pick), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, maxLines = 1, modifier = Modifier.padding(bottom = 2.dp))
             ControllerStyle.entries.forEach { style ->
                 LayoutChoice(
                     style, selected = chosen == style,
@@ -255,13 +258,15 @@ private fun ControllerPage() {
             }
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.background(Neon.Panel, RoundedCornerShape(50)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.background(Neon.Panel, RoundedCornerShape(50)).padding(2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 ModeOption(str(R.string.pad_main_menu), mode == PadDiagramMode.MainMenu) { mode = PadDiagramMode.MainMenu }
                 ModeOption(str(R.string.pad_consoles_menu), mode == PadDiagramMode.ConsolesMenu) { mode = PadDiagramMode.ConsolesMenu }
             }
-            // The drawing takes the height the screen has left under the header and above Back and Next.
-            val room = LocalConfiguration.current.screenHeightDp - 236f
-            ControllerDiagram(preview ?: chosen, mode, Modifier.padding(top = 18.dp), scale = (room / DiagramH).coerceIn(0.8f, 1.5f))
+            // The drawing is as large as the room left under the switch allows, on any screen.
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+                val scale = minOf(maxHeight.value / DiagramH, (maxWidth.value - 2 * DiagramLabelRoom) / DiagramBodyW).coerceIn(0.5f, 1.7f)
+                ControllerDiagram(preview ?: chosen, mode, scale = scale)
+            }
         }
     }
 }
@@ -293,11 +298,11 @@ private fun LayoutChoice(style: ControllerStyle, selected: Boolean, onFocus: (Bo
 private fun ModeOption(label: String, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     Text(
-        label, color = if (selected) Neon.Night else Neon.Text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, maxLines = 1,
+        label, color = if (selected) Neon.Night else Neon.Text, fontWeight = FontWeight.Bold, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1,
         modifier = Modifier
             .neonClickable(shape, zoom = 1.03f, onClick = onClick)
             .background(if (selected) Neon.Cyan else Neon.PanelHigh, shape)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 10.dp, vertical = 3.dp),
     )
 }
 

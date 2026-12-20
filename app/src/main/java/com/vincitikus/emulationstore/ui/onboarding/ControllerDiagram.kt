@@ -70,6 +70,9 @@ private fun padFunction(button: PadButton, mode: PadDiagramMode): Int? = when (m
 // The controller pictures are 48 x 34 units; everything below is in dp from the picture's top-left corner.
 private const val Unit = 5f
 private const val BodyW = 48 * Unit
+/** The controller picture's width at scale 1, and the least room its labels need on each side, in dp. */
+internal const val DiagramBodyW = BodyW
+internal const val DiagramLabelRoom = 104f
 private const val BodyH = 34 * Unit
 /** Room above the picture for the shoulder buttons and the Start and Select labels. */
 private const val BodyTop = 92f
@@ -210,6 +213,8 @@ fun ControllerDiagram(style: ControllerStyle, mode: PadDiagramMode, modifier: Mo
 
         all.forEach { spot ->
             val used = padFunction(spot.button, mode) != null
+            // Shoulder buttons float above the picture, so they are only shown where they do something.
+            if (!used && spot.at.y < 0f) return@forEach
             FaceButton(
                 spot.button, style,
                 Modifier.offset(left + d(spot.at.x - spot.size / 2), d(BodyTop + spot.at.y - spot.size / 2)).alpha(if (used) 1f else 0.3f),

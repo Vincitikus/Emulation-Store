@@ -12,6 +12,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithText
@@ -68,7 +69,7 @@ import java.io.File
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi", application = android.app.Application::class)
+@Config(sdk = [35], qualifiers = "w832dp-h420dp-xhdpi", application = android.app.Application::class)
 class ScreenshotTest {
     @get:Rule val compose = createComposeRule()
     private lateinit var container: AppContainer
@@ -80,6 +81,8 @@ class ScreenshotTest {
     }
 
     @Before fun seed() = runBlocking {
+        // The default size is a 1920x1080 handheld at 369 dpi without its system bars. SCREEN renders another one, like "w890dp-h376dp".
+        System.getenv("SCREEN")?.let { org.robolectric.RuntimeEnvironment.setQualifiers("+$it") }
         container = AppContainer(ApplicationProvider.getApplicationContext(), PlainText)
         container.settings.updateSources {
             listOf(
@@ -543,7 +546,9 @@ class ScreenshotTest {
     @Test fun popupShelfRule() {
         val shelf = container.shelves.shelves.value.first()
         shoot("15-shelf", "RULES") { NoTextFocus { ShelfEditScreen(shelf.id) {} } }
-        compose.onNodeWithText("Add Rule").performScrollTo().performClick()
+        // The list is lazy, so on a small screen the row has to be scrolled into existence first.
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(androidx.compose.ui.test.hasText("Add Rule"))
+        compose.onNodeWithText("Add Rule").performClick()
         shootPopup("20-popup-shelf-rule", "Save")
     }
 
