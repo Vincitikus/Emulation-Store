@@ -6,10 +6,9 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.vincitikus.emulationstore.data.romm.ServerAuth
-import com.vincitikus.emulationstore.data.romm.ServerConfig
+import com.vincitikus.emulationstore.data.model.Source
+import com.vincitikus.emulationstore.data.model.SystemOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,116 +17,124 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.File
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("settings")
 
-data class AppSettings(
-    val server: ServerConfig?,
-    /** Folder that holds one sub-folder per system, e.g. /storage/emulated/0/ROMs. */
-    val romRoot: File,
-    /** Platform slug -> folder name under [romRoot], where the user changed the default. */
-    val folderOverrides: Map<String, String>,
-    /** Rom ids the user starred. */
-    val favorites: Set<Int> = emptySet(),
+@Serializable enum class HomeLayout { Carousel, Grid }
+
+/**
+ * The pad's button layout. Android reports buttons by position, so on Nintendo pads, where A and
+ * B (and X and Y) sit the other way round, the positions are swapped to follow the printed letters.
+ */
+@Serializable enum class ControllerStyle { Nintendo, Xbox, PlayStation }
+
+@Serializable enum class LibrarySort { NameAsc, NameDesc, Newest, Largest, System }
+
+/** Everything the user can choose that isn't a secret. */
+@Serializable
+data class UserPrefs(
+    val onboarded: Boolean = false,
+    val romRoot: String? = null,
+    val systems: Map<String, SystemOptions> = emptyMap(),
+    /** Folder names learned from sources (RomM's folder for a platform, a share's folder name). */
+    val suggestedFolders: Map<String, String> = emptyMap(),
+    val homeLayout: HomeLayout = HomeLayout.Carousel,
+    val hideEmptySystems: Boolean = true,
+    /** 0 (largest covers) to 4 (smallest). */
+    val gridZoom: Int = 2,
+    val controllerStyle: ControllerStyle = ControllerStyle.Xbox,
+    val haptics: Boolean = true,
+    val soundEffects: Boolean = true,
+    val music: Boolean = false,
+    /** 0 to 100. */
+    val effectsVolume: Int = 60,
+    val musicVolume: Int = 30,
+    val simultaneousDownloads: Int = 2,
+    val syncTimeoutSeconds: Int = 30,
+    /** Minutes between automatic syncs; 0 turns automatic sync off. */
+    val autoSyncMinutes: Int = 60,
+    val lastSyncAt: Long = 0,
+    val allowHttp: Boolean = true,
+    /** BCP-47 tag, or empty for the system language. */
+    val language: String = "",
+    val librarySort: LibrarySort = LibrarySort.NameAsc,
 )
 
-class SettingsRepository(context: Context, scope: CoroutineScope, private val secrets: SecretBox = SecretBox()) {
+data class AppSettings(
+    val prefs: UserPrefs,
+    val sources: List<Source>,
+) {
+    /** Folder that holds one sub-folder per system, e.g. /storage/emulated/0/ROMs. */
+    val romRoot: File get() = File(prefs.romRoot ?: SettingsRepository.DefaultRomRoot.absolutePath)
+
+    val enabledSources: List<Source> get() = sources.filter { it.enabled }.sortedBy { it.priority }
+
+    fun source(id: String): Source? = sources.firstOrNull { it.id == id }
+
+    fun options(system: String): SystemOptions = prefs.systems[system] ?: SystemOptions()
+}
+
+/**
+ * Stores preferences as one JSON document and sources as a second, encrypted one (they hold
+ * passwords and tokens).
+ */
+class SettingsRepository(context: Context, scope: CoroutineScope, private val secrets: SecretCodec = SecretBox()) {
     private val store = context.dataStore
 
     val settings: StateFlow<AppSettings> = store.data
         .map { it.toSettings() }
         .stateIn(scope, SharingStarted.Eagerly, runBlocking { store.data.first().toSettings() })
 
-    /** Read synchronously by the HTTP layer. */
-    val currentServer: ServerConfig? get() = settings.value.server
+    val current: AppSettings get() = settings.value
 
-    suspend fun saveServer(config: ServerConfig) {
-        val stored = when (val auth = config.auth) {
-            is ServerAuth.Token -> StoredAuth(kind = "token", token = auth.token)
-            is ServerAuth.Basic -> StoredAuth(kind = "basic", username = auth.username, password = auth.password)
-            ServerAuth.None -> StoredAuth(kind = "none")
-        }
-        store.edit {
-            it[Keys.ServerUrl] = config.baseUrl.toString()
-            it[Keys.Auth] = secrets.encrypt(Json.encodeToString(StoredAuth.serializer(), stored))
-        }
-    }
-
-    suspend fun signOut() {
-        store.edit {
-            it.remove(Keys.ServerUrl)
-            it.remove(Keys.Auth)
-        }
-    }
-
-    suspend fun setRomRoot(dir: File) {
-        store.edit { it[Keys.RomRoot] = dir.absolutePath }
-    }
-
-    suspend fun setFolderOverride(platformSlug: String, folder: String?) {
+    suspend fun updatePrefs(transform: (UserPrefs) -> UserPrefs) {
         store.edit { prefs ->
-            val map = decodeOverrides(prefs[Keys.FolderOverrides]).toMutableMap()
-            if (folder.isNullOrBlank()) map.remove(platformSlug) else map[platformSlug] = folder.trim()
-            prefs[Keys.FolderOverrides] = Json.encodeToString(OverridesSerializer, map)
+            prefs[Keys.Prefs] = Codec.encodeToString(UserPrefs.serializer(), transform(decodePrefs(prefs[Keys.Prefs])))
         }
     }
 
-    suspend fun toggleFavorite(romId: Int) {
+    suspend fun updateSources(transform: (List<Source>) -> List<Source>) {
         store.edit { prefs ->
-            val current = prefs[Keys.Favorites].orEmpty()
-            val id = romId.toString()
-            prefs[Keys.Favorites] = if (id in current) current - id else current + id
+            val next = transform(decodeSources(prefs[Keys.Sources]))
+            prefs[Keys.Sources] = secrets.encrypt(Codec.encodeToString(SourceList, next))
         }
     }
 
-    private fun Preferences.toSettings(): AppSettings {
-        val server = run {
-            val url = this[Keys.ServerUrl]?.toHttpUrlOrNull() ?: return@run null
-            val auth = this[Keys.Auth]?.let(secrets::decrypt)
-                ?.let { runCatching { Json.decodeFromString(StoredAuth.serializer(), it) }.getOrNull() }
-                ?: return@run null
-            ServerConfig(url, auth.toServerAuth())
-        }
-        return AppSettings(
-            server = server,
-            romRoot = File(this[Keys.RomRoot] ?: DefaultRomRoot.absolutePath),
-            folderOverrides = decodeOverrides(this[Keys.FolderOverrides]),
-            favorites = this[Keys.Favorites].orEmpty().mapNotNull { it.toIntOrNull() }.toSet(),
-        )
+    suspend fun saveSource(source: Source) = updateSources { list ->
+        if (list.any { it.id == source.id }) list.map { if (it.id == source.id) source else it }
+        else list + source.copy(priority = (list.maxOfOrNull { it.priority } ?: -1) + 1)
     }
 
-    private fun decodeOverrides(raw: String?): Map<String, String> =
-        raw?.let { runCatching { Json.decodeFromString(OverridesSerializer, it) }.getOrNull() } ?: emptyMap()
+    suspend fun deleteSource(id: String) = updateSources { list -> list.filterNot { it.id == id } }
 
-    @Serializable
-    private data class StoredAuth(
-        val kind: String,
-        val token: String? = null,
-        val username: String? = null,
-        val password: String? = null,
-    ) {
-        fun toServerAuth(): ServerAuth = when (kind) {
-            "token" -> ServerAuth.Token(token.orEmpty())
-            "basic" -> ServerAuth.Basic(username.orEmpty(), password.orEmpty())
-            else -> ServerAuth.None
-        }
+    suspend fun setSystemOptions(system: String, transform: (SystemOptions) -> SystemOptions) = updatePrefs { p ->
+        p.copy(systems = p.systems + (system to transform(p.systems[system] ?: SystemOptions())))
     }
+
+    /** Wipes every preference and source. */
+    suspend fun clear() {
+        store.edit { it.clear() }
+    }
+
+    private fun Preferences.toSettings() = AppSettings(decodePrefs(this[Keys.Prefs]), decodeSources(this[Keys.Sources]))
+
+    private fun decodePrefs(raw: String?): UserPrefs =
+        raw?.let { runCatching { Codec.decodeFromString(UserPrefs.serializer(), it) }.getOrNull() } ?: UserPrefs()
+
+    private fun decodeSources(raw: String?): List<Source> =
+        raw?.let(secrets::decrypt)?.let { runCatching { Codec.decodeFromString(SourceList, it) }.getOrNull() } ?: emptyList()
 
     private object Keys {
-        val ServerUrl = stringPreferencesKey("server_url")
-        val Auth = stringPreferencesKey("server_auth")
-        val RomRoot = stringPreferencesKey("rom_root")
-        val FolderOverrides = stringPreferencesKey("folder_overrides")
-        val Favorites = stringSetPreferencesKey("favorites")
+        val Prefs = stringPreferencesKey("prefs")
+        val Sources = stringPreferencesKey("sources")
     }
 
     companion object {
-        private val OverridesSerializer = MapSerializer(String.serializer(), String.serializer())
+        val Codec = Json { ignoreUnknownKeys = true; encodeDefaults = false }
+        val SourceList = ListSerializer(Source.serializer())
 
         @Suppress("DEPRECATION")
         val DefaultRomRoot: File get() = File(Environment.getExternalStorageDirectory(), "ROMs")

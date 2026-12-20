@@ -47,8 +47,8 @@ import com.vincitikus.emulationstore.ui.theme.Neon
 /** Visual identity of a platform: label, colour and device shape. */
 data class SystemLook(val short: String, val color: Color, val kind: DeviceKind, val info: SystemInfo?)
 
-fun systemLook(slug: String, fsSlug: String, name: String): SystemLook {
-    val info = SystemCatalog.find(slug, fsSlug)
+fun systemLook(slug: String, name: String): SystemLook {
+    val info = SystemCatalog.get(slug)
     return SystemLook(
         short = info?.short ?: SystemCatalog.fallbackShort(name),
         color = info?.let { Color(it.color) } ?: Neon.Cyan,

@@ -1,8 +1,9 @@
 package com.vincitikus.emulationstore.data
 
 import com.vincitikus.emulationstore.data.download.RomStorage
-import com.vincitikus.emulationstore.data.romm.Rom
+import com.vincitikus.emulationstore.data.model.SystemOptions
 import com.vincitikus.emulationstore.data.settings.AppSettings
+import com.vincitikus.emulationstore.data.settings.UserPrefs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -25,13 +26,24 @@ class RomStorageTest {
         assertEquals("Zelda (USA)", RomStorage.safeName("Zelda (USA)."))
     }
 
-    @Test fun targetUsesPlatformFolderAndOverrides() {
+    @Test fun targetUsesSuggestedFolderThenTheUsersChoice() {
         val root = tmp.newFolder("ROMs")
-        val rom = Rom(id = 1, platformSlug = "genesis", platformFsSlug = "megadrive", fsName = "Sonic.md")
-        val plain = AppSettings(null, root, emptyMap())
-        assertEquals(File(root, "megadrive/Sonic.md"), RomStorage.target(plain, rom))
-        val custom = plain.copy(folderOverrides = mapOf("genesis" to "genesis"))
-        assertEquals(File(root, "genesis/Sonic.md"), RomStorage.target(custom, rom))
+        val plain = AppSettings(UserPrefs(romRoot = root.path), emptyList())
+        assertEquals(File(root, "genesis/Sonic.md"), RomStorage.target(plain, "genesis", "Sonic.md"))
+        val suggested = plain.copy(prefs = plain.prefs.copy(suggestedFolders = mapOf("genesis" to "megadrive")))
+        assertEquals(File(root, "megadrive/Sonic.md"), RomStorage.target(suggested, "genesis", "Sonic.md"))
+        val custom = suggested.copy(prefs = suggested.prefs.copy(systems = mapOf("genesis" to SystemOptions(folder = "Mega Drive"))))
+        assertEquals(File(root, "Mega Drive/Sonic.md"), RomStorage.target(custom, "genesis", "Sonic.md"))
+    }
+
+    @Test fun findsInstalledGamesUnderAnotherExtension() {
+        val root = tmp.newFolder("ROMs2")
+        val settings = AppSettings(UserPrefs(romRoot = root.path), emptyList())
+        File(root, "psx").mkdirs()
+        File(root, "psx/Crash (USA).chd").writeText("x")
+        File(root, "psx/Spyro.zip.part").writeText("x")
+        assertEquals("Crash (USA).chd", RomStorage.findInstalled(settings, "psx", "Crash (USA).zip")?.name)
+        assertEquals(null, RomStorage.findInstalled(settings, "psx", "Spyro.zip"))
     }
 
     @Test fun extractsZipIntoFolder() {

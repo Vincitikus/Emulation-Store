@@ -15,7 +15,7 @@ import java.io.File
 /** All-files access, which lets the app write straight into any ROM folder. */
 object StorageAccess {
     fun granted(context: Context): Boolean =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) Environment.isExternalStorageManager()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) runCatching { Environment.isExternalStorageManager() }.getOrDefault(false)
         else ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
 
     /** The system screen where the user allows all-files access (Android 11+). */

@@ -1,6 +1,8 @@
 package com.vincitikus.emulationstore.ui.theme
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -61,5 +63,8 @@ val CaptionStyle = TextStyle(fontSize = 12.sp, color = Neon.TextDim)
 
 @Composable
 fun EmulationStoreTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = Scheme, typography = AppTypography, content = content)
+    MaterialTheme(colorScheme = Scheme, typography = AppTypography) {
+        // Screens draw straight onto the night background, so text defaults to the light colour.
+        CompositionLocalProvider(LocalContentColor provides Neon.Text, content = content)
+    }
 }

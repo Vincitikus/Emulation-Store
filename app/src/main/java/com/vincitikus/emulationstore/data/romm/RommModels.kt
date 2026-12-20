@@ -117,5 +117,3 @@ data class ClientToken(
     @SerialName("raw_token") val rawToken: String,
 )
 
-@Serializable
-data class CurrentUser(val id: Int = 0, val username: String = "")

@@ -36,6 +36,8 @@ import com.google.zxing.DecodeHintType
 import com.google.zxing.MultiFormatReader
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.common.HybridBinarizer
+import androidx.compose.ui.res.stringResource
+import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.ui.components.MessageState
 import com.vincitikus.emulationstore.ui.theme.Neon
 import java.util.concurrent.Executors
@@ -52,8 +54,8 @@ fun QrScanner(onResult: (String) -> Unit, modifier: Modifier = Modifier) {
 
     if (!granted) {
         MessageState(
-            "Allow camera access to scan the pairing QR code.",
-            actionLabel = "Allow camera",
+            stringResource(R.string.qr_permission),
+            actionLabel = stringResource(R.string.qr_allow),
             onAction = { launcher.launch(Manifest.permission.CAMERA) },
             modifier = modifier,
         )

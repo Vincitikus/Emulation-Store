@@ -23,9 +23,7 @@ class RommApi(private val client: OkHttpClient, private val json: Json = Default
     suspend fun heartbeat(base: HttpUrl): Heartbeat =
         get(base.api("heartbeat").build(), Heartbeat.serializer())
 
-    suspend fun currentUser(config: ServerConfig): CurrentUser =
-        get(config.baseUrl.api("users", "me").build(), CurrentUser.serializer(), config.auth)
-
+    /** Platforms that have at least one game. */
     suspend fun platforms(config: ServerConfig): List<Platform> =
         get(config.baseUrl.api("platforms").build(), ListOfPlatforms, config.auth)
             .filter { it.romCount > 0 }
@@ -42,22 +40,9 @@ class RommApi(private val client: OkHttpClient, private val json: Json = Default
                 .page(offset)
         }
 
-    /** A search across the whole library. Returns the first [limit] matches. */
-    suspend fun search(config: ServerConfig, term: String, limit: Int = 200): List<Rom> {
-        val url = config.baseUrl.api("roms")
-            .addQueryParameter("search_term", term)
-            .addQueryParameter("with_char_index", "false")
-            .addQueryParameter("limit", limit.toString())
-            .build()
-        return get(url, RomPage.serializer(), config.auth).items
-    }
-
-    suspend fun rom(config: ServerConfig, id: Int): Rom =
-        get(config.baseUrl.api("roms", id.toString()).build(), Rom.serializer(), config.auth)
-
-    /** The URL that streams a rom's content: the file itself, or a zip for a folder rom. */
-    fun contentUrl(config: ServerConfig, rom: Rom): HttpUrl =
-        config.baseUrl.api("roms", rom.id.toString(), "content", downloadName(rom)).build()
+    /** The URL that streams a rom's content: the file itself, or a zip for a multi-file rom. */
+    fun contentUrl(config: ServerConfig, romId: String, fileName: String, asZip: Boolean): HttpUrl =
+        config.baseUrl.api("roms", romId, "content", downloadName(fileName, asZip)).build()
 
     /** Swaps a one-time pairing code (from a QR code or typed in) for a client token. */
     suspend fun exchangePairCode(base: HttpUrl, code: String): ClientToken {
@@ -84,7 +69,7 @@ class RommApi(private val client: OkHttpClient, private val json: Json = Default
                 val body = response.body.string()
                 if (!response.isSuccessful) throw response.toException(body)
                 if (body.trimStart().startsWith("<")) {
-                    throw RommException("The server answered with a web page, not RomM data. Check the address.")
+                    throw kotlinx.serialization.SerializationException("The server answered with a web page, not RomM data.")
                 }
                 parse(body)
             }
@@ -131,9 +116,8 @@ class RommApi(private val client: OkHttpClient, private val json: Json = Default
         fun HttpUrl.api(vararg segments: String): HttpUrl.Builder =
             newBuilder().addPathSegment("api").apply { segments.forEach { addPathSegment(it) } }
 
-        /** RomM names the zip of a folder rom after this path segment. */
-        fun downloadName(rom: Rom): String =
-            if (rom.isServedAsZip && !rom.fsName.endsWith(".zip", ignoreCase = true)) "${rom.fsName}.zip"
-            else rom.fsName
+        /** RomM names the zip of a multi-file rom after this path segment. */
+        fun downloadName(fileName: String, asZip: Boolean): String =
+            if (asZip && !fileName.endsWith(".zip", ignoreCase = true)) "$fileName.zip" else fileName
     }
 }

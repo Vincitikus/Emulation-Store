@@ -1,307 +1,451 @@
 package com.vincitikus.emulationstore.ui.detail
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vincitikus.emulationstore.data.download.DownloadStatus
+import androidx.core.content.FileProvider
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.vincitikus.emulationstore.AppContainer
+import com.vincitikus.emulationstore.R
+import com.vincitikus.emulationstore.data.db.DownloadEntity
+import com.vincitikus.emulationstore.data.db.DownloadStatus
+import com.vincitikus.emulationstore.data.download.RomStorage
 import com.vincitikus.emulationstore.data.download.formatBytes
-import com.vincitikus.emulationstore.data.romm.Rom
-import com.vincitikus.emulationstore.ui.Loadable
+import com.vincitikus.emulationstore.data.library.GameBadges
+import com.vincitikus.emulationstore.data.library.GameCopy
+import com.vincitikus.emulationstore.data.library.Library
+import com.vincitikus.emulationstore.data.library.LibraryGame
+import com.vincitikus.emulationstore.data.library.Shelf
+import com.vincitikus.emulationstore.feedback.Tones.Effect
 import com.vincitikus.emulationstore.ui.appViewModel
+import com.vincitikus.emulationstore.ui.components.ConfirmDialog
 import com.vincitikus.emulationstore.ui.components.ControllerHints
 import com.vincitikus.emulationstore.ui.components.CoverImage
+import com.vincitikus.emulationstore.ui.components.GameCard
 import com.vincitikus.emulationstore.ui.components.Hint
 import com.vincitikus.emulationstore.ui.components.LoadingState
 import com.vincitikus.emulationstore.ui.components.MessageState
 import com.vincitikus.emulationstore.ui.components.NeonTopBar
 import com.vincitikus.emulationstore.ui.components.PadButton
+import com.vincitikus.emulationstore.ui.components.PadHandler
 import com.vincitikus.emulationstore.ui.components.Pill
+import com.vincitikus.emulationstore.ui.components.SectionTitle
 import com.vincitikus.emulationstore.ui.components.neonClickable
-import com.vincitikus.emulationstore.ui.components.padButton
 import com.vincitikus.emulationstore.ui.components.systemLook
+import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
-import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.text.DateFormat
+import java.util.Date
 
-@Composable
-fun GameDetailScreen(romId: Int, onOpenGame: (Int) -> Unit, onBack: () -> Unit) {
-    val vm = appViewModel(key = "rom-$romId") { c, _ -> GameDetailViewModel(c, romId) }
-    val ui by vm.ui.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
-    var confirmDelete by remember { mutableStateOf(false) }
-    var viewing by remember { mutableStateOf<String?>(null) }
+data class DetailUi(
+    val loading: Boolean = true,
+    val game: LibraryGame? = null,
+    val copies: List<GameCopy> = emptyList(),
+    val badges: GameBadges = GameBadges(),
+    val shelves: List<Shelf> = emptyList(),
+    /** Ids of the shelves this game is on. */
+    val onShelves: Set<String> = emptySet(),
+    /** The same title in other regions or revisions. */
+    val otherVersions: List<LibraryGame> = emptyList(),
+    val screenshots: List<String> = emptyList(),
+    val message: String? = null,
+)
 
-    LaunchedEffect(ui.message) {
-        ui.message?.let { snackbar.showSnackbar(it); vm.messageShown() }
+class GameDetailViewModel(private val container: AppContainer, private val gameKey: String) : ViewModel() {
+    private val message = MutableStateFlow<String?>(null)
+
+    val ui: StateFlow<DetailUi> = combine(
+        container.library.library, container.library.observeCopies(gameKey), container.badges, container.shelves.shelves, message,
+    ) { library, copies, badges, shelves, message ->
+        if (library == null) return@combine DetailUi()
+        val game = library.byKey[gameKey]
+        DetailUi(
+            loading = false,
+            game = game,
+            copies = copies,
+            badges = badges,
+            shelves = shelves,
+            onShelves = if (game == null) emptySet() else shelves.filter { it.contains(game, library) }.mapTo(HashSet()) { it.id },
+            otherVersions = if (game == null) emptyList() else otherVersions(game, library),
+            screenshots = copies.firstOrNull { it.detail.screenshots.isNotEmpty() }
+                ?.let { copy -> copy.detail.screenshots.mapNotNull { container.library.resolveUrl(copy.source, it) } }.orEmpty(),
+            message = message,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailUi())
+
+    private fun otherVersions(game: LibraryGame, library: Library): List<LibraryGame> =
+        library.games.filter { it.system == game.system && it.sortKey == game.sortKey && it.key != game.key }
+
+    fun download(notOffered: String) {
+        val game = ui.value.game ?: return
+        viewModelScope.launch {
+            if (container.downloads.enqueue(game)) container.feedback.play(Effect.Success)
+            else { message.value = notOffered; container.feedback.play(Effect.Error) }
+        }
     }
 
-    Box(
-        Modifier.fillMaxSize().background(Neon.Night).onPreviewKeyEvent { event ->
-            when (event.padButton()) {
-                PadButton.Y -> { vm.toggleFavorite(); true }
-                else -> false
+    fun cancel() {
+        viewModelScope.launch { container.downloads.cancel(gameKey) }
+    }
+
+    fun toggleFavorite() {
+        viewModelScope.launch { container.library.toggleFavorite(gameKey) }
+    }
+
+    fun toggleShelf(shelfId: String) {
+        val library = container.library.library.value ?: return
+        viewModelScope.launch { container.shelves.toggle(shelfId, gameKey, library) }
+    }
+
+    /** Removes the game's file or folder from this device. */
+    fun delete() {
+        val game = ui.value.game ?: return
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.let(RomStorage::delete)
             }
-        },
-    ) {
-        when (val state = ui.rom) {
-            Loadable.Loading -> Column { NeonTopBar("", onBack = onBack); LoadingState() }
-            is Loadable.Failed -> Column { NeonTopBar("", onBack = onBack); MessageState(state.message, "Try again", vm::load) }
-            is Loadable.Ready -> {
-                CoverImage(ui.coverUrl, "", Modifier.fillMaxSize().blur(40.dp))
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Neon.Night.copy(alpha = 0.75f), Neon.Night))))
-                Column(Modifier.fillMaxSize()) {
-                    NeonTopBar(state.value.title, onBack = onBack, subtitle = state.value.platformDisplayName)
-                    DetailBody(
-                        rom = state.value, ui = ui,
-                        onDownload = vm::download, onCancel = { vm.cancel() }, onRetry = { vm.retry() },
-                        onDelete = { confirmDelete = true }, onFavorite = { vm.toggleFavorite() },
-                        onOpenGame = onOpenGame, onScreenshot = { viewing = it },
+            container.downloads.remove(gameKey)
+            container.installed.refreshNow()
+        }
+    }
+
+    /** The game's file on this device, when it is a single file that can be shared. */
+    suspend fun installedFile(): File? = withContext(Dispatchers.IO) {
+        val game = ui.value.game ?: return@withContext null
+        RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.takeIf { it.isFile }
+    }
+
+    fun clearMessage() {
+        message.value = null
+    }
+}
+
+private fun shareFile(context: Context, file: File, chooserTitle: String) {
+    val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
+    val send = Intent(Intent.ACTION_SEND)
+        .setType("application/octet-stream")
+        .putExtra(Intent.EXTRA_STREAM, uri)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    context.startActivity(Intent.createChooser(send, chooserTitle))
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -> Unit, onDownloads: () -> Unit) {
+    val vm = appViewModel(key = "detail/$gameKey") { GameDetailViewModel(it, gameKey) }
+    val ui by vm.ui.collectAsState()
+    val context = LocalContext.current
+    var confirmDelete by remember { mutableStateOf(false) }
+    var shelfPicker by remember { mutableStateOf(false) }
+    var fullScreenshot by remember { mutableStateOf<String?>(null) }
+    val notOffered = str(R.string.detail_no_source)
+    val shareTitle = str(R.string.action_share)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+
+    PadHandler(enabled = !confirmDelete && !shelfPicker) {
+        when (it) {
+            PadButton.Select -> vm.toggleFavorite()
+            PadButton.X -> onDownloads()
+            else -> Unit
+        }
+    }
+
+    val game = ui.game
+    Column(Modifier.fillMaxSize()) {
+        NeonTopBar(title = game?.title ?: "", subtitle = game?.systemName, onBack = onBack)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when {
+                ui.loading -> LoadingState()
+                game == null -> MessageState(str(R.string.detail_gone), str(R.string.action_back), onBack)
+                else -> {
+                    val installed = ui.badges.isInstalled(game)
+                    val favorite = ui.badges.isFavorite(game)
+                    val download = ui.badges.download(game)
+                    val detail = ui.copies.firstOrNull()?.detail
+                    val primary = remember { FocusRequester() }
+                    LaunchedEffect(Unit) { runCatching { primary.requestFocus() } }
+                    Row(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+                        Column(Modifier.width(210.dp).padding(top = 16.dp)) {
+                            CoverImage(
+                                game.coverUrl, game.title,
+                                Modifier.fillMaxWidth().aspectRatio(0.72f).clip(RoundedCornerShape(16.dp)).background(Neon.Panel),
+                            )
+                        }
+                        Column(
+                            Modifier.weight(1f).padding(start = 20.dp).verticalScroll(rememberScrollState()).padding(top = 16.dp, bottom = 70.dp),
+                        ) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                val look = systemLook(game.system, game.systemName)
+                                Pill(look.short, look.color)
+                                if (installed) Pill(str(R.string.tab_installed), Neon.Success)
+                                game.regions.forEach { Pill(it, Neon.Cyan) }
+                                game.languages.forEach { Pill(it, Neon.Violet) }
+                                detail?.tags?.forEach { Pill(it, Neon.TextDim) }
+                                detail?.revision?.let { Pill(it, Neon.TextDim) }
+                            }
+                            Text(
+                                listOfNotNull(
+                                    game.fileName,
+                                    game.sizeBytes.takeIf { it > 0 }?.let(::formatBytes),
+                                ).joinToString(" · "),
+                                color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp),
+                            )
+                            if (download != null && (download.status.isActive || download.status == DownloadStatus.Failed)) {
+                                DownloadProgress(download)
+                            }
+                            FlowRow(
+                                Modifier.padding(top = 14.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                when {
+                                    download?.status?.isActive == true ->
+                                        ActionButton(Icons.Filled.Close, str(R.string.action_cancel), Modifier.focusRequester(primary), filled = true) { vm.cancel() }
+                                    installed ->
+                                        ActionButton(Icons.Filled.Delete, str(R.string.action_delete), Modifier.focusRequester(primary)) { confirmDelete = true }
+                                    game.downloadable -> ActionButton(
+                                        if (download?.status == DownloadStatus.Failed) Icons.Filled.Refresh else Icons.Filled.Download,
+                                        str(if (download?.status == DownloadStatus.Failed) R.string.action_retry else R.string.action_download),
+                                        Modifier.focusRequester(primary), filled = true,
+                                    ) { vm.download(notOffered) }
+                                }
+                                ActionButton(
+                                    if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                                    str(if (favorite) R.string.action_unfavorite else R.string.action_favorite),
+                                    if (!installed && !game.downloadable && download?.status?.isActive != true) Modifier.focusRequester(primary) else Modifier,
+                                ) { vm.toggleFavorite() }
+                                ActionButton(Icons.Filled.Bookmarks, str(R.string.action_shelves)) { shelfPicker = true }
+                                if (installed && !game.isFolder) ActionButton(Icons.Filled.Share, shareTitle) {
+                                    scope.launch { vm.installedFile()?.let { runCatching { shareFile(context, it, shareTitle) } } }
+                                }
+                            }
+                            ui.message?.let { Text(it, color = Neon.Error, modifier = Modifier.padding(top = 8.dp)) }
+
+                            detail?.summary?.let {
+                                SectionTitle(str(R.string.detail_about))
+                                Text(it, color = Neon.Text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                            }
+                            val facts = listOfNotNull(
+                                game.releaseDate?.let { str(R.string.detail_released) to DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it)) },
+                                detail?.developer?.let { str(R.string.detail_developer) to it },
+                                detail?.publisher?.let { str(R.string.detail_publisher) to it },
+                                detail?.genres?.takeIf { it.isNotEmpty() }?.let { str(R.string.detail_genres) to it.joinToString(", ") },
+                                detail?.franchises?.takeIf { it.isNotEmpty() }?.let { str(R.string.detail_franchise) to it.joinToString(", ") },
+                                detail?.gameModes?.takeIf { it.isNotEmpty() }?.let { str(R.string.detail_modes) to it.joinToString(", ") },
+                                detail?.players?.let { str(R.string.detail_players) to it },
+                                detail?.rating?.let { str(R.string.detail_rating) to "%.0f / 100".format(it) },
+                                detail?.ageRatings?.takeIf { it.isNotEmpty() }?.let { str(R.string.detail_age) to it.joinToString(", ") },
+                            )
+                            if (facts.isNotEmpty()) {
+                                SectionTitle(str(R.string.detail_info))
+                                facts.forEach { (label, value) ->
+                                    Row(Modifier.padding(top = 4.dp)) {
+                                        Text(label, color = Neon.TextDim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(130.dp))
+                                        Text(value, style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                }
+                            }
+                            if (ui.screenshots.isNotEmpty()) {
+                                SectionTitle(str(R.string.detail_screenshots))
+                                Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    ui.screenshots.forEach { url ->
+                                        CoverImage(
+                                            url, "",
+                                            Modifier.height(140.dp).aspectRatio(16f / 10f)
+                                                .neonClickable(RoundedCornerShape(10.dp)) { fullScreenshot = url }
+                                                .clip(RoundedCornerShape(10.dp)).background(Neon.Panel),
+                                        )
+                                    }
+                                }
+                            }
+                            SectionTitle(str(R.string.sources))
+                            ui.copies.forEach { copy ->
+                                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Pill(copy.source.type.name, Neon.Violet)
+                                    Text(
+                                        copy.source.name + (copy.row.sizeBytes.takeIf { it > 0 }?.let { " · " + formatBytes(it) } ?: ""),
+                                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 10.dp),
+                                    )
+                                }
+                            }
+                            if (ui.otherVersions.isNotEmpty()) {
+                                SectionTitle(str(R.string.detail_other_versions))
+                                Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    ui.otherVersions.forEach { other ->
+                                        Column(Modifier.width(120.dp)) {
+                                            GameCard(other, ui.badges, showSystem = false, onClick = { onOpenGame(other.key) })
+                                            Text(
+                                                (other.regions + other.languages).joinToString(", ").ifEmpty { other.fileName },
+                                                color = Neon.TextDim, style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                                                modifier = Modifier.padding(top = 4.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            ControllerHints(
+                listOf(
+                    Hint(PadButton.A, str(R.string.hint_select)),
+                    Hint(PadButton.Select, str(R.string.hint_favorite)),
+                    Hint(PadButton.X, str(R.string.downloads_title)),
+                    Hint(PadButton.B, str(R.string.action_back)),
+                ),
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
+            )
+        }
+    }
+
+    if (confirmDelete && game != null) ConfirmDialog(
+        str(R.string.delete_title), str(R.string.delete_text, game.title), str(R.string.action_delete),
+        onConfirm = { confirmDelete = false; vm.delete() }, onDismiss = { confirmDelete = false }, destructive = true,
+    )
+    if (shelfPicker) AlertDialog(
+        onDismissRequest = { shelfPicker = false },
+        title = { Text(str(R.string.action_shelves)) },
+        text = {
+            Column(Modifier.widthIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (ui.shelves.isEmpty()) Text(str(R.string.shelves_none), color = Neon.TextDim)
+                ui.shelves.forEach { shelf ->
+                    val on = shelf.id in ui.onShelves
+                    Text(
+                        (if (on) "✓  " else "") + shelf.name,
+                        color = if (on) Neon.Cyan else Neon.Text,
+                        modifier = Modifier.fillMaxWidth()
+                            .neonClickable(RoundedCornerShape(10.dp), zoom = 1.01f) { vm.toggleShelf(shelf.id) }
+                            .background(if (on) Neon.Cyan.copy(alpha = 0.14f) else Neon.PanelHigh, RoundedCornerShape(10.dp))
+                            .padding(14.dp),
                     )
                 }
             }
-        }
-        ControllerHints(
-            listOf(Hint("A", "Select"), Hint("B", "Back"), Hint("Y", "Favorite")),
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
-        )
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp))
-    }
-
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete from this device?") },
-            text = { Text(ui.installedPath ?: "") },
-            confirmButton = {
-                Button(onClick = { confirmDelete = false; vm.delete() }, colors = ButtonDefaults.buttonColors(containerColor = Neon.Error)) { Text("Delete") }
-            },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Keep") } },
-        )
-    }
-    viewing?.let { url ->
-        AlertDialog(
-            onDismissRequest = { viewing = null },
-            confirmButton = { TextButton(onClick = { viewing = null }) { Text("Close") } },
-            text = { CoverImage(url, "Screenshot", Modifier.fillMaxWidth().aspectRatio(4f / 3f), androidx.compose.ui.layout.ContentScale.Fit) },
-        )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun DetailBody(
-    rom: Rom,
-    ui: DetailUi,
-    onDownload: () -> Unit,
-    onCancel: () -> Unit,
-    onRetry: () -> Unit,
-    onDelete: () -> Unit,
-    onFavorite: () -> Unit,
-    onOpenGame: (Int) -> Unit,
-    onScreenshot: (String) -> Unit,
-) {
-    val primaryFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { primaryFocus.requestFocus() } }
-
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = maxWidth > 700.dp
-        val coverWidth = if (wide) 260.dp else 180.dp
-        val actions: @Composable () -> Unit = {
-            Column(Modifier.width(coverWidth), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                ActionButton(ui, onDownload, onCancel, onRetry, onDelete, Modifier.fillMaxWidth().focusRequester(primaryFocus))
-                OutlinedButton(onClick = onFavorite, modifier = Modifier.fillMaxWidth()) {
-                    Icon(if (ui.favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, null, tint = Neon.Magenta)
-                    Text(if (ui.favorite) "  Favorited" else "  Favorite")
-                }
-            }
-        }
-        val cover: @Composable () -> Unit = {
-            CoverImage(
-                ui.coverUrl, rom.title,
-                Modifier.width(coverWidth).aspectRatio(0.72f).clip(RoundedCornerShape(16.dp)),
-            )
-        }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-            if (wide) {
-                Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { cover(); actions() }
-                    Column(Modifier.weight(1f)) { Info(rom); Media(rom, ui, onOpenGame, onScreenshot) }
-                }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    cover()
-                    Column(Modifier.weight(1f)) { Info(rom) }
-                }
-                Spacer(Modifier.height(16.dp))
-                actions()
-                Media(rom, ui, onOpenGame, onScreenshot)
-            }
-            Spacer(Modifier.height(80.dp))
-        }
-    }
-}
-
-@Composable
-private fun ActionButton(
-    ui: DetailUi,
-    onDownload: () -> Unit,
-    onCancel: () -> Unit,
-    onRetry: () -> Unit,
-    onDelete: () -> Unit,
-    modifier: Modifier,
-) {
-    val dl = ui.download
-    when {
-        dl != null && dl.status.isActive -> Column(modifier) {
-            Button(onClick = onCancel, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Neon.PanelHigh, contentColor = Neon.Text)) {
-                Icon(Icons.Filled.Stop, null)
-                Text(
-                    when (dl.status) {
-                        DownloadStatus.Queued -> "  Queued · Cancel"
-                        DownloadStatus.Extracting -> "  Extracting…"
-                        else -> "  ${(dl.progress * 100).toInt()}% · Cancel"
-                    },
-                )
-            }
-            LinearProgressIndicator(
-                progress = { dl.progress }, color = Neon.Cyan, trackColor = Neon.PanelHigh,
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(5.dp).clip(CircleShape),
-            )
-        }
-        ui.installed -> Button(onClick = onDelete, modifier = modifier, colors = ButtonDefaults.buttonColors(containerColor = Neon.Error.copy(alpha = 0.85f))) {
-            Icon(Icons.Filled.Delete, null); Text("  Delete")
-        }
-        dl?.status == DownloadStatus.Failed -> Column(modifier) {
-            Button(onClick = onRetry, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Filled.Refresh, null); Text("  Retry download") }
-            Text(dl.error ?: "", color = Neon.Error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
-        }
-        else -> Button(onClick = onDownload, modifier = modifier) { Icon(Icons.Filled.Download, null); Text("  Download") }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Info(rom: Rom) {
-    val look = systemLook(rom.platformSlug, rom.platformFsSlug, rom.platformDisplayName)
-    val meta = rom.metadatum
-    Text(rom.title, style = MaterialTheme.typography.headlineMedium)
-    Spacer(Modifier.height(8.dp))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Pill(rom.platformDisplayName.ifBlank { look.short }, look.color)
-        meta?.genres?.take(4)?.forEach { Pill(it, Neon.Violet) }
-        meta?.ageRatings?.take(2)?.forEach { Pill(it, Color(0xFFFFC857)) }
-        meta?.playerCount?.takeIf { it.isNotBlank() }?.let { Pill("$it players", Neon.TextDim) }
-        meta?.averageRating?.let { Pill("★ %.0f".format(it), Neon.Cyan) }
-    }
-    Spacer(Modifier.height(10.dp))
-    val facts = buildList {
-        meta?.firstReleaseDate?.let {
-            add("Released " + DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC)))
-        }
-        rom.developer?.let { add(it) }
-        rom.publisher?.let { add(it) }
-        if (rom.regions.isNotEmpty()) add(rom.regions.joinToString(", "))
-        if (rom.languages.isNotEmpty()) add(rom.languages.joinToString(", "))
-        rom.revision?.takeIf { it.isNotBlank() }?.let { add("Rev $it") }
-        if (rom.sizeBytes > 0) add(formatBytes(rom.sizeBytes))
-        add(rom.fsName)
-    }
-    Text(facts.joinToString("  ·  "), color = Neon.TextDim, style = MaterialTheme.typography.bodyMedium)
-}
-
-@Composable
-private fun Media(rom: Rom, ui: DetailUi, onOpenGame: (Int) -> Unit, onScreenshot: (String) -> Unit) {
-    rom.summary?.takeIf { it.isNotBlank() }?.let {
-        Spacer(Modifier.height(16.dp))
-        Text(it, style = MaterialTheme.typography.bodyLarge, color = Neon.Text)
-    }
-    if (ui.screenshots.isNotEmpty()) {
-        SectionTitle("Screenshots")
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ui.screenshots.forEach { url ->
-                Box(
-                    Modifier.height(130.dp).aspectRatio(4f / 3f)
-                        .neonClickable(RoundedCornerShape(10.dp)) { onScreenshot(url) }
-                        .clip(RoundedCornerShape(10.dp)),
-                ) { CoverImage(url, "Screenshot", Modifier.fillMaxSize()) }
-            }
-        }
-    }
-    if (rom.siblings.isNotEmpty()) {
-        SectionTitle("Other versions")
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            rom.siblings.forEach { sibling ->
-                Text(
-                    sibling.fsNameNoExt ?: sibling.name ?: "#${sibling.id}",
-                    modifier = Modifier.fillMaxWidth()
-                        .neonClickable(RoundedCornerShape(10.dp), zoom = 1.01f) { onOpenGame(sibling.id) }
-                        .background(Neon.Panel, RoundedCornerShape(10.dp))
-                        .padding(14.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text.uppercase(), color = Neon.Magenta, style = MaterialTheme.typography.labelLarge,
-        modifier = Modifier.padding(top = 24.dp, bottom = 10.dp),
+        },
+        confirmButton = { TextButton(onClick = { shelfPicker = false }) { Text(str(R.string.action_close)) } },
     )
+    fullScreenshot?.let { url ->
+        androidx.compose.ui.window.Dialog(onDismissRequest = { fullScreenshot = null }) {
+            CoverImage(
+                url, "",
+                Modifier.fillMaxWidth().aspectRatio(16f / 10f).neonClickable(RoundedCornerShape(12.dp)) { fullScreenshot = null }.clip(RoundedCornerShape(12.dp)),
+                contentScale = ContentScale.Fit,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DownloadProgress(download: DownloadEntity) {
+    Column(Modifier.padding(top = 12.dp).widthIn(max = 460.dp)) {
+        if (download.status == DownloadStatus.Failed) {
+            Text(download.error ?: str(R.string.status_failed), color = Neon.Error, style = MaterialTheme.typography.bodySmall)
+            return
+        }
+        LinearProgressIndicator(
+            progress = { download.progress },
+            color = if (download.status == DownloadStatus.Extracting) Neon.Magenta else Neon.Cyan, trackColor = Neon.PanelHigh,
+            modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+        )
+        Text(downloadLine(download), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+/** "Downloading · 12 MB of 40 MB · 3 MB/s" for the current state of a queue item. */
+@Composable
+fun downloadLine(download: DownloadEntity): String {
+    val status = str(
+        when (download.status) {
+            DownloadStatus.Queued -> R.string.status_queued
+            DownloadStatus.Downloading -> R.string.status_downloading
+            DownloadStatus.Extracting -> R.string.status_extracting
+            DownloadStatus.Completed -> R.string.status_completed
+            DownloadStatus.Failed -> R.string.status_failed
+            DownloadStatus.Cancelled -> R.string.status_cancelled
+        },
+    )
+    return listOfNotNull(
+        status,
+        when {
+            download.status == DownloadStatus.Failed -> download.error
+            download.status == DownloadStatus.Completed -> download.bytesTotal.takeIf { it > 0 }?.let(::formatBytes)
+            download.bytesTotal > 0 -> str(R.string.bytes_of, formatBytes(download.bytesDone), formatBytes(download.bytesTotal))
+            download.bytesDone > 0 -> formatBytes(download.bytesDone)
+            else -> null
+        },
+        download.bytesPerSecond.takeIf { it > 0 && download.status == DownloadStatus.Downloading }?.let { formatBytes(it) + "/s" },
+    ).joinToString(" · ")
+}
+
+@Composable
+private fun ActionButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, filled: Boolean = false, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    val tint = if (filled) Neon.Night else Neon.Text
+    Row(
+        modifier.neonClickable(shape, onClick = onClick)
+            .background(if (filled) Neon.Cyan else Neon.PanelHigh, shape)
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = tint, modifier = Modifier.padding(end = 8.dp))
+        Text(label, color = tint, style = MaterialTheme.typography.labelLarge)
+    }
 }

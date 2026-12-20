@@ -9,10 +9,18 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** Encrypts small secrets (tokens, passwords) with a key that never leaves the Android Keystore. */
-class SecretBox(private val alias: String = "emulation_store_secrets") {
+/** Turns secret text into something safe to store, and back. */
+interface SecretCodec {
+    fun encrypt(plain: String): String
 
-    fun encrypt(plain: String): String {
+    /** Returns null when the value can't be read. */
+    fun decrypt(encoded: String): String?
+}
+
+/** Encrypts small secrets (tokens, passwords) with a key that never leaves the Android Keystore. */
+class SecretBox(private val alias: String = "emulation_store_secrets") : SecretCodec {
+
+    override fun encrypt(plain: String): String {
         val cipher = Cipher.getInstance(Transformation)
         cipher.init(Cipher.ENCRYPT_MODE, key())
         val sealed = cipher.iv + cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
@@ -20,7 +28,7 @@ class SecretBox(private val alias: String = "emulation_store_secrets") {
     }
 
     /** Returns null when the value can't be read, e.g. after the key was wiped. */
-    fun decrypt(encoded: String): String? = runCatching {
+    override fun decrypt(encoded: String): String? = runCatching {
         val sealed = Base64.decode(encoded, Base64.NO_WRAP)
         val cipher = Cipher.getInstance(Transformation)
         cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, sealed, 0, IvSize))

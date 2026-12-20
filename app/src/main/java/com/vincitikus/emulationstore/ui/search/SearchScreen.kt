@@ -1,7 +1,7 @@
 package com.vincitikus.emulationstore.ui.search
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,97 +12,89 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
-import com.vincitikus.emulationstore.AppContainer
-import com.vincitikus.emulationstore.data.download.RomStorage
-import com.vincitikus.emulationstore.data.romm.friendlyMessage
-import com.vincitikus.emulationstore.ui.Loadable
-import com.vincitikus.emulationstore.ui.appViewModel
+import com.vincitikus.emulationstore.R
+import com.vincitikus.emulationstore.data.systems.FileNameTags
+import com.vincitikus.emulationstore.ui.LocalContainer
+import com.vincitikus.emulationstore.ui.components.ControllerHints
 import com.vincitikus.emulationstore.ui.components.GameCard
-import com.vincitikus.emulationstore.ui.components.LoadingState
+import com.vincitikus.emulationstore.ui.components.Hint
 import com.vincitikus.emulationstore.ui.components.MessageState
 import com.vincitikus.emulationstore.ui.components.NeonTopBar
-import com.vincitikus.emulationstore.ui.games.GameEntry
-import com.vincitikus.emulationstore.ui.theme.Neon
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
+import com.vincitikus.emulationstore.ui.components.PadButton
+import com.vincitikus.emulationstore.ui.components.PadHandler
+import com.vincitikus.emulationstore.ui.library.sourceBadge
+import com.vincitikus.emulationstore.ui.str
 
-@OptIn(FlowPreview::class)
-class SearchViewModel(private val container: AppContainer) : ViewModel() {
-    val query = MutableStateFlow("")
-    private val _results = MutableStateFlow<Loadable<List<GameEntry>>?>(null)
-    val results: StateFlow<Loadable<List<GameEntry>>?> = _results.asStateFlow()
-
-    init {
-        viewModelScope.launch {
-            query.debounce(350).distinctUntilChanged().collect { term ->
-                if (term.trim().length < 2) { _results.value = null; return@collect }
-                _results.value = Loadable.Loading
-                _results.value = runCatching {
-                    val settings = container.settings.settings.value
-                    container.library.search(term.trim()).map { rom ->
-                        GameEntry(rom, container.library.coverUrl(rom), RomStorage.isInstalled(settings, rom), rom.id in settings.favorites, null)
-                    }
-                }.fold({ Loadable.Ready(it) }, { Loadable.Failed(it.friendlyMessage()) })
-            }
-        }
-    }
-}
-
-/** Searches the whole RomM library on the server. */
+/** Searches every system and source at once. Works offline, from the library cache. */
 @Composable
-fun SearchScreen(onOpenGame: (Int) -> Unit, onBack: () -> Unit) {
-    val vm = appViewModel { c, _ -> SearchViewModel(c) }
-    val query by vm.query.collectAsStateWithLifecycle()
-    val results by vm.results.collectAsStateWithLifecycle()
+fun SearchScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
+    val container = LocalContainer.current
+    val library by container.library.library.collectAsState()
+    val badges by container.badges.collectAsState()
+    val settings by container.settings.settings.collectAsState()
+    var query by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    PadHandler { if (it == PadButton.Y) runCatching { focus.requestFocus() } }
 
-    Column(Modifier.fillMaxSize().background(Neon.Night)) {
-        NeonTopBar("Search", onBack = onBack)
+    val words = remember(query) { FileNameTags.searchKey(query).split(' ').filter { it.isNotBlank() } }
+    val results = remember(words, library) {
+        if (words.isEmpty()) emptyList()
+        else library?.games.orEmpty().asSequence().filter { game -> words.all { it in game.sortKey } }.take(300).toList()
+    }
+    val names = remember(settings.sources) { settings.sources.associate { it.id to it.name } }
+
+    Column(Modifier.fillMaxSize()) {
+        NeonTopBar(title = str(R.string.search), onBack = onBack)
         OutlinedTextField(
-            value = query,
-            onValueChange = { vm.query.value = it },
+            value = query, onValueChange = { query = it }, singleLine = true,
+            placeholder = { Text(str(R.string.search_hint)) },
             leadingIcon = { Icon(Icons.Filled.Search, null) },
-            placeholder = { Text("Search every system") },
-            singleLine = true,
+            trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, str(R.string.action_clear)) } },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            modifier = Modifier.fillMaxWidth().padding(16.dp).focusRequester(focus),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).focusRequester(focus),
         )
-        when (val r = results) {
-            null -> MessageState("Type at least two letters.")
-            Loadable.Loading -> LoadingState()
-            is Loadable.Failed -> MessageState(r.message)
-            is Loadable.Ready ->
-                if (r.value.isEmpty()) MessageState("No games found for \"$query\".")
-                else LazyVerticalGrid(
-                    columns = GridCells.Adaptive(150.dp),
-                    contentPadding = PaddingValues(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when {
+                words.isEmpty() -> MessageState(str(R.string.search_prompt))
+                results.isEmpty() -> MessageState(str(R.string.search_none, query.trim()))
+                else -> LazyVerticalGrid(
+                    columns = GridCells.Adaptive(140.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 70.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(r.value, key = { it.rom.id }) { GameCard(it, showSystem = true, onClick = { onOpenGame(it.rom.id) }) }
+                    items(results, key = { it.key }) { game ->
+                        GameCard(
+                            game, badges, showSystem = true, onClick = { onOpenGame(game.key) },
+                            sourceBadge = if (settings.enabledSources.size > 1) sourceBadge(game.sourceIds, names) else null,
+                        )
+                    }
                 }
+            }
+            ControllerHints(
+                listOf(Hint(PadButton.A, str(R.string.hint_open)), Hint(PadButton.Y, str(R.string.search)), Hint(PadButton.B, str(R.string.action_back))),
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
+            )
         }
     }
 }

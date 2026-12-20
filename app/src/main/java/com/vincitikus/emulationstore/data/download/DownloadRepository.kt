@@ -7,63 +7,82 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
-import com.vincitikus.emulationstore.data.romm.RommApi
-import com.vincitikus.emulationstore.data.romm.Rom
+import com.vincitikus.emulationstore.data.db.DownloadDao
+import com.vincitikus.emulationstore.data.db.DownloadEntity
+import com.vincitikus.emulationstore.data.db.DownloadStatus
+import com.vincitikus.emulationstore.data.library.LibraryGame
+import com.vincitikus.emulationstore.data.library.LibraryRepository
+import com.vincitikus.emulationstore.data.model.SourceType
 import com.vincitikus.emulationstore.data.settings.SettingsRepository
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import java.io.File
 
 /** The download queue: what the UI reads and changes. The work itself runs in [DownloadWorker]. */
 class DownloadRepository(
     private val context: Context,
     private val dao: DownloadDao,
-    private val api: RommApi,
+    private val library: LibraryRepository,
     private val settings: SettingsRepository,
+    scope: CoroutineScope,
 ) {
-    val all: Flow<List<DownloadEntity>> = dao.observeAll()
+    val all: StateFlow<List<DownloadEntity>> = dao.observeAll().stateIn(scope, SharingStarted.Eagerly, emptyList())
 
-    fun observe(romId: Int): Flow<DownloadEntity?> = dao.observe(romId)
+    fun observe(gameKey: String): Flow<DownloadEntity?> = dao.observe(gameKey)
 
-    /** Adds a game to the queue, or re-queues it after a failure or cancel. */
-    suspend fun enqueue(rom: Rom, coverUrl: String?) {
-        val current = settings.settings.value
-        val server = current.server ?: return
-        val existing = dao.get(rom.id)
-        if (existing != null && existing.status.isActive) return
+    /**
+     * Adds a game to the queue from the best source that has it, or re-queues it after a
+     * failure or cancel. Returns false when no remote source offers the game.
+     */
+    suspend fun enqueue(game: LibraryGame): Boolean {
+        val current = settings.current
+        if (dao.get(game.key)?.status?.isActive == true) return true
+        val copy = library.copies(game.key).firstOrNull { it.source.type.isRemote } ?: return false
+        val isZip = game.fileName.endsWith(".zip", ignoreCase = true)
+        // RomM serves a multi-file game as one zip that becomes a folder again here.
+        val rommFolder = copy.source.type == SourceType.RomM && copy.row.isFolder
         dao.upsert(
             DownloadEntity(
-                romId = rom.id,
-                title = rom.title,
-                platformName = rom.platformDisplayName,
-                platformSlug = rom.platformSlug,
-                coverUrl = coverUrl,
-                url = api.contentUrl(server, rom).toString(),
-                targetPath = RomStorage.target(current, rom).absolutePath,
-                extract = rom.isServedAsZip,
+                gameKey = game.key,
+                title = game.title,
+                system = game.system,
+                systemName = game.systemName,
+                cover = game.coverUrl,
+                sourceId = copy.source.id,
+                remoteKey = copy.row.remoteKey,
+                fileName = copy.row.fileName,
+                targetPath = RomStorage.target(current, game.system, copy.row.fileName).absolutePath,
+                isFolder = copy.row.isFolder,
+                extract = rommFolder || (!copy.row.isFolder && isZip && current.options(game.system).autoExtract),
                 status = DownloadStatus.Queued,
-                bytesTotal = rom.sizeBytes,
+                bytesTotal = copy.row.sizeBytes,
             ),
         )
         startWorker()
+        return true
     }
 
-    suspend fun cancel(romId: Int) {
-        val item = dao.get(romId) ?: return
+    suspend fun cancel(gameKey: String) {
+        val item = dao.get(gameKey) ?: return
         if (!item.status.isActive) return
-        // The worker sees the new status at its next progress check and stops this file.
-        dao.setStatus(romId, DownloadStatus.Cancelled)
-        partFile(item).delete()
+        // The worker sees the new status at its next progress check and stops this item.
+        dao.setStatus(gameKey, DownloadStatus.Cancelled)
+        if (item.status == DownloadStatus.Queued) deletePartials(item)
     }
 
-    suspend fun retry(romId: Int) {
-        val item = dao.get(romId) ?: return
-        dao.upsert(item.copy(status = DownloadStatus.Queued, error = null, updatedAt = System.currentTimeMillis()))
+    suspend fun retry(gameKey: String) {
+        val item = dao.get(gameKey) ?: return
+        dao.upsert(item.copy(status = DownloadStatus.Queued, error = null, bytesPerSecond = 0, updatedAt = System.currentTimeMillis()))
         startWorker()
     }
 
-    suspend fun remove(romId: Int) {
-        cancel(romId)
-        dao.delete(romId)
+    suspend fun remove(gameKey: String) {
+        cancel(gameKey)
+        dao.get(gameKey)?.let { if (it.status != DownloadStatus.Completed) deletePartials(it) }
+        dao.delete(gameKey)
     }
 
     suspend fun clearFinished() = dao.clearFinished()
@@ -80,8 +99,14 @@ class DownloadRepository(
     companion object {
         const val WorkName = "download-queue"
 
-        /** The file bytes go to while downloading; renamed or unzipped when done. */
-        fun partFile(item: DownloadEntity): File =
-            File(item.targetPath + if (item.extract) ".zip.part" else ".part")
+        /** Where bytes go while downloading: a file, or a folder for a multi-file game from a share. */
+        fun partFile(item: DownloadEntity): File = File(item.targetPath + RomStorage.PartSuffix)
+
+        fun stagingDir(item: DownloadEntity): File = File(item.targetPath + RomStorage.StagingSuffix)
+
+        fun deletePartials(item: DownloadEntity) {
+            partFile(item).deleteRecursively()
+            stagingDir(item).deleteRecursively()
+        }
     }
 }

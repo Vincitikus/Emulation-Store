@@ -27,7 +27,7 @@ class RommApiTest {
         server.start()
         config = ServerConfig(server.url("/"), ServerAuth.Token("secret"))
         saved = config
-        api = RommApi(OkHttpClient.Builder().addInterceptor(ServerAuthInterceptor { saved }).build())
+        api = RommApi(OkHttpClient.Builder().addInterceptor(ServerAuthInterceptor({ listOfNotNull(saved) })).build())
     }
 
     @After fun tearDown() = server.close()
@@ -63,14 +63,14 @@ class RommApiTest {
 
     @Test fun parsesRomMetadata() = runBlocking {
         json(
-            """{"id":5,"platform_id":2,"platform_slug":"nds","platform_fs_slug":"nds","platform_display_name":"Nintendo DS",
+            """{"total":1,"items":[{"id":5,"platform_id":2,"platform_slug":"nds","platform_fs_slug":"nds","platform_display_name":"Nintendo DS",
                "fs_name":"Layton.nds","fs_name_no_ext":"Layton","fs_size_bytes":134217728,"name":"Professor Layton",
                "summary":"Puzzles.","regions":["Europe"],"merged_screenshots":["/assets/s1.png"],
                "has_multiple_files":false,"files":[{"id":1,"file_name":"Layton.nds","file_size_bytes":134217728}],
                "metadatum":{"genres":["Puzzle"],"developers":["Level-5"],"publishers":["Nintendo"],
-               "first_release_date":1171497600000,"average_rating":84.7},"siblings":[{"id":6,"fs_name_no_ext":"Layton (USA)"}]}""",
+               "first_release_date":1171497600000,"average_rating":84.7},"siblings":[{"id":6,"fs_name_no_ext":"Layton (USA)"}]}]}""",
         )
-        val rom = api.rom(config, 5)
+        val rom = api.romsForPlatform(config, 2).single()
         assertEquals("Professor Layton", rom.title)
         assertEquals("Level-5", rom.developer)
         assertEquals("Nintendo", rom.publisher)
@@ -81,7 +81,7 @@ class RommApiTest {
 
     @Test fun folderRomsDownloadAsZip() {
         val rom = com.vincitikus.emulationstore.data.romm.Rom(id = 3, fsName = "Final Fantasy VII", hasMultipleFiles = true)
-        val url = api.contentUrl(config, rom)
+        val url = api.contentUrl(config, rom.id.toString(), rom.fsName, rom.isServedAsZip)
         assertEquals("/api/roms/3/content/Final%20Fantasy%20VII.zip", url.encodedPath)
     }
 
@@ -111,10 +111,20 @@ class RommApiTest {
         server.enqueue(MockResponse.Builder().body("<!doctype html><html></html>").build())
         try {
             api.heartbeat(server.url("/"))
-            fail("expected RommException")
-        } catch (e: RommException) {
-            assertTrue(e.message!!.contains("web page"))
+            fail("expected a SerializationException")
+        } catch (_: kotlinx.serialization.SerializationException) {
         }
+    }
+
+    @Test fun insecureRequestsAreRefusedWhenTurnedOff() = runBlocking {
+        val strict = RommApi(OkHttpClient.Builder().addInterceptor(ServerAuthInterceptor({ emptyList() }) { false }).build())
+        try {
+            strict.heartbeat(server.url("/"))
+            fail("expected an IOException")
+        } catch (e: java.io.IOException) {
+            assertTrue(e.message!!.contains("Insecure"))
+        }
+        assertEquals(0, server.requestCount)
     }
 
     @Test fun basicAuthHeader() = runBlocking {

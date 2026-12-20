@@ -22,8 +22,8 @@ android {
         applicationId = "com.vincitikus.emulationstore"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     signingConfigs {
@@ -53,6 +53,23 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                // Robolectric fetches Android runtime jars; point it at Maven Central.
+                it.systemProperty("robolectric.dependency.repo.url", "https://repo1.maven.org/maven2")
+                it.systemProperty("robolectric.dependency.repo.id", "central")
+                System.getenv("SCREENSHOT_DIR")?.let { dir -> it.environment("SCREENSHOT_DIR", dir) }
+                it.maxHeapSize = "2g"
+            }
+        }
+    }
+
+    packaging {
+        resources.excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*")
     }
 
     buildFeatures {
@@ -88,11 +105,17 @@ dependencies {
 
     implementation(libs.coil.compose)
     implementation(libs.coil.okhttp)
-    implementation(libs.coil.svg)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.zxing.core)
+    implementation(libs.smbj)
+    implementation(libs.commons.net)
+    implementation(libs.slf4j.nop)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
 }
