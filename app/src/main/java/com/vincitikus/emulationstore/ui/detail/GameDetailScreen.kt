@@ -241,7 +241,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                             )
                         }
                         Column(
-                            Modifier.weight(1f).padding(start = 20.dp).verticalScroll(rememberScrollState()).padding(top = 16.dp, bottom = 70.dp),
+                            Modifier.weight(1f).padding(start = 20.dp).verticalScroll(rememberScrollState()).padding(top = 16.dp, bottom = 40.dp),
                         ) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 val look = systemLook(game.system, game.systemName)
@@ -362,7 +362,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                     Hint(PadButton.X, str(R.string.downloads_title)),
                     Hint(PadButton.B, str(R.string.action_back)),
                 ),
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp),
             )
         }
     }

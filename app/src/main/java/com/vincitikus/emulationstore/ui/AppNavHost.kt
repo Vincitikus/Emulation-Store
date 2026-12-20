@@ -57,7 +57,8 @@ import androidx.compose.material.icons.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ViewCarousel
-import com.vincitikus.emulationstore.ui.components.PadAlertDialog
+import com.vincitikus.emulationstore.ui.components.NeonPopup
+import com.vincitikus.emulationstore.ui.components.PopupChoice
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -75,6 +76,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.vincitikus.emulationstore.ui.components.systemBarHeight
+import com.vincitikus.emulationstore.data.util.AppLog
 import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.data.model.SourceType
 import com.vincitikus.emulationstore.data.settings.HomeLayout
@@ -120,7 +125,12 @@ fun AppNavHost(nav: NavHostController = rememberNavController()) {
         nav.navigate(HomeRoute) { popUpTo(0) { inclusive = true } }
     }
 
-    PadHandler { if (it == PadButton.Start && container.settings.current.prefs.onboarded) quickMenu = !quickMenu }
+    PadHandler {
+        if (it == PadButton.Start && container.settings.current.prefs.onboarded) {
+            quickMenu = !quickMenu
+            AppLog.info("Menu", if (quickMenu) "Quick menu opened" else "Quick menu closed with Start")
+        }
+    }
 
     Column(Modifier.fillMaxSize()) {
         // A thin bar across the top of every screen while anything is downloading.
@@ -134,7 +144,14 @@ fun AppNavHost(nav: NavHostController = rememberNavController()) {
                 modifier = Modifier.fillMaxWidth().height(3.dp),
             ) else LinearProgressIndicator(color = Neon.Cyan, trackColor = Neon.PanelHigh, modifier = Modifier.fillMaxWidth().height(3.dp))
         }
-        NavHost(nav, startDestination = if (onboarded) HomeRoute else OnboardingRoute, modifier = Modifier.weight(1f)) {
+        // Home and the game lists reach down to the bottom edge and place their button hints
+        // right above the system bar themselves; every other screen simply stays above it.
+        val destination = nav.currentBackStackEntryAsState().value?.destination
+        val toTheEdge = destination == null || destination.hasRoute<HomeRoute>() || destination.hasRoute<LibraryRoute>()
+        NavHost(
+            nav, startDestination = if (onboarded) HomeRoute else OnboardingRoute,
+            modifier = Modifier.weight(1f).padding(bottom = if (toTheEdge) 0.dp else systemBarHeight()),
+        ) {
             composable<OnboardingRoute> {
                 ExitOnBack()
                 OnboardingScreen(
@@ -210,7 +227,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController()) {
     }
 
     if (quickMenu) QuickMenu(
-        onDismiss = { quickMenu = false },
+        onDismiss = { quickMenu = false; AppLog.info("Menu", "Quick menu closed") },
         go = { route ->
             quickMenu = false
             if (route == HomeRoute) nav.popBackStack(HomeRoute, inclusive = false) else nav.navigate(route) { launchSingleTop = true }
@@ -233,67 +250,18 @@ private fun ExitOnBack() {
     )
 }
 
-/**
- * "Exit the App?": one press of the confirm button exits, one press of back stays. Nothing in
- * it takes focus; the two choices sit in the bottom corners with the button that picks them.
- */
+/** "Exit the App?": one press of the confirm button exits, one press of back stays. */
 @Composable
 internal fun ExitDialog(onExit: () -> Unit, onDismiss: () -> Unit) {
-    val style = LocalControllerStyle.current
-    val keys = remember { FocusRequester() }
-    var confirmDown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { runCatching { keys.requestFocus() } }
-    val shape = RoundedCornerShape(26.dp)
-    PadDialog(onDismissRequest = onDismiss) {
-        Column(
-            Modifier.widthIn(min = 380.dp, max = 460.dp)
-                .focusRequester(keys)
-                .onKeyEvent { event ->
-                    when (event.key) {
-                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
-                            // Only a press that started in this popup counts.
-                            if (event.type == KeyEventType.KeyDown) confirmDown = true
-                            else if (confirmDown) onExit()
-                            true
-                        }
-                        else -> false
-                    }
-                }
-                .focusable()
-                .clip(shape)
-                .background(Neon.Panel)
-                .border(1.dp, Neon.Violet.copy(alpha = 0.45f), shape)
-                .padding(horizontal = 26.dp, vertical = 22.dp),
-        ) {
-            Text(
-                str(R.string.exit_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 34.dp),
-            )
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                ExitChoice(PadButton.B, style, str(R.string.action_back), onDismiss)
-                Box(Modifier.weight(1f))
-                ExitChoice(PadButton.A, style, str(R.string.action_exit), onExit)
-            }
-        }
-    }
-}
-
-/** One choice of the exit popup: the button's picture and what it does. Tappable, never focused. */
-@Composable
-private fun ExitChoice(button: PadButton, style: ControllerStyle, label: String, onClick: () -> Unit) {
-    Row(
-        Modifier.clip(RoundedCornerShape(50)).pointerInput(onClick) { detectTapGestures { onClick() } }.padding(horizontal = 6.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        FaceButton(button, style, size = 34.dp)
-        Text(label, style = MaterialTheme.typography.titleMedium)
-    }
+    NeonPopup(str(R.string.exit_title), onDismiss, confirm = PopupChoice(PadButton.A, str(R.string.action_exit), onClick = onExit))
 }
 
 /** The Start-button menu: shortcuts that work from every screen. */
 @Composable
 private fun QuickMenu(onDismiss: () -> Unit, go: (Any) -> Unit) {
     PadDialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        // Pad buttons go to the popup on top, so Start closes the menu from in here.
+        PadHandler { if (it == PadButton.Start) onDismiss() }
         // Tapping outside the panel closes the menu.
         Box(
             Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),

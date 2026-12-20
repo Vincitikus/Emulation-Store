@@ -56,6 +56,8 @@ import com.vincitikus.emulationstore.ui.components.PadHandler
 import com.vincitikus.emulationstore.ui.components.SystemIcon
 import com.vincitikus.emulationstore.ui.components.neonClickable
 import com.vincitikus.emulationstore.ui.components.systemLook
+import com.vincitikus.emulationstore.ui.components.systemBarHeight
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -163,7 +165,7 @@ fun HomeScreen(
                     Hint(PadButton.Select, str(R.string.downloads_title)),
                     Hint(PadButton.Start, str(R.string.hint_menu)),
                 ),
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
+                Modifier.align(Alignment.BottomCenter).padding(bottom = systemBarHeight() + 2.dp),
             )
         }
     }
@@ -183,30 +185,31 @@ internal fun gamesCount(count: Int): String = pluralStringResource(R.plurals.gam
 private fun SystemGrid(systems: List<LibrarySystem>, total: Int, onOpenSystem: (String) -> Unit, onOpenLibrary: () -> Unit) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(150.dp),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 70.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = systemBarHeight() + 44.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = "library") {
-            Tile(str(R.string.library), gamesCount(total), onOpenLibrary) {
+            Tile(str(R.string.library), gamesCount(total), Neon.Magenta, onOpenLibrary) {
                 Box(Modifier.size(72.dp).background(Neon.Magenta.copy(alpha = 0.18f), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.LibraryBooks, null, tint = Neon.Magenta, modifier = Modifier.size(40.dp))
                 }
             }
         }
         items(systems, key = { it.slug }) { system ->
-            Tile(system.name, gamesCount(system.count), { onOpenSystem(system.slug) }) {
-                SystemIcon(systemLook(system.slug, system.name), system.slug, 72.dp)
+            val look = systemLook(system.slug, system.name)
+            Tile(system.name, gamesCount(system.count), look.color, { onOpenSystem(system.slug) }) {
+                SystemIcon(look, system.slug, 72.dp)
             }
         }
     }
 }
 
 @Composable
-private fun Tile(title: String, detail: String, onClick: () -> Unit, icon: @Composable () -> Unit) {
+private fun Tile(title: String, detail: String, color: Color, onClick: () -> Unit, icon: @Composable () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(
-        Modifier.fillMaxWidth().neonClickable(shape, onClick = onClick).clip(shape).background(Neon.Panel).padding(14.dp),
+        Modifier.fillMaxWidth().neonClickable(shape, glow = false, color = color, onClick = onClick).clip(shape).background(Neon.Panel).padding(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         icon()

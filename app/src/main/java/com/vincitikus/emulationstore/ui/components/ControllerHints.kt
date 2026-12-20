@@ -60,12 +60,16 @@ fun PadButton.glyph(style: ControllerStyle): String {
 /** Button presses that screens react to, sent by the activity. */
 val LocalPad = staticCompositionLocalOf<Flow<PadButton>> { emptyFlow() }
 
-/** Runs [onButton] for every pad button pressed while this is on screen. */
+/**
+ * Runs [onButton] for every pad button pressed while this is on screen. Buttons belong to the
+ * popup on top: while one is open, only the handlers inside it run (see [OpenPopups]).
+ */
 @Composable
 fun PadHandler(enabled: Boolean = true, onButton: (PadButton) -> Unit) {
     val pad = LocalPad.current
+    val popup = LocalPopup.current
     val current by rememberUpdatedState(onButton)
-    LaunchedEffect(pad, enabled) { if (enabled) pad.collect { current(it) } }
+    LaunchedEffect(pad, enabled, popup) { if (enabled) pad.collect { if (OpenPopups.accepts(popup)) current(it) } }
 }
 
 /**

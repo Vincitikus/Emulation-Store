@@ -1,5 +1,12 @@
 package com.vincitikus.emulationstore.ui.library
 
+import com.vincitikus.emulationstore.ui.components.PopupFocus
+import com.vincitikus.emulationstore.ui.components.NeonPopup
+import com.vincitikus.emulationstore.ui.components.PopupChoice
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +38,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
-import com.vincitikus.emulationstore.ui.components.PadAlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +49,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.focus.focusRequester
+import com.vincitikus.emulationstore.ui.components.systemBarHeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -120,6 +130,13 @@ fun LibraryScreen(
         }
     }
 
+    // The page opens with the All tab selected rather than the back arrow. Coming back from a game keeps its place.
+    val allTab = remember { FocusRequester() }
+    var opened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!opened) { opened = true; runCatching { allTab.requestFocus() } }
+    }
+
     Column(Modifier.fillMaxSize()) {
         NeonTopBar(
             title = ui.systemName ?: str(R.string.library),
@@ -143,7 +160,7 @@ fun LibraryScreen(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            TabChip(str(R.string.tab_all), ui.tab == LibraryViewModel.TabAll) { vm.selectTab(LibraryViewModel.TabAll) }
+            TabChip(str(R.string.tab_all), ui.tab == LibraryViewModel.TabAll, Modifier.focusRequester(allTab)) { vm.selectTab(LibraryViewModel.TabAll) }
             TabChip(str(R.string.tab_installed), ui.tab == LibraryViewModel.TabInstalled) { vm.selectTab(LibraryViewModel.TabInstalled) }
             TabChip(str(R.string.tab_favorites), ui.tab == LibraryViewModel.TabFavorites) { vm.selectTab(LibraryViewModel.TabFavorites) }
             ui.shelves.forEach { shelf -> TabChip(shelf.name, ui.tab == shelf.id) { vm.selectTab(shelf.id) } }
@@ -172,7 +189,7 @@ fun LibraryScreen(
                 )
                 else -> LazyVerticalGrid(
                     columns = GridCells.Adaptive(ZoomSizes[ui.zoom.coerceIn(0, 4)]),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 70.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -187,6 +204,9 @@ fun LibraryScreen(
                     }
                 }
             }
+        }
+        // The button hints have a strip of their own under the games, right above the system bar, so they never cover a game.
+        Box(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = systemBarHeight() + 2.dp), contentAlignment = Alignment.Center) {
             ControllerHints(
                 listOf(
                     Hint(PadButton.A, str(R.string.hint_open)),
@@ -197,7 +217,6 @@ fun LibraryScreen(
                     Hint(PadButton.L2, str(R.string.hint_zoom), PadButton.R2),
                     Hint(PadButton.B, str(R.string.action_back)),
                 ),
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
             )
         }
     }
@@ -247,14 +266,14 @@ fun sourceBadge(sourceIds: List<String>, names: Map<String, String>): String? {
 }
 
 @Composable
-fun TabChip(label: String, selected: Boolean, onClick: () -> Unit) {
+fun TabChip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     Text(
         label,
         color = if (selected) Neon.Night else Neon.Text,
         style = MaterialTheme.typography.labelLarge,
         maxLines = 1,
-        modifier = Modifier
+        modifier = modifier
             .neonClickable(shape, onClick = onClick)
             .background(if (selected) Neon.Cyan else Neon.PanelHigh, shape)
             .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -265,43 +284,46 @@ fun TabChip(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun FilterDialog(ui: LibraryUi, onChange: (LibraryFilter) -> Unit, onDismiss: () -> Unit) {
     val filter = ui.filter
-    PadAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(str(R.string.filter)) },
-        text = {
-            Column(Modifier.widthIn(max = 520.dp).verticalScroll(rememberScrollState())) {
-                if (ui.regions.isEmpty() && ui.languages.isEmpty() && ui.sources.size < 2) {
-                    Text(str(R.string.filter_nothing), color = Neon.TextDim)
-                }
-                if (ui.regions.isNotEmpty()) {
-                    SectionTitle(str(R.string.filter_region))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                        ui.regions.forEach { region ->
-                            TabChip(region, region in filter.regions) { onChange(filter.copy(regions = filter.regions.toggle(region))) }
-                        }
-                    }
-                }
-                if (ui.languages.isNotEmpty()) {
-                    SectionTitle(str(R.string.filter_language))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                        ui.languages.forEach { language ->
-                            TabChip(language, language in filter.languages) { onChange(filter.copy(languages = filter.languages.toggle(language))) }
-                        }
-                    }
-                }
-                if (ui.sources.size > 1) {
-                    SectionTitle(str(R.string.filter_source))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                        ui.sources.forEach { (id, name) ->
-                            TabChip(name, id in filter.sources) { onChange(filter.copy(sources = filter.sources.toggle(id))) }
-                        }
+    val first = remember { FocusRequester() }
+    val nothing = ui.regions.isEmpty() && ui.languages.isEmpty() && ui.sources.size < 2
+    NeonPopup(
+        str(R.string.filter), onDismiss,
+        confirm = PopupChoice(PadButton.A, str(R.string.action_select)).takeIf { !nothing },
+        extras = if (filter.isActive) listOf(PopupChoice(PadButton.Y, str(R.string.action_clear), Neon.Error) { onChange(LibraryFilter()) }) else emptyList(),
+        maxWidth = 580.dp,
+    ) {
+        // The first chip takes the focus: a requester on a group goes to the first item inside it.
+        PopupFocus(first)
+        Column(Modifier.focusRequester(first).verticalScroll(rememberScrollState()).padding(4.dp)) {
+            if (nothing) {
+                Text(str(R.string.filter_nothing), color = Neon.TextDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            }
+            if (ui.regions.isNotEmpty()) {
+                SectionTitle(str(R.string.filter_region))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+                    ui.regions.forEach { region ->
+                        TabChip(region, region in filter.regions) { onChange(filter.copy(regions = filter.regions.toggle(region))) }
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(str(R.string.action_close)) } },
-        dismissButton = { if (filter.isActive) TextButton(onClick = { onChange(LibraryFilter()) }) { Text(str(R.string.filter_clear)) } },
-    )
+            if (ui.languages.isNotEmpty()) {
+                SectionTitle(str(R.string.filter_language))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+                    ui.languages.forEach { language ->
+                        TabChip(language, language in filter.languages) { onChange(filter.copy(languages = filter.languages.toggle(language))) }
+                    }
+                }
+            }
+            if (ui.sources.size > 1) {
+                SectionTitle(str(R.string.filter_source))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+                    ui.sources.forEach { (id, name) ->
+                        TabChip(name, id in filter.sources) { onChange(filter.copy(sources = filter.sources.toggle(id))) }
+                    }
+                }
+            }
+        }
+    }
 }
 
 private fun Set<String>.toggle(value: String): Set<String> = if (value in this) this - value else this + value

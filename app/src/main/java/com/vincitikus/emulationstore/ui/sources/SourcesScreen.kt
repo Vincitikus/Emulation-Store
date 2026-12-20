@@ -1,5 +1,12 @@
 package com.vincitikus.emulationstore.ui.sources
 
+import com.vincitikus.emulationstore.ui.components.PopupFocus
+import com.vincitikus.emulationstore.ui.components.NeonPopup
+import com.vincitikus.emulationstore.ui.components.PopupChoice
+import com.vincitikus.emulationstore.ui.components.PadButton
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,10 +26,8 @@ import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storage
-import com.vincitikus.emulationstore.ui.components.PadAlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +43,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,7 +55,6 @@ import com.vincitikus.emulationstore.ui.components.NeonTopBar
 import com.vincitikus.emulationstore.ui.components.Pill
 import com.vincitikus.emulationstore.ui.components.SettingRow
 import com.vincitikus.emulationstore.ui.components.neonClickable
-import com.vincitikus.emulationstore.ui.setup.hasUsableCamera
 import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
 import kotlinx.coroutines.launch
@@ -67,7 +70,6 @@ fun sourceIcon(type: SourceType): ImageVector = when (type) {
 /** The ways to add games, as rows. Used on first run and when adding a source later. */
 @Composable
 fun SourceTypeRows(onPick: (SourceType, scan: Boolean) -> Unit) {
-    if (hasUsableCamera(LocalContext.current)) SettingRow(Icons.Filled.QrCodeScanner, str(R.string.add_romm_qr), str(R.string.add_romm_qr_detail), tint = Neon.Magenta) { onPick(SourceType.RomM, true) }
     SettingRow(sourceIcon(SourceType.RomM), str(R.string.add_romm_login), str(R.string.add_romm_login_detail)) { onPick(SourceType.RomM, false) }
     SettingRow(sourceIcon(SourceType.Smb), str(R.string.source_type_smb), str(R.string.add_smb_detail)) { onPick(SourceType.Smb, false) }
     SettingRow(sourceIcon(SourceType.Ftp), str(R.string.source_type_ftp), str(R.string.add_ftp_detail)) { onPick(SourceType.Ftp, false) }
@@ -143,15 +145,15 @@ fun SourcesScreen(onBack: () -> Unit, onAdd: (SourceType, Boolean) -> Unit, onEd
         }
     }
 
-    if (adding) PadAlertDialog(
-        onDismissRequest = { adding = false },
-        title = { Text(str(R.string.source_add)) },
-        text = {
-            Column(Modifier.widthIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    if (adding) {
+        val first = remember { FocusRequester() }
+        NeonPopup(str(R.string.source_add), onDismiss = { adding = false }, confirm = PopupChoice(PadButton.A, str(R.string.action_select)), maxWidth = 560.dp) {
+            // The first kind of source takes the focus: a requester on a group goes to the first item inside it.
+            PopupFocus(first)
+            Column(Modifier.focusRequester(first).verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SourceTypeRows { type, scan -> adding = false; onAdd(type, scan) }
                 SettingRow(sourceIcon(SourceType.Local), str(R.string.source_type_local), str(R.string.add_local_detail)) { adding = false; onAdd(SourceType.Local, false) }
             }
-        },
-        confirmButton = { TextButton(onClick = { adding = false }) { Text(str(R.string.action_cancel)) } },
-    )
+        }
+    }
 }

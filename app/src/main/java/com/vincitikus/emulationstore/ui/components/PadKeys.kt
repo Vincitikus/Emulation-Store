@@ -5,13 +5,13 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.SearchEvent
 import android.view.Window
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -42,6 +42,9 @@ class PadKeys(
     private val style: () -> ControllerStyle,
     private val play: (Effect) -> Unit,
     private val emit: (PadButton) -> Unit,
+    /** True when the device itself already sends A and B by their Nintendo positions, see [DeviceButtons]. */
+    private val deviceSwapped: () -> Boolean = { false },
+    private val log: (String) -> Unit = {},
 ) {
     /** A trigger can be held as a key, as an axis, or as both at once, depending on the pad. */
     private class TriggerState(val button: PadButton) {
@@ -66,9 +69,14 @@ class PadKeys(
         val id = event.deviceId.toLong() shl 32 or event.keyCode.toLong()
         // A layout change between press and release must not turn the release into another key.
         val action = if (firstDown) {
-            actionFor(event.keyCode, style()).also { held[id] = it }
+            actionFor(event.keyCode, style(), deviceSwapped()).also {
+                held[id] = it
+                if (KeyEvent.isGamepadButton(event.keyCode)) {
+                    log("${KeyEvent.keyCodeToString(event.keyCode)} scan=${event.scanCode} device=${event.deviceId} layout=${style()} deviceSwapped=${deviceSwapped()} -> $it")
+                }
+            }
         } else {
-            (if (event.action == KeyEvent.ACTION_UP) held.remove(id) else held[id]) ?: actionFor(event.keyCode, style())
+            (if (event.action == KeyEvent.ACTION_UP) held.remove(id) else held[id]) ?: actionFor(event.keyCode, style(), deviceSwapped())
         }
         return when (action) {
             is PadAction.Press -> {
@@ -142,9 +150,14 @@ class PadKeys(
         private const val TriggerRelease = 0.3f
         private const val Debounce = 120L
 
-        /** On Nintendo pads the printed A/B and X/Y sit where Android expects B/A and Y/X. */
-        fun printed(keyCode: Int, style: ControllerStyle): Int {
-            if (style != ControllerStyle.Nintendo) return keyCode
+        /**
+         * The key as Android would report it on a pad that names its buttons by position (A at the
+         * bottom). The Nintendo layout has A and B, and X and Y, the other way round, so they are
+         * swapped when the chosen layout and what the device already sends disagree: the chosen
+         * layout then decides which physical button confirms, whatever mode the device is in.
+         */
+        fun printed(keyCode: Int, style: ControllerStyle, deviceSwapped: Boolean = false): Int {
+            if ((style == ControllerStyle.Nintendo) == deviceSwapped) return keyCode
             return when (keyCode) {
                 KeyEvent.KEYCODE_BUTTON_A -> KeyEvent.KEYCODE_BUTTON_B
                 KeyEvent.KEYCODE_BUTTON_B -> KeyEvent.KEYCODE_BUTTON_A
@@ -155,7 +168,7 @@ class PadKeys(
         }
 
         /** What the key Android reports as [keyCode] does with the given layout. */
-        fun actionFor(keyCode: Int, style: ControllerStyle): PadAction = when (printed(keyCode, style)) {
+        fun actionFor(keyCode: Int, style: ControllerStyle, deviceSwapped: Boolean = false): PadAction = when (printed(keyCode, style, deviceSwapped)) {
             KeyEvent.KEYCODE_BUTTON_A -> PadAction.Key(KeyEvent.KEYCODE_DPAD_CENTER)
             KeyEvent.KEYCODE_BUTTON_B -> PadAction.Key(KeyEvent.KEYCODE_BACK)
             KeyEvent.KEYCODE_BUTTON_X -> PadAction.Press(PadButton.X)
@@ -174,12 +187,56 @@ class PadKeys(
 /** The activity's key handling, for popups to share. Null where there is no activity behind, as in previews. */
 val LocalPadKeys = staticCompositionLocalOf<PadKeys?> { null }
 
-/** Sends a popup window's keys through [PadKeys] before the popup sees them. */
-private class PadWindowCallback(val original: Window.Callback, private val keys: PadKeys) : Window.Callback by original {
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean = keys.onKey(event, original::dispatchKeyEvent)
+/**
+ * The popups that are open, oldest first. Pad buttons belong to the one on top: a [PadHandler]
+ * inside another popup, or on the screen behind, hears nothing until that one has closed.
+ * Only touched on the main thread.
+ */
+object OpenPopups {
+    private val stack = ArrayList<Any>()
+
+    internal fun opened(popup: Any) { stack += popup }
+
+    internal fun closed(popup: Any) { stack.remove(popup) }
+
+    /** Whether a handler living in [popup] (null for a normal screen) gets the pad buttons right now. */
+    fun accepts(popup: Any?): Boolean = if (popup == null) stack.isEmpty() else stack.lastOrNull() === popup
+}
+
+/** The popup this part of the screen is inside of, null on a normal screen. See [OpenPopups]. */
+val LocalPopup = staticCompositionLocalOf<Any?> { null }
+
+/**
+ * Sends a popup window's keys through [PadKeys] before the popup sees them, and closes the popup on
+ * Back itself: whether the system turns a Back key into "dismiss" depends on the Android version,
+ * and a Back made from a gamepad button is not one it always honours.
+ */
+private class PadWindowCallback(
+    val original: Window.Callback,
+    private val keys: PadKeys?,
+    private val onBack: () -> (() -> Unit)?,
+) : Window.Callback by original {
+    private var backDown = false
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = keys?.onKey(event, ::deliver) ?: deliver(event)
+
+    private fun deliver(event: KeyEvent): Boolean {
+        val back = onBack()
+        if (back == null || (event.keyCode != KeyEvent.KEYCODE_BACK && event.keyCode != KeyEvent.KEYCODE_ESCAPE)) {
+            return original.dispatchKeyEvent(event)
+        }
+        // Only a press that started in this popup closes it, not the release of the one that opened it.
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            if (event.repeatCount == 0) backDown = true
+        } else if (event.action == KeyEvent.ACTION_UP && backDown) {
+            backDown = false
+            if (!event.isCanceled) back()
+        }
+        return true
+    }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-        keys.onMotion(event)
+        keys?.onMotion(event)
         return original.dispatchGenericMotionEvent(event)
     }
 
@@ -194,59 +251,40 @@ private class PadWindowCallback(val original: Window.Callback, private val keys:
 
 /**
  * Makes the gamepad work inside a popup exactly as on a normal screen. Call it anywhere in the
- * content of a `Dialog` or `AlertDialog`; [PadDialog] and [PadAlertDialog] already do.
+ * content of a `Dialog`; [PadDialog] already does. With [onBack], one press of Back (B on a
+ * gamepad) calls it without relying on the system to dismiss the popup.
  */
 @Composable
-fun DialogPadKeys() {
-    val keys = LocalPadKeys.current ?: return
+fun DialogPadKeys(onBack: (() -> Unit)? = null) {
+    val keys = LocalPadKeys.current
     val view = LocalView.current
+    val back by rememberUpdatedState(onBack)
     DisposableEffect(keys, view) {
         val window = generateSequence(view.parent) { it.parent }.filterIsInstance<DialogWindowProvider>().firstOrNull()?.window
         val original = window?.callback
         if (window == null || original == null || original is PadWindowCallback) {
             onDispose { }
         } else {
-            val wrapped = PadWindowCallback(original, keys)
+            val wrapped = PadWindowCallback(original, keys) { back }
             window.callback = wrapped
             onDispose { if (window.callback === wrapped) window.callback = original }
         }
     }
 }
 
-/** A `Dialog` in which the gamepad works as on a normal screen. */
+/**
+ * A `Dialog` in which the gamepad works as on a normal screen. While it is the top popup, pad
+ * buttons go only to the [PadHandler]s inside it.
+ */
 @Composable
 fun PadDialog(onDismissRequest: () -> Unit, properties: DialogProperties = DialogProperties(), content: @Composable () -> Unit) {
-    Dialog(onDismissRequest, properties) {
-        DialogPadKeys()
-        content()
+    val popup = remember { Any() }
+    DisposableEffect(popup) {
+        OpenPopups.opened(popup)
+        onDispose { OpenPopups.closed(popup) }
     }
-}
-
-/** An `AlertDialog` in which the gamepad works as on a normal screen. */
-@Composable
-fun PadAlertDialog(
-    onDismissRequest: () -> Unit,
-    confirmButton: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-    dismissButton: @Composable (() -> Unit)? = null,
-    icon: @Composable (() -> Unit)? = null,
-    title: @Composable (() -> Unit)? = null,
-    text: @Composable (() -> Unit)? = null,
-    containerColor: Color = AlertDialogDefaults.containerColor,
-    properties: DialogProperties = DialogProperties(),
-) {
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        confirmButton = {
-            DialogPadKeys()
-            confirmButton()
-        },
-        modifier = modifier,
-        dismissButton = dismissButton,
-        icon = icon,
-        title = title,
-        text = text,
-        containerColor = containerColor,
-        properties = properties,
-    )
+    Dialog(onDismissRequest, properties) {
+        DialogPadKeys(onBack = onDismissRequest.takeIf { properties.dismissOnBackPress })
+        CompositionLocalProvider(LocalPopup provides popup, content = content)
+    }
 }

@@ -1,5 +1,6 @@
 package com.vincitikus.emulationstore.ui.sources
 
+import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.NoPhotography
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Tune
@@ -37,6 +39,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,7 +66,9 @@ import com.vincitikus.emulationstore.ui.components.SettingRow
 import com.vincitikus.emulationstore.ui.components.SwitchRow
 import com.vincitikus.emulationstore.ui.library.TabChip
 import com.vincitikus.emulationstore.ui.setup.QrScanner
-import com.vincitikus.emulationstore.ui.setup.hasUsableCamera
+import com.vincitikus.emulationstore.ui.setup.LocalCameraCheck
+import com.vincitikus.emulationstore.ui.setup.QrFailure
+import com.vincitikus.emulationstore.ui.setup.hasCameraPermission
 import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
 
@@ -84,8 +89,25 @@ fun SourceEditScreen(sourceId: String?, type: SourceType, startScanning: Boolean
     val draft = vm.draft
     val kind = vm.type
     val context = LocalContext.current
-    val canScan = remember { hasUsableCamera(context) }
-    var scanning by remember { mutableStateOf(startScanning && canScan) }
+    val cameraCheck = LocalCameraCheck.current
+    val canScan = remember { runCatching { cameraCheck(context) }.getOrDefault(false) }
+    var scanning by remember { mutableStateOf(false) }
+    /** Why the last scan could not start or had to stop, as a string resource. */
+    var scanError by remember { mutableStateOf<Int?>(null) }
+    // The camera permission is asked for only here, when the user presses Scan QR Code.
+    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        if (allowed) scanning = true else scanError = R.string.qr_permission_denied
+    }
+    fun startScan() {
+        scanError = null
+        when {
+            !canScan -> scanError = R.string.qr_camera_failed
+            hasCameraPermission(context) -> scanning = true
+            else -> runCatching { cameraPermission.launch(Manifest.permission.CAMERA) }.onFailure { scanError = R.string.qr_camera_failed }
+        }
+    }
+    // Arriving through a "scan" link opens the QR Code method; the camera still waits for the button.
+    LaunchedEffect(Unit) { if (startScanning && vm.isNew && vm.type == SourceType.RomM) vm.selectMethod(SignInMethod.QrCode) }
     var confirmDelete by remember { mutableStateOf(false) }
     var mapping by remember { mutableStateOf<RemoteEntry?>(null) }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -149,17 +171,40 @@ fun SourceEditScreen(sourceId: String?, type: SourceType, startScanning: Boolean
                         Text(str(R.string.source_pair_hint), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
                         Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TabChip(str(R.string.sign_in_pair_code), vm.method == SignInMethod.PairCode) { vm.selectMethod(SignInMethod.PairCode) }
+                            TabChip(str(R.string.sign_in_qr), vm.method == SignInMethod.QrCode) { vm.selectMethod(SignInMethod.QrCode) }
                             TabChip(str(R.string.sign_in_password), vm.method == SignInMethod.Password) { vm.selectMethod(SignInMethod.Password) }
                             TabChip(str(R.string.sign_in_token), vm.method == SignInMethod.Token) { vm.selectMethod(SignInMethod.Token) }
                         }
                         when (vm.method) {
                             SignInMethod.PairCode -> {
                                 Field(draft.pairCode, str(R.string.source_pair_code)) { v -> vm.edit { it.copy(pairCode = v) } }
-                                Text(
-                                    str(if (canScan) R.string.sign_in_pair_code_hint else R.string.sign_in_pair_code_hint_no_camera),
-                                    color = Neon.TextDim, style = MaterialTheme.typography.bodySmall,
+                                Text(str(R.string.sign_in_pair_code_hint_no_camera), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
+                            }
+                            SignInMethod.QrCode -> {
+                                Text(str(R.string.sign_in_qr_hint), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
+                                if (canScan && draft.pairCode.isNotBlank()) Text(
+                                    str(R.string.qr_scanned, draft.pairCode, draft.addresses.firstOrNull().orEmpty()),
+                                    color = Neon.Success,
+                                    modifier = Modifier.fillMaxWidth().background(Neon.Success.copy(alpha = 0.12f), RoundedCornerShape(12.dp)).padding(14.dp),
                                 )
-                                if (canScan) SettingRow(Icons.Filled.QrCodeScanner, str(R.string.source_scan_qr), str(R.string.source_scan_qr_detail)) { scanning = true }
+                                if (canScan) {
+                                    Button(onClick = ::startScan) {
+                                        Icon(Icons.Filled.QrCodeScanner, null, Modifier.padding(end = 8.dp))
+                                        Text(str(if (draft.pairCode.isBlank()) R.string.qr_scan_button else R.string.qr_scan_again))
+                                    }
+                                } else {
+                                    Row(
+                                        Modifier.fillMaxWidth().background(Neon.PanelHigh, RoundedCornerShape(12.dp)).padding(14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(Icons.Filled.NoPhotography, null, Modifier.padding(end = 14.dp), tint = Neon.TextDim)
+                                        Column {
+                                            Text(str(R.string.qr_no_camera_title), color = Neon.Text, style = MaterialTheme.typography.titleSmall)
+                                            Text(str(R.string.qr_use_pair_code), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
+                                scanError?.let { Text(str(it), color = Neon.Error, style = MaterialTheme.typography.bodySmall) }
                             }
                             SignInMethod.Password -> {
                                 Field(draft.username, str(R.string.source_username)) { v -> vm.edit { it.copy(username = v) } }
@@ -231,7 +276,19 @@ fun SourceEditScreen(sourceId: String?, type: SourceType, startScanning: Boolean
         Column(Modifier.clip(RoundedCornerShape(20.dp)).background(Neon.Panel).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(str(R.string.source_scan_qr_detail), color = Neon.TextDim, modifier = Modifier.padding(bottom = 12.dp))
             Box(Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(14.dp))) {
-                QrScanner(onResult = { text -> if (vm.applyPairingLink(text)) scanning = false }, modifier = Modifier.fillMaxSize())
+                QrScanner(
+                    onResult = { text -> vm.applyPairingLink(text, scanned = true).also { if (it) { scanning = false; scanError = null } } },
+                    onFailure = { reason ->
+                        // Whatever went wrong, the scanner closes and the sign-in section says why.
+                        scanning = false
+                        scanError = when (reason) {
+                            QrFailure.NoCamera -> R.string.qr_camera_failed
+                            QrFailure.NoPermission -> R.string.qr_permission_denied
+                            QrFailure.CameraError -> R.string.qr_camera_failed
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
             OutlinedButton(onClick = { scanning = false }, modifier = Modifier.padding(top = 12.dp)) { Text(str(R.string.action_cancel)) }
         }

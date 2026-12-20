@@ -308,6 +308,11 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
         )
         "reset" -> ConfirmDialog(
             str(R.string.reset_app), str(R.string.reset_app_confirm), str(R.string.reset_app),
+            onConfirm = { dialog = "resetSure" }, onDismiss = ::close, destructive = true,
+        )
+        // Resetting asks twice. The press that answered the first popup cannot answer this one.
+        "resetSure" -> ConfirmDialog(
+            str(R.string.reset_sure_title), str(R.string.reset_sure_text), str(R.string.reset_erase_everything),
             onConfirm = { close(); scope.launch { resetApp(container); onReset() } }, onDismiss = ::close, destructive = true,
         )
     }

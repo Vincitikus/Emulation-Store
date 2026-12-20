@@ -12,9 +12,11 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
@@ -164,15 +166,53 @@ class ScreenshotTest {
 
     @Test fun onboardingController() = shoot("01-onboarding-2-controller", "Controller Buttons") { OnboardingScreen({ _, _ -> }, {}, startPage = 1) }
 
+    @Test fun onboardingControllerConsoles() {
+        shoot("01-onboarding-2-controller", "Controller Buttons") { OnboardingScreen({ _, _ -> }, {}, startPage = 1) }
+        compose.onNodeWithText("Consoles Menu").performClick()
+        compose.waitForIdle()
+        save("01-onboarding-2-controller-consoles")
+    }
+
+    /** Tapping a layout picks and stores it, and the switch above the controller changes what the labels say. */
+    @Test fun onboardingControllerPick() {
+        shoot("01-onboarding-2-controller", "Controller Buttons") { OnboardingScreen({ _, _ -> }, {}, startPage = 1) }
+        compose.onNodeWithText("PlayStation").performClick()
+        compose.waitUntil(5_000) { container.settings.current.prefs.controllerStyle == ControllerStyle.PlayStation }
+        compose.waitForIdle()
+        compose.onNodeWithText("Back / Exit", useUnmergedTree = true).assertExists()
+        save("01-onboarding-2-controller-picked")
+        compose.onNodeWithText("Consoles Menu").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Zoom Out", useUnmergedTree = true).assertExists()
+    }
+
     @Test fun onboardingNintendo() {
         runBlocking { container.settings.updatePrefs { it.copy(controllerStyle = ControllerStyle.Nintendo) } }
         shoot("01-onboarding-nintendo", "Controller Buttons") { OnboardingScreen({ _, _ -> }, {}, startPage = 1) }
+        compose.onNodeWithText("Consoles Menu").performClick()
+        compose.waitForIdle()
+        save("01-onboarding-nintendo-consoles")
     }
 
     @Test fun onboardingPlayStation() {
         runBlocking { container.settings.updatePrefs { it.copy(controllerStyle = ControllerStyle.PlayStation) } }
         shoot("01-onboarding-playstation", "Controller Buttons") { OnboardingScreen({ _, _ -> }, {}, startPage = 1) }
+        compose.onNodeWithText("Consoles Menu").performClick()
+        compose.waitForIdle()
+        save("01-onboarding-playstation-consoles")
     }
+
+    /** The size of a 1080p handheld screen, in German to catch long labels. */
+    @Config(qualifiers = "de-w830dp-h470dp-xhdpi")
+    @Test fun onboardingControllerSmall() {
+        shoot("01-onboarding-2-controller-small-de", "Controller-Tasten") { OnboardingScreen({ _, _ -> }, {}, startPage = 1) }
+        compose.onNodeWithText("Konsolenmenü").performClick()
+        compose.waitForIdle()
+        save("01-onboarding-2-controller-small-de-consoles")
+    }
+
+    @Config(qualifiers = "w830dp-h470dp-xhdpi")
+    @Test fun onboardingRomFolderSmall() = shoot("01-onboarding-3-roms-small", "Where Your Games Are Saved") { OnboardingScreen({ _, _ -> }, {}, startPage = 2) }
 
     @Test fun onboardingRomFolder() = shoot("01-onboarding-3-roms", "Where Your Games Are Saved") { OnboardingScreen({ _, _ -> }, {}, startPage = 2) }
 
@@ -378,10 +418,141 @@ class ScreenshotTest {
         save("13-add-romm-token")
     }
 
+    /** The QR Code method: a scan button with a camera, a plain explanation without one. */
+    @Test fun rommSignInQr() {
+        fun count(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().size
+        val camera = androidx.compose.runtime.mutableStateOf(true)
+        shoot("13-add-romm", "Pairing Code") {
+            val has = camera.value
+            androidx.compose.runtime.key(has) {
+                CompositionLocalProvider(com.vincitikus.emulationstore.ui.setup.LocalCameraCheck provides { has }) {
+                    SourceEditScreen(null, SourceType.RomM, false, {}, {})
+                }
+            }
+        }
+        compose.onNodeWithText("QR Code").performScrollTo().performClick()
+        compose.waitForIdle()
+        check(count("Scan QR Code") == 1 && count("This Device Has No Camera") == 0 && count("Pairing code") == 0)
+        compose.onNodeWithText("Save").performScrollTo()
+        save("13-add-romm-qr")
+        camera.value = false
+        compose.waitForIdle()
+        compose.onNodeWithText("QR Code").performScrollTo().performClick()
+        compose.waitForIdle()
+        check(count("Scan QR Code") == 0 && count("This Device Has No Camera") == 1)
+        compose.onNodeWithText("Save").performScrollTo()
+        save("13-add-romm-qr-no-camera")
+        camera.value = true
+        compose.waitForIdle()
+        // A pairing link (what the QR code holds) fills in the address and the code.
+        compose.onNodeWithText("Address").performScrollTo().performTextInput("https://romm.example.com/pair?code=abcd1234")
+        compose.waitForIdle()
+        compose.onNodeWithText("QR Code").performScrollTo().performClick()
+        compose.waitForIdle()
+        check(count("Scan Again") == 1 && compose.onAllNodesWithText("ABCD-1234", substring = true).fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithText("Save").performScrollTo()
+        save("13-add-romm-qr-scanned")
+    }
+
     @Test fun consoles() = shoot("14-consoles", "Super Nintendo") { ConsolesScreen {} }
 
     @Test fun shelfEdit() {
         val shelf = container.shelves.shelves.value.first()
         shoot("15-shelf", "RULES") { ShelfEditScreen(shelf.id) {} }
+    }
+
+    /** A popup on its own, or the one a screen has just opened. */
+    private fun shootPopup(name: String, waitFor: String, content: (@Composable () -> Unit)? = null) {
+        // With a gamepad nothing is in touch mode, and the focused item shows its glow.
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        if (content != null) compose.setContent {
+            EmulationStoreTheme {
+                CompositionLocalProvider(
+                    LocalContainer provides container,
+                    LocalControllerStyle provides container.settings.current.prefs.controllerStyle,
+                    content = content,
+                )
+            }
+        }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(waitFor, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
+        val dir = System.getenv("SCREENSHOT_DIR") ?: return
+        val bitmap = compose.onAllNodes(androidx.compose.ui.test.isDialog()).onLast().captureToImage().asAndroidBitmap()
+        File(dir).mkdirs()
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** A focused text field blinks its cursor for ever and the test would never see the screen settle. */
+    @Composable private fun NoTextFocus(content: @Composable () -> Unit) =
+        CompositionLocalProvider(androidx.compose.ui.platform.LocalInspectionMode provides true, content = content)
+
+    private fun inPopup(text: String) = androidx.compose.ui.test.hasText(text) and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog())
+
+    @Test fun popupConfirm() = shootPopup("20-popup-confirm", "Clear App Log") {
+        com.vincitikus.emulationstore.ui.components.ConfirmDialog(
+            "Clear App Log", "The app log and its crash reports will be removed.", "Clear", {}, {}, destructive = true,
+        )
+    }
+
+    @Test fun popupChoice() = shootPopup("20-popup-choice", "Sort") {
+        com.vincitikus.emulationstore.ui.components.ChoiceDialog(
+            "Sort", listOf(1 to "Title", 2 to "Recently Added", 3 to "Release Date", 4 to "Size"), 2, {}, {},
+        )
+    }
+
+    @Test fun popupTextInput() = shootPopup("20-popup-text-input", "New Shelf") {
+        NoTextFocus {
+            com.vincitikus.emulationstore.ui.components.TextInputDialog(
+                "New Shelf", "Role-Playing Games", "Shelf Name", {}, {}, hint = "A shelf collects games by rules you set, or one by one from a game page.",
+            )
+        }
+    }
+
+    /** Reset App asks twice, the second time in stronger words; only then is anything erased. */
+    @Test fun popupResetAsksTwice() {
+        var reset = 0
+        shoot("10-settings-advanced", "ROM folder") { SettingsScreen({}, {}, {}, { reset++ }) }
+        compose.onNodeWithText("Advanced").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Reset App").performScrollTo().performClick()
+        shootPopup("20-popup-reset-1", "setup starts again")
+        compose.onAllNodes(inPopup("Reset App"))[1].performClick()
+        shootPopup("20-popup-reset-2", "Are You Sure?")
+        compose.onNodeWithText("Erase Everything").assertExists()
+        check(reset == 0)
+        check(container.settings.current.sources.isNotEmpty())
+        // Back leaves everything as it was.
+        compose.onNode(inPopup("Back")).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Are You Sure?").assertDoesNotExist()
+        check(reset == 0 && container.settings.current.sources.isNotEmpty())
+    }
+
+    @Test fun popupConsole() {
+        shoot("14-consoles", "Super Nintendo") { NoTextFocus { ConsolesScreen {} } }
+        compose.onNodeWithText("Super Nintendo").performClick()
+        shootPopup("20-popup-console", "Save")
+    }
+
+    @Test fun popupAddSource() {
+        shoot("11-sources", "Home RomM") { SourcesScreen({}, { _, _ -> }, {}) }
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Add Source")).performClick()
+        shootPopup("20-popup-add-source", "Select")
+    }
+
+    @Test fun popupShelfRule() {
+        val shelf = container.shelves.shelves.value.first()
+        shoot("15-shelf", "RULES") { NoTextFocus { ShelfEditScreen(shelf.id) {} } }
+        compose.onNodeWithText("Add Rule").performScrollTo().performClick()
+        shootPopup("20-popup-shelf-rule", "Save")
+    }
+
+    @Test fun popupFilter() {
+        val pad = kotlinx.coroutines.flow.MutableSharedFlow<com.vincitikus.emulationstore.ui.components.PadButton>(extraBufferCapacity = 4)
+        shoot("04-library", "Chrono Trigger") {
+            CompositionLocalProvider(com.vincitikus.emulationstore.ui.components.LocalPad provides pad) { LibraryScreen(null, null, {}, {}, {}, {}) }
+        }
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Filter")).performClick()
+        shootPopup("20-popup-filter", "Back")
     }
 }

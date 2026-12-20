@@ -73,13 +73,15 @@ import com.vincitikus.emulationstore.ui.components.Pill
 import com.vincitikus.emulationstore.ui.components.SystemIcon
 import com.vincitikus.emulationstore.ui.components.rememberSystemLogo
 import com.vincitikus.emulationstore.ui.components.systemLook
+import com.vincitikus.emulationstore.ui.components.systemBarHeight
+import com.vincitikus.emulationstore.ui.components.colorBorder
 import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 
-/** Space kept free at the bottom for the button hints. */
-private val HintsSpace = 52.dp
+/** Space kept free above the system bar for the button hints. */
+private val HintsSpace = 30.dp
 
 /** How many times the cards repeat, so the row can be turned endlessly in both directions. */
 private const val Laps = 2000
@@ -111,17 +113,14 @@ internal fun HomeCarousel(systems: List<LibrarySystem>, total: Int, onOpenSystem
         scope.launch { pager.animateScrollToPage(target) }
     }
 
-    val accent = systemAt(pager.currentPage)?.let { systemLook(it.slug, it.name).color } ?: Neon.Magenta
-    BoxWithConstraints(
-        Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.16f), Color.Transparent)))
-            .padding(bottom = HintsSpace),
-    ) {
-        val cardHeight = (maxHeight * 0.96f).coerceIn(180.dp, 520.dp)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // The row fills the screen, so nothing cuts a card's glow off; only the cards stay clear of the hints.
+        val below = systemBarHeight() + HintsSpace
+        val cardHeight = ((maxHeight - below - 10.dp) * 0.96f).coerceIn(180.dp, 520.dp)
         val cardWidth = (cardHeight * 1.5f).coerceAtMost(maxWidth * 0.66f)
         HorizontalPager(
             state = pager,
-            contentPadding = PaddingValues(horizontal = (maxWidth - cardWidth) / 2),
+            contentPadding = PaddingValues(start = (maxWidth - cardWidth) / 2, end = (maxWidth - cardWidth) / 2, top = 10.dp, bottom = below),
             beyondViewportPageCount = 1,
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxSize()
@@ -159,6 +158,7 @@ internal fun HomeCarousel(systems: List<LibrarySystem>, total: Int, onOpenSystem
                         }
                     },
                 color = system?.let { systemLook(it.slug, it.name).color } ?: Neon.Magenta,
+                ownColors = system != null,
             ) {
                 if (system == null) AllGamesFace(title, gamesCount(total), cardHeight)
                 else SystemFace(system, cardHeight)
@@ -175,6 +175,8 @@ private fun CarouselCard(
     focused: Boolean,
     modifier: Modifier,
     color: Color,
+    /** A console's card is lit in its own colour; the All Games card keeps the app's two colours. */
+    ownColors: Boolean,
     content: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(28.dp)
@@ -198,14 +200,17 @@ private fun CarouselCard(
                 cameraDistance = 14f * density
             }
             .then(
-                if (centred) Modifier.shadow(if (focused) 26.dp else 10.dp, shape, ambientColor = Neon.Cyan, spotColor = Neon.Magenta) else Modifier,
+                if (centred) Modifier.shadow(
+                    if (focused) 26.dp else 10.dp, shape,
+                    ambientColor = if (ownColors) color else Neon.Cyan, spotColor = if (ownColors) color else Neon.Magenta,
+                ) else Modifier,
             )
             .clip(shape)
             .background(Neon.Panel)
             .background(Brush.verticalGradient(listOf(color.copy(alpha = 0.3f), Color.Transparent)))
             .then(
-                if (centred && focused) Modifier.border(2.5.dp, Neon.Stripe, shape)
-                else Modifier.border(1.dp, color.copy(alpha = 0.35f), shape),
+                if (centred && focused) Modifier.border(2.5.dp, if (ownColors) colorBorder(color, lit = true) else Neon.Stripe, shape)
+                else Modifier.border(1.dp, colorBorder(color, lit = false), shape),
             ),
         contentAlignment = Alignment.Center,
     ) { content() }

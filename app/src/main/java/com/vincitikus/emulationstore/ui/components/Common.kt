@@ -13,14 +13,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.input.ImeAction
+import com.vincitikus.emulationstore.data.util.AppLog
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,8 +33,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,7 +57,7 @@ import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** The slim bar at the top of a screen: back or the app's logo, the title with a short detail beside it, then actions. */
 @Composable
 fun NeonTopBar(
     title: String,
@@ -62,28 +65,25 @@ fun NeonTopBar(
     subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    Column {
-        TopAppBar(
-            title = {
-                Column {
-                    Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.labelMedium, color = Neon.TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            },
-            navigationIcon = {
-                if (onBack != null) IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = str(R.string.action_back))
-                } else Image(
-                    painterResource(R.drawable.app_logo), contentDescription = null,
-                    modifier = Modifier.padding(start = 12.dp, end = 4.dp).size(36.dp).clip(RoundedCornerShape(8.dp)),
-                )
-            },
-            actions = actions,
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = Neon.Night),
+    Row(Modifier.fillMaxWidth().height(TopBarHeight).padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = str(R.string.action_back))
+        } else Image(
+            painterResource(R.drawable.app_logo), contentDescription = null,
+            modifier = Modifier.padding(start = 14.dp, end = 10.dp).size(26.dp).clip(RoundedCornerShape(6.dp)),
         )
-        Box(Modifier.fillMaxWidth().height(2.dp).background(Neon.Stripe))
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (subtitle != null) Text(
+                subtitle, style = MaterialTheme.typography.labelMedium, color = Neon.TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 10.dp),
+            )
+        }
+        actions()
     }
 }
+
+private val TopBarHeight = 44.dp
 
 @Composable
 fun LoadingState(modifier: Modifier = Modifier, label: String? = null) {
@@ -178,6 +178,7 @@ fun SwitchRow(icon: ImageVector, title: String, detail: String?, checked: Boolea
     SettingRow(icon, title, detail, trailing = { Switch(checked = checked, onCheckedChange = null) }) { onChange(!checked) }
 }
 
+/** A yes/no question: one press of the confirm button answers yes, one press of back answers no. */
 @Composable
 fun ConfirmDialog(
     title: String,
@@ -186,22 +187,16 @@ fun ConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     destructive: Boolean = false,
+    dismissLabel: String = str(R.string.action_back),
 ) {
-    PadAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = text?.let { { Text(it) } },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                colors = if (destructive) ButtonDefaults.buttonColors(containerColor = Neon.Error) else ButtonDefaults.buttonColors(),
-            ) { Text(confirmLabel) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.action_cancel)) } },
+    NeonPopup(
+        title, onDismiss,
+        confirm = PopupChoice(PadButton.A, confirmLabel, if (destructive) Neon.Error else Color.Unspecified, onConfirm),
+        backLabel = dismissLabel, text = text,
     )
 }
 
-/** Asks for one line of text. */
+/** Asks for one line of text. Saved by the keyboard's Done key, by Start, or by a tap on Save. */
 @Composable
 fun TextInputDialog(
     title: String,
@@ -213,41 +208,36 @@ fun TextInputDialog(
 ) {
     var text by remember { mutableStateOf(initial) }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    PadAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column {
-                OutlinedTextField(text, { text = it }, singleLine = true, label = { Text(label) }, modifier = Modifier.focusRequester(focus))
-                if (hint != null) Text(hint, color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
-            }
-        },
-        confirmButton = { TextButton(onClick = { onSave(text.trim()) }) { Text(str(R.string.action_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.action_cancel)) } },
-    )
+    NeonPopup(
+        title, onDismiss,
+        confirm = PopupChoice(PadButton.Start, str(R.string.action_save)) { onSave(text.trim()) },
+        backLabel = str(R.string.action_cancel),
+    ) {
+        PopupFocus(focus)
+        OutlinedTextField(
+            text, { text = it }, singleLine = true, label = { Text(label) },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onSave(text.trim()) }),
+            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+        )
+        if (hint != null) Text(hint, color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+    }
 }
 
-/** Lets the user pick one of a few options. */
+/** Lets the user pick one of a few options: the D-pad moves, the confirm button picks. */
 @Composable
 fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T?, onPick: (T) -> Unit, onDismiss: () -> Unit) {
-    PadAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(Modifier.widthIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                options.forEach { (value, label) ->
-                    Text(
-                        label,
-                        color = if (value == selected) Neon.Cyan else Neon.Text,
-                        modifier = Modifier.fillMaxWidth()
-                            .neonClickable(RoundedCornerShape(10.dp), zoom = 1.01f) { onPick(value) }
-                            .background(if (value == selected) Neon.Cyan.copy(alpha = 0.14f) else Neon.PanelHigh, RoundedCornerShape(10.dp))
-                            .padding(14.dp),
-                    )
+    val focus = remember { FocusRequester() }
+    val start = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+    NeonPopup(title, onDismiss, confirm = PopupChoice(PadButton.A, str(R.string.action_select))) {
+        PopupFocus(focus)
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            options.forEachIndexed { index, (value, label) ->
+                PopupOption(label, value == selected, if (index == start) Modifier.focusRequester(focus) else Modifier) {
+                    AppLog.info("Popup", "\"$title\": picked \"$label\"")
+                    onPick(value)
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(str(R.string.action_close)) } },
-    )
+        }
+    }
 }

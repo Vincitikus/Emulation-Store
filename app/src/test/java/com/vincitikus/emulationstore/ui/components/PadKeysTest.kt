@@ -51,4 +51,28 @@ class PadKeysTest {
             assertEquals(PadAction.Key(key), PadKeys.actionFor(key, style))
         }
     }
+
+    /** A handheld that already sends A and B by their Nintendo positions: the right button arrives as BUTTON_A. */
+    @Test fun chosenLayoutDecidesWhichButtonConfirmsWhateverTheDeviceSends() {
+        val confirm = PadAction.Key(KeyEvent.KEYCODE_DPAD_CENTER)
+        val back = PadAction.Key(KeyEvent.KEYCODE_BACK)
+        // Nintendo layout on such a device: the right button (sent as A) confirms, nothing is swapped twice.
+        assertEquals(confirm, PadKeys.actionFor(KeyEvent.KEYCODE_BUTTON_A, ControllerStyle.Nintendo, deviceSwapped = true))
+        assertEquals(back, PadKeys.actionFor(KeyEvent.KEYCODE_BUTTON_B, ControllerStyle.Nintendo, deviceSwapped = true))
+        assertEquals(PadAction.Press(PadButton.X), PadKeys.actionFor(KeyEvent.KEYCODE_BUTTON_X, ControllerStyle.Nintendo, deviceSwapped = true))
+        // Xbox and PlayStation layouts there: the bottom button (sent as B) confirms.
+        for (style in listOf(ControllerStyle.Xbox, ControllerStyle.PlayStation)) {
+            assertEquals(confirm, PadKeys.actionFor(KeyEvent.KEYCODE_BUTTON_B, style, deviceSwapped = true))
+            assertEquals(back, PadKeys.actionFor(KeyEvent.KEYCODE_BUTTON_A, style, deviceSwapped = true))
+            assertEquals(PadAction.Press(PadButton.X), PadKeys.actionFor(KeyEvent.KEYCODE_BUTTON_Y, style, deviceSwapped = true))
+        }
+    }
+
+    @Test fun onlyTheOdinModeSeenOnTheDeviceCountsAsSwapped() {
+        assertEquals(true, DeviceButtons.swapped(abxyMode = 1, flipLayout = 0))
+        assertEquals(true, DeviceButtons.swapped(abxyMode = 1, flipLayout = null))
+        assertEquals(false, DeviceButtons.swapped(abxyMode = 0, flipLayout = 0))
+        assertEquals(false, DeviceButtons.swapped(abxyMode = 1, flipLayout = 1))
+        assertEquals(false, DeviceButtons.swapped(abxyMode = null, flipLayout = null))
+    }
 }

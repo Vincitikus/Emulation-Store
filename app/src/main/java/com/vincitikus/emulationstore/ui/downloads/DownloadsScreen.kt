@@ -76,7 +76,7 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (sorted.isEmpty()) MessageState(str(R.string.downloads_empty))
             else LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 70.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 40.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 items(sorted, key = { it.gameKey }) { item ->
@@ -92,7 +92,7 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
             }
             ControllerHints(
                 listOf(Hint(PadButton.A, str(R.string.hint_open)), Hint(PadButton.X, str(R.string.downloads_clear)), Hint(PadButton.B, str(R.string.action_back))),
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp),
             )
         }
     }

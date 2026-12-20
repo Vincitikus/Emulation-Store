@@ -1,5 +1,15 @@
 package com.vincitikus.emulationstore.ui.shelves
 
+import com.vincitikus.emulationstore.ui.components.PopupFocus
+import com.vincitikus.emulationstore.ui.components.NeonPopup
+import com.vincitikus.emulationstore.ui.components.PopupChoice
+import com.vincitikus.emulationstore.ui.components.PadButton
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,7 +37,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterAlt
-import com.vincitikus.emulationstore.ui.components.PadAlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -202,21 +211,27 @@ fun ShelfEditScreen(shelfId: String, onBack: () -> Unit) {
 private fun RuleDialog(initial: ShelfRule, systems: List<Pair<String, String>>, onSave: (ShelfRule) -> Unit, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf(initial.text) }
     var picked by remember { mutableStateOf(initial.systems.toSet()) }
-    PadAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(str(R.string.shelf_add_rule)) },
-        text = {
-            Column(Modifier.widthIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(text, { text = it }, singleLine = true, label = { Text(str(R.string.shelf_rule_title_contains)) }, modifier = Modifier.fillMaxWidth())
-                Text(str(R.string.shelf_rule_consoles), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    systems.forEach { (slug, name) ->
-                        TabChip(name, slug in picked) { picked = if (slug in picked) picked - slug else picked + slug }
-                    }
+    val focus = remember { FocusRequester() }
+    fun save() = onSave(ShelfRule(text.trim(), picked.toList()))
+    NeonPopup(
+        str(R.string.shelf_add_rule), onDismiss,
+        confirm = PopupChoice(PadButton.Start, str(R.string.action_save)) { save() },
+        backLabel = str(R.string.action_cancel), maxWidth = 580.dp,
+    ) {
+        PopupFocus(focus)
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedTextField(
+                text, { text = it }, singleLine = true, label = { Text(str(R.string.shelf_rule_title_contains)) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { save() }),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            )
+            Text(str(R.string.shelf_rule_consoles), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                systems.forEach { (slug, name) ->
+                    TabChip(name, slug in picked) { picked = if (slug in picked) picked - slug else picked + slug }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = { onSave(ShelfRule(text.trim(), picked.toList())) }) { Text(str(R.string.action_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.action_cancel)) } },
-    )
+        }
+    }
 }

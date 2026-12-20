@@ -80,7 +80,7 @@ fun SearchScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
                 results.isEmpty() -> MessageState(str(R.string.search_none, query.trim()))
                 else -> LazyVerticalGrid(
                     columns = GridCells.Adaptive(140.dp),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 70.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(results, key = { it.key }) { game ->
@@ -93,7 +93,7 @@ fun SearchScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
             }
             ControllerHints(
                 listOf(Hint(PadButton.A, str(R.string.hint_open)), Hint(PadButton.Y, str(R.string.search)), Hint(PadButton.B, str(R.string.action_back))),
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp),
             )
         }
     }

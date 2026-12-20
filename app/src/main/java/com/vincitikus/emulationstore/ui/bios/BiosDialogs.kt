@@ -1,5 +1,10 @@
 package com.vincitikus.emulationstore.ui.bios
 
+import com.vincitikus.emulationstore.ui.components.PopupFocus
+import com.vincitikus.emulationstore.ui.components.NeonPopup
+import com.vincitikus.emulationstore.ui.components.PopupChoice
+import com.vincitikus.emulationstore.ui.components.PadButton
+import com.vincitikus.emulationstore.ui.components.ConfirmDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -15,13 +19,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Downloading
-import androidx.compose.material.icons.filled.DownloadForOffline
-import com.vincitikus.emulationstore.ui.components.PadAlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -46,39 +46,34 @@ import com.vincitikus.emulationstore.ui.theme.Neon
 
 /**
  * A console's BIOS files in a popup, each with its size and whether it is on this device. One
- * press on a missing file calls [onDownload] with it; "Download All" passes every missing one.
+ * press on a missing file calls [onDownload] with it; "Download All" on the X button passes every
+ * missing one.
  * The popup stays open so the states can be watched changing.
  */
 @Composable
 fun BiosFilesDialog(files: List<BiosStatus>, onDownload: (List<BiosFile>) -> Unit, onDismiss: () -> Unit) {
     val first = remember { FocusRequester() }
     val missing = files.filter { it.state == BiosState.Missing }.map { it.file }
-    // "Download All" leaves once nothing is missing; the focus it had moves to the first file.
-    LaunchedEffect(missing.isEmpty()) { runCatching { first.requestFocus() } }
-    PadAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(str(R.string.bios_files)) },
-        text = {
-            Column(Modifier.widthIn(max = 460.dp).verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (missing.isNotEmpty()) BiosEntry(
-                    Icons.Filled.DownloadForOffline, str(R.string.download_all),
-                    pluralStringResource(R.plurals.bios_missing_count, missing.size, missing.size),
-                    tint = Neon.Cyan, detailColor = Neon.TextDim, fill = Neon.Cyan.copy(alpha = 0.14f),
-                    modifier = Modifier.focusRequester(first),
-                ) { onDownload(missing) }
-                files.forEachIndexed { index, status ->
-                    val look = stateLook(status)
-                    BiosEntry(
-                        look.icon, status.file.fileName,
-                        listOfNotNull(status.file.sizeBytes.takeIf { it > 0 }?.let(::formatBytes), look.label).joinToString(" · "),
-                        tint = look.tint, detailColor = look.detailColor, fill = Neon.Text.copy(alpha = 0.07f),
-                        modifier = if (index == 0 && missing.isEmpty()) Modifier.focusRequester(first) else Modifier,
-                    ) { if (status.state == BiosState.Missing) onDownload(listOf(status.file)) }
-                }
+    NeonPopup(
+        str(R.string.bios_files), onDismiss,
+        confirm = PopupChoice(PadButton.A, str(R.string.action_download)),
+        extras = if (missing.isEmpty()) emptyList() else listOf(PopupChoice(PadButton.X, str(R.string.download_all), Neon.Cyan) { onDownload(missing) }),
+        text = if (missing.isEmpty()) null else pluralStringResource(R.plurals.bios_missing_count, missing.size, missing.size),
+        maxWidth = 560.dp,
+    ) {
+        PopupFocus(first)
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            files.forEachIndexed { index, status ->
+                val look = stateLook(status)
+                BiosEntry(
+                    look.icon, status.file.fileName,
+                    listOfNotNull(status.file.sizeBytes.takeIf { it > 0 }?.let(::formatBytes), look.label).joinToString(" · "),
+                    tint = look.tint, detailColor = look.detailColor, fill = Neon.Text.copy(alpha = 0.07f),
+                    modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
+                ) { if (status.state == BiosState.Missing) onDownload(listOf(status.file)) }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(str(R.string.action_close)) } },
-    )
+        }
+    }
 }
 
 /**
@@ -87,12 +82,11 @@ fun BiosFilesDialog(files: List<BiosStatus>, onDownload: (List<BiosFile>) -> Uni
  */
 @Composable
 fun BiosOfferDialog(offer: BiosOffer, onDownload: () -> Unit, onNotNow: () -> Unit) {
-    PadAlertDialog(
-        onDismissRequest = onNotNow,
-        title = { Text(str(R.string.bios_offer_title)) },
-        text = { Text(pluralStringResource(R.plurals.bios_offer_text, offer.files.size, offer.files.size, offer.systemName)) },
-        confirmButton = { Button(onClick = onDownload) { Text(str(R.string.action_download)) } },
-        dismissButton = { TextButton(onClick = onNotNow) { Text(str(R.string.action_not_now)) } },
+    ConfirmDialog(
+        str(R.string.bios_offer_title),
+        pluralStringResource(R.plurals.bios_offer_text, offer.files.size, offer.files.size, offer.systemName),
+        str(R.string.action_download), onConfirm = onDownload, onDismiss = onNotNow,
+        dismissLabel = str(R.string.action_not_now),
     )
 }
 

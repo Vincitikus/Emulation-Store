@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -44,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -56,10 +59,10 @@ import com.vincitikus.emulationstore.data.model.SourceType
 import com.vincitikus.emulationstore.data.romm.friendlyMessage
 import com.vincitikus.emulationstore.data.settings.ControllerStyle
 import com.vincitikus.emulationstore.ui.LocalContainer
-import com.vincitikus.emulationstore.ui.components.ConfirmBackLegend
+import com.vincitikus.emulationstore.ui.components.FaceButton
+import com.vincitikus.emulationstore.ui.components.PadButton
 import com.vincitikus.emulationstore.ui.components.SettingRow
 import com.vincitikus.emulationstore.ui.components.neonClickable
-import com.vincitikus.emulationstore.ui.library.TabChip
 import com.vincitikus.emulationstore.ui.settings.BiosFolderRow
 import com.vincitikus.emulationstore.ui.settings.RomFolderRow
 import com.vincitikus.emulationstore.ui.settings.controllerStyleLabel
@@ -120,7 +123,7 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
     LaunchedEffect(page) { runCatching { nextFocus.requestFocus() } }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Column(Modifier.widthIn(max = 680.dp).fillMaxSize()) {
+        Column(Modifier.widthIn(max = 760.dp).fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Image(painterResource(R.drawable.app_logo), null, Modifier.size(if (page == 0) 56.dp else 36.dp).clip(RoundedCornerShape(12.dp)))
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
@@ -138,7 +141,7 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
                 else -> R.string.setup_sources
             }
             Text(
-                "${page + 1}. ${str(title)}", color = Neon.Magenta, fontWeight = FontWeight.Bold,
+                str(title), color = Neon.Magenta, fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 18.dp, bottom = 10.dp),
             )
 
@@ -150,6 +153,10 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
                         2 -> {
                             Text(str(R.string.setup_games_saved_text), color = Neon.TextDim, style = MaterialTheme.typography.bodyMedium)
                             RomFolderRow()
+                            FolderLayout(
+                                str(R.string.setup_roms_layout_text),
+                                listOf("roms/", "snes/", "${str(R.string.setup_layout_game)} 1.sfc", "${str(R.string.setup_layout_game)} 2.sfc", "psx/", "${str(R.string.setup_layout_game)} 3.chd"),
+                            )
                         }
                         3 -> BiosPage()
                         else -> {
@@ -228,37 +235,101 @@ private fun FileAccessPage() {
     }
 }
 
+/** The three layouts stacked on the left, and on the right a controller that shows what each button does. */
 @Composable
 private fun ControllerPage() {
     val container = LocalContainer.current
     val scope = rememberCoroutineScope()
     val settings by container.settings.settings.collectAsState()
-    Text(str(R.string.controller_pick), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ControllerStyle.entries.forEach { style ->
-            TabChip(controllerStyleLabel(style), settings.prefs.controllerStyle == style) {
-                scope.launch { container.settings.updatePrefs { it.copy(controllerStyle = style) } }
+    val chosen = settings.prefs.controllerStyle
+    // The layout under the focus is previewed on the controller until the focus moves on.
+    var preview by remember { mutableStateOf<ControllerStyle?>(null) }
+    var mode by rememberSaveable { mutableStateOf(PadDiagramMode.MainMenu) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.width(168.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(str(R.string.controller_pick), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 2.dp))
+            ControllerStyle.entries.forEach { style ->
+                LayoutChoice(
+                    style, selected = chosen == style,
+                    onFocus = { focused -> if (focused) preview = style else if (preview == style) preview = null },
+                ) { scope.launch { container.settings.updatePrefs { it.copy(controllerStyle = style) } } }
             }
         }
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.background(Neon.Panel, RoundedCornerShape(50)).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                ModeOption(str(R.string.pad_main_menu), mode == PadDiagramMode.MainMenu) { mode = PadDiagramMode.MainMenu }
+                ModeOption(str(R.string.pad_consoles_menu), mode == PadDiagramMode.ConsolesMenu) { mode = PadDiagramMode.ConsolesMenu }
+            }
+            ControllerDiagram(preview ?: chosen, mode, Modifier.padding(top = 8.dp))
+        }
     }
-    ConfirmBackLegend(settings.prefs.controllerStyle)
 }
 
-/** The BIOS folder, and the layout folder-based sources are expected to have. */
+/** One controller layout to pick. All three are the same size. */
+@Composable
+private fun LayoutChoice(style: ControllerStyle, selected: Boolean, onFocus: (Boolean) -> Unit, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(46.dp)
+            .onFocusChanged { onFocus(it.isFocused) }
+            .neonClickable(shape, zoom = 1.03f, onClick = onClick)
+            .background(if (selected) Neon.Cyan.copy(alpha = 0.14f) else Neon.PanelHigh, shape)
+            .border(1.5.dp, if (selected) Neon.Cyan else Neon.PanelHigh, shape)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            controllerStyleLabel(style), color = if (selected) Neon.Cyan else Neon.Text, fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleSmall, maxLines = 1, modifier = Modifier.weight(1f),
+        )
+        FaceButton(PadButton.A, style, size = 20.dp)
+        FaceButton(PadButton.B, style, size = 20.dp)
+        if (selected) Icon(Icons.Filled.CheckCircle, null, tint = Neon.Cyan, modifier = Modifier.padding(start = 6.dp).size(18.dp))
+        else Spacer(Modifier.size(24.dp, 18.dp))
+    }
+}
+
+/** One side of the Main Menu / Consoles Menu switch above the controller. */
+@Composable
+private fun ModeOption(label: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    Text(
+        label, color = if (selected) Neon.Night else Neon.Text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, maxLines = 1,
+        modifier = Modifier
+            .neonClickable(shape, zoom = 1.03f, onClick = onClick)
+            .background(if (selected) Neon.Cyan else Neon.PanelHigh, shape)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+    )
+}
+
+/** The BIOS folder, and where folder-based sources are expected to keep BIOS files. */
 @Composable
 private fun BiosPage() {
     Text(str(R.string.setup_bios_text), color = Neon.TextDim, style = MaterialTheme.typography.bodyMedium)
     BiosFolderRow()
-    Text(str(R.string.setup_layout_text), color = Neon.TextDim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
-    Text(
-        "${str(R.string.setup_layout_root)}/\n" +
-            "    roms/\n" +
-            "        snes/\n" +
-            "        psx/\n" +
-            "    bios/\n" +
-            "        psx/\n" +
-            "        ps2/",
-        fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 17.sp, color = Neon.Text,
-        modifier = Modifier.fillMaxWidth().background(Neon.Panel, RoundedCornerShape(14.dp)).padding(horizontal = 18.dp, vertical = 12.dp),
-    )
+    FolderLayout(str(R.string.setup_bios_layout_text), listOf("bios/", "psx/", "scph5501.bin", "dc/", "dc_boot.bin"))
+}
+
+/**
+ * An explanation with a folder tree beside it. [tree] is the folder under the root, then each
+ * console folder followed by the files in it.
+ */
+@Composable
+private fun FolderLayout(text: String, tree: List<String>) {
+    val lines = buildString {
+        append(str(R.string.setup_layout_root)).append("/")
+        tree.forEachIndexed { index, entry ->
+            val depth = if (index == 0) 1 else if (entry.endsWith("/")) 2 else 3
+            append("\n").append("    ".repeat(depth)).append(entry)
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, color = Neon.TextDim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(
+            lines, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 17.sp, color = Neon.Text,
+            modifier = Modifier.width(280.dp).background(Neon.Panel, RoundedCornerShape(14.dp)).padding(horizontal = 18.dp, vertical = 12.dp),
+        )
+    }
 }

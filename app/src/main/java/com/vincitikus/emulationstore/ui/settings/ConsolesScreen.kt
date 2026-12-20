@@ -1,5 +1,17 @@
 package com.vincitikus.emulationstore.ui.settings
 
+import com.vincitikus.emulationstore.ui.components.PopupFocus
+import com.vincitikus.emulationstore.ui.components.NeonPopup
+import com.vincitikus.emulationstore.ui.components.PopupChoice
+import com.vincitikus.emulationstore.ui.components.PadButton
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,7 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material.icons.filled.Unarchive
-import com.vincitikus.emulationstore.ui.components.PadAlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -102,30 +113,34 @@ fun ConsolesScreen(onBack: () -> Unit) {
             uri?.let(StorageAccess::treeUriToFile)?.let { biosFolder = it.absolutePath }
         }
         val defaultBiosFolder = BiosStorage.defaultDir(settings, system.slug).path
-        PadAlertDialog(
-            onDismissRequest = { editing = null },
-            title = { Text(system.name) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(folder, { folder = it }, singleLine = true, label = { Text(str(R.string.console_folder)) })
-                    Text(str(R.string.console_folder_hint, settings.romRoot.path), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
-                    SwitchRow(Icons.Filled.Unarchive, str(R.string.console_auto_extract), str(R.string.console_auto_extract_detail), extract) { extract = it }
-                    SettingRow(Icons.Filled.Memory, str(R.string.bios_folder), biosFolder ?: defaultBiosFolder) { runCatching { biosPicker.launch(null) } }
-                    if (biosFolder != null) SettingRow(Icons.Filled.SettingsBackupRestore, str(R.string.console_bios_default), defaultBiosFolder) { biosFolder = null }
+        val focus = remember { FocusRequester() }
+        fun save() {
+            val name = folder.trim().trim('/')
+            scope.launch {
+                container.settings.setSystemOptions(system.slug) {
+                    it.copy(folder = name.ifEmpty { null }, autoExtract = extract, biosFolder = biosFolder)
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val name = folder.trim().trim('/')
-                    scope.launch {
-                        container.settings.setSystemOptions(system.slug) {
-                            it.copy(folder = name.ifEmpty { null }, autoExtract = extract, biosFolder = biosFolder)
-                        }
-                    }
-                    editing = null
-                }) { Text(str(R.string.action_save)) }
-            },
-            dismissButton = { TextButton(onClick = { editing = null }) { Text(str(R.string.action_cancel)) } },
-        )
+            }
+            editing = null
+        }
+        NeonPopup(
+            system.name, onDismiss = { editing = null },
+            confirm = PopupChoice(PadButton.Start, str(R.string.action_save)) { save() },
+            backLabel = str(R.string.action_cancel), maxWidth = 580.dp,
+        ) {
+            PopupFocus(focus, system.slug)
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    folder, { folder = it }, singleLine = true, label = { Text(str(R.string.console_folder)) },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { save() }),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                )
+                Text(str(R.string.console_folder_hint, settings.romRoot.path), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
+                SwitchRow(Icons.Filled.Unarchive, str(R.string.console_auto_extract), str(R.string.console_auto_extract_detail), extract) { extract = it }
+                SettingRow(Icons.Filled.Memory, str(R.string.bios_folder), biosFolder ?: defaultBiosFolder) { runCatching { biosPicker.launch(null) } }
+                if (biosFolder != null) SettingRow(Icons.Filled.SettingsBackupRestore, str(R.string.console_bios_default), defaultBiosFolder) { biosFolder = null }
+            }
+        }
     }
 }

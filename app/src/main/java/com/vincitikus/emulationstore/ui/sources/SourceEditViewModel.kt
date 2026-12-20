@@ -42,11 +42,12 @@ data class SourceDraft(
 )
 
 /** The ways to sign in to a RomM server; only the chosen one's fields are shown and used. */
-enum class SignInMethod { PairCode, Password, Token }
+enum class SignInMethod { PairCode, QrCode, Password, Token }
 
 /** The draft with every sign-in value that doesn't belong to [method] blanked. */
 fun SourceDraft.onlyFor(method: SignInMethod): SourceDraft = when (method) {
-    SignInMethod.PairCode -> copy(username = "", password = "", token = "")
+    // A scanned QR code is a pairing code plus the server address.
+    SignInMethod.PairCode, SignInMethod.QrCode -> copy(username = "", password = "", token = "")
     SignInMethod.Password -> copy(pairCode = "", token = "")
     SignInMethod.Token -> copy(pairCode = "", username = "", password = "")
 }
@@ -97,10 +98,12 @@ class SourceEditViewModel(private val container: AppContainer, sourceId: String?
     }
 
     /** Fills the address and code from a scanned or pasted pairing link. False when it isn't one. */
-    fun applyPairingLink(text: String): Boolean {
+    fun applyPairingLink(text: String, scanned: Boolean = false): Boolean {
         val link = PairingLink.parse(text) ?: return false
         draft = draft.copy(addresses = listOf(link.serverUrl.toString()) + draft.addresses.filter { it.isNotBlank() }.drop(1), pairCode = link.code, token = "")
-        method = SignInMethod.PairCode
+        // A scan stays on the QR page, which shows what was read; a pasted link shows the code field.
+        method = if (scanned) SignInMethod.QrCode else SignInMethod.PairCode
+        notice = null
         return true
     }
 
@@ -215,6 +218,7 @@ class SourceEditViewModel(private val container: AppContainer, sourceId: String?
         if (type == SourceType.RomM && token.isEmpty() && d.username.isBlank()) fail(
             when (method) {
                 SignInMethod.PairCode -> R.string.source_need_pair_code
+                SignInMethod.QrCode -> R.string.source_need_qr
                 SignInMethod.Password -> R.string.source_need_username
                 SignInMethod.Token -> R.string.source_need_token
             },

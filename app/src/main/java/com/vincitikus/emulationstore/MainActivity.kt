@@ -15,7 +15,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import com.vincitikus.emulationstore.data.settings.ControllerStyle
+import com.vincitikus.emulationstore.data.util.AppLog
+import com.vincitikus.emulationstore.ui.components.DeviceButtons
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -51,7 +58,12 @@ class MainActivity : ComponentActivity() {
         style = { container.settings.current.prefs.controllerStyle },
         play = { container.feedback.play(it) },
         emit = { pad.tryEmit(it) },
+        deviceSwapped = { deviceSwapped },
+        log = { AppLog.info("Pad", it) },
     )
+
+    /** Whether the device's own button mode already swaps A/B, read again every time the app comes to the front. */
+    private var deviceSwapped = false
 
     private val deviceListener = object : InputManager.InputDeviceListener {
         override fun onInputDeviceAdded(deviceId: Int) = refreshController()
@@ -73,6 +85,11 @@ class MainActivity : ComponentActivity() {
         getSystemService(InputManager::class.java).registerInputDeviceListener(deviceListener, null)
         refreshController()
         askForNotifications()
+        deviceSwapped = DeviceButtons.swapped(this)
+        // Until setup is done, the layout follows the mode the device is in.
+        if (savedInstanceState == null && !container.settings.current.prefs.onboarded && deviceSwapped) {
+            lifecycleScope.launch { container.settings.updatePrefs { it.copy(controllerStyle = ControllerStyle.Nintendo) } }
+        }
 
         // A new language needs the screens rebuilt with the new strings.
         lifecycleScope.launch {
@@ -92,7 +109,9 @@ class MainActivity : ComponentActivity() {
                     LocalPad provides pad,
                     LocalPadKeys provides padKeys,
                 ) {
-                    Box(Modifier.fillMaxSize().background(Neon.Night).safeDrawingPadding()) {
+                    Box(Modifier.fillMaxSize().background(Neon.Night)
+                            // The bottom is left to the screens: the button hints sit right above the system bar.
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))) {
                         AppNavHost()
                     }
                 }
@@ -102,6 +121,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        deviceSwapped = DeviceButtons.swapped(this)
+        AppLog.info("Pad", "Device buttons: ${DeviceButtons.describe(this)}, swapped=$deviceSwapped, layout=${container.settings.current.prefs.controllerStyle}")
         container.feedback.setForeground(true)
         container.installed.refresh()
         container.sync.startIfDue()
