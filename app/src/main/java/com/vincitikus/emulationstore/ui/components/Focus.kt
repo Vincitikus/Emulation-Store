@@ -13,6 +13,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import android.graphics.BlurMaskFilter
+import androidx.compose.ui.draw.drawBehind
+import android.graphics.LinearGradient
+import android.graphics.Shader
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -53,11 +63,8 @@ fun Modifier.neonClickable(
         .graphicsLayer {
             scaleX = scale
             scaleY = scale
-            shadowElevation = if (focused && glow) 18.dp.toPx() else 0f
-            this.shape = shape
-            ambientShadowColor = color ?: Neon.Cyan
-            spotShadowColor = color ?: Neon.Magenta
         }
+        .evenGlow(if (color != null) listOf(color) else NeonGlow, shape, if (focused && glow) 14.dp else 0.dp)
         .border(if (focused) FocusBorder else RestBorder, border, shape)
         // Without this the focus and press highlight would fill the item's square bounds, also on round items.
         .clip(shape)
@@ -66,6 +73,26 @@ fun Modifier.neonClickable(
 
 private val RestBorder = 1.5.dp
 private val FocusBorder = 2.5.dp
+
+/**
+ * A soft light of the same strength on every side of an item, in the item's own [shape]. A
+ * shadow would do for a glow, but shadows fall downwards and look off-centre.
+ */
+fun Modifier.evenGlow(colors: List<Color>, shape: Shape, radius: Dp, alpha: Float = 0.75f): Modifier = drawBehind {
+    val blur = radius.toPx()
+    if (blur <= 0f || colors.isEmpty()) return@drawBehind
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    paint.color = colors.first().copy(alpha = alpha).toArgb()
+    if (colors.size > 1) {
+        paint.shader = LinearGradient(0f, 0f, size.width, 0f, colors.map { it.copy(alpha = alpha).toArgb() }.toIntArray(), null, Shader.TileMode.CLAMP)
+    }
+    paint.maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
+    val path = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawBehind)) }
+    drawIntoCanvas { it.nativeCanvas.drawPath(path.asAndroidPath(), paint) }
+}
+
+/** The app's two colours, for glows. */
+val NeonGlow = listOf(Neon.Cyan, Neon.Magenta)
 
 /** A border that fades from an item's colour to a faint trace of it, stronger when [lit]. */
 fun colorBorder(color: Color, lit: Boolean): Brush =

@@ -39,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -75,6 +74,8 @@ import com.vincitikus.emulationstore.ui.components.rememberSystemLogo
 import com.vincitikus.emulationstore.ui.components.systemLook
 import com.vincitikus.emulationstore.ui.components.systemBarHeight
 import com.vincitikus.emulationstore.ui.components.colorBorder
+import com.vincitikus.emulationstore.ui.components.evenGlow
+import com.vincitikus.emulationstore.ui.components.NeonGlow
 import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
 import kotlinx.coroutines.launch
@@ -199,11 +200,9 @@ private fun CarouselCard(
                 translationX = offset * size.width * 0.2f
                 cameraDistance = 14f * density
             }
-            .then(
-                if (centred) Modifier.shadow(
-                    if (focused) 26.dp else 10.dp, shape,
-                    ambientColor = if (ownColors) color else Neon.Cyan, spotColor = if (ownColors) color else Neon.Magenta,
-                ) else Modifier,
+            .evenGlow(
+                if (ownColors) listOf(color) else NeonGlow, shape,
+                if (!centred) 0.dp else if (focused) 22.dp else 10.dp,
             )
             .clip(shape)
             .background(Neon.Panel)

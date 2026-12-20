@@ -20,8 +20,6 @@ import androidx.compose.material.icons.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +56,10 @@ import com.vincitikus.emulationstore.ui.components.neonClickable
 import com.vincitikus.emulationstore.ui.components.systemLook
 import com.vincitikus.emulationstore.ui.components.systemBarHeight
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -131,11 +133,15 @@ fun HomeScreen(
                 }
                 IconButton(onClick = onOpenLibrary) { Icon(Icons.Filled.LibraryBooks, str(R.string.library)) }
                 IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, str(R.string.search)) }
-                IconButton(onClick = onDownloads) {
+                Box {
+                    IconButton(onClick = onDownloads) { Icon(Icons.Filled.Download, str(R.string.downloads_title)) }
+                    // A small count at the icon's top right corner, clear of the arrow.
                     val active = downloads.count { it.status.isActive }
-                    BadgedBox(badge = { if (active > 0) Badge(containerColor = Neon.Magenta) { Text("$active") } }) {
-                        Icon(Icons.Filled.Download, str(R.string.downloads_title))
-                    }
+                    if (active > 0) Text(
+                        "$active", color = Color.White, fontSize = 8.sp, lineHeight = 8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                        modifier = Modifier.align(Alignment.TopEnd).offset(x = (-1).dp, y = 3.dp)
+                            .defaultMinSize(minWidth = 12.dp).background(Neon.Magenta, RoundedCornerShape(50)).padding(horizontal = 3.dp, vertical = 2.dp),
+                    )
                 }
                 IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, str(R.string.settings)) }
             },
