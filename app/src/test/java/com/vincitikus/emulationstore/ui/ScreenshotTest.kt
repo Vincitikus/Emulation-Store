@@ -371,7 +371,7 @@ class ScreenshotTest {
         val at = java.time.Instant.parse("2026-12-20T18:02:11.120Z")
         val log = com.vincitikus.emulationstore.data.util.AppLog
         val lines = (
-            "==== 2026-12-20T18:02:10.901Z · App start · version 0.3.1-debug (4) · Android 15 (API 35) · ayn Odin3\n" +
+            "==== 2026-12-20T18:02:10.901Z · App start · version 0.3.1-debug (4) · Android 15 (API 35) · Google Pixel 8\n" +
                 log.format(com.vincitikus.emulationstore.data.util.LogLevel.Warning, "Exit", "An earlier run ended at 2026-12-20T17:52:40.310Z: CRASH (uncaught error in the app) · app was on screen · memory 212 MB", null, at) +
                 log.format(com.vincitikus.emulationstore.data.util.LogLevel.Info, "App", "App ready", null, at) +
                 log.format(com.vincitikus.emulationstore.data.util.LogLevel.Info, "Sync", "Sync started: 2 source(s)", null, at) +

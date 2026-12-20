@@ -60,12 +60,12 @@ class AppLogTest {
 
     @Test fun redactionRemovesSecrets() {
         assertEquals("GET https://romm.example.com:8443/api/roms failed", redact("GET https://user:p%40ss@romm.example.com:8443/api/roms?token=abc123&limit=5#top failed"))
-        assertEquals("ftp://nas.local/roms/snes", redact("ftp://vini:hunter2@nas.local/roms/snes"))
+        assertEquals("ftp://nas.local/roms/snes", redact("ftp://player:hunter2@nas.local/roms/snes"))
         assertEquals("smb://192.168.1.10/share", redact("smb://guest@192.168.1.10/share"))
         assertEquals("Authorization: <hidden>", redact("Authorization: Bearer eyJhbGciOi.abc.def"))
         assertEquals("sent Bearer <hidden> to server", redact("sent Bearer rmm_0123456789abcdef to server"))
         assertEquals("Basic <hidden>", redact("Basic dXNlcjpwYXNzd29yZA=="))
-        assertEquals("password=<hidden>, user=vini", redact("password=hunter2, user=vini"))
+        assertEquals("password=<hidden>, user=player", redact("password=hunter2, user=player"))
         assertEquals("""{"api_key":"<hidden>","name":"x"}""", redact("""{"api_key":"sk-123","name":"x"}"""))
         assertEquals("access_token: <hidden>", redact("access_token: abc.def"))
         assertEquals("pairing code: <hidden>", redact("pairing code: 482913"))

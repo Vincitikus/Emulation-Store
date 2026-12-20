@@ -102,14 +102,14 @@ class DownloadRulesTest {
                 ).build(),
             )
             val client = OkHttpClient.Builder().addInterceptor(ServerAuthInterceptor({ emptyList() }) { true }).build()
-            WebSource(client, server.url("/roms/gba"), ServerAuth.Basic("vini", "pw")).use { web ->
+            WebSource(client, server.url("/roms/gba"), ServerAuth.Basic("player", "pw")).use { web ->
                 val entries = web.list("")
                 assertEquals(listOf("Tom & Jerry #1.gba", "sub"), entries.map { it.name })
                 assertEquals(12 * 1024L, entries[0].size)
             }
             val request = server.takeRequest()
             assertEquals("/roms/gba/", request.url.encodedPath)
-            assertEquals(okhttp3.Credentials.basic("vini", "pw"), request.headers["Authorization"])
+            assertEquals(okhttp3.Credentials.basic("player", "pw"), request.headers["Authorization"])
         }
     }
 }

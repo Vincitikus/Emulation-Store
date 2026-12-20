@@ -177,10 +177,10 @@ class RommApiTest {
     }
 
     @Test fun basicAuthHeader() = runBlocking {
-        val basic = config.copy(auth = ServerAuth.Basic("vini", "pw"))
+        val basic = config.copy(auth = ServerAuth.Basic("player", "pw"))
         saved = basic
         json("[]")
         api.platforms(basic)
-        assertEquals("Basic dmluaTpwdw==", server.takeRequest().headers["Authorization"])
+        assertEquals("Basic cGxheWVyOnB3", server.takeRequest().headers["Authorization"])
     }
 }
