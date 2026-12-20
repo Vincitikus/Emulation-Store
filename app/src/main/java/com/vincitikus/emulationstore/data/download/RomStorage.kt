@@ -76,6 +76,7 @@ object RomStorage {
                             if (read < 0) break
                             sink.write(buffer, 0, read)
                             written += read
+                            if (written > MaxExtractedBytes) throw ArchiveTooBigException()
                             onProgress(written)
                         }
                     }
@@ -85,6 +86,35 @@ object RomStorage {
         }
     }
 
+    /**
+     * Moves what was unpacked into [staging] to its place in [systemDir] and returns it.
+     *
+     * A single file takes the archive's name ([baseName]) and keeps its own extension, so the
+     * game is found again under the name the library knows. Several files (a disc image in
+     * parts) stay together in a folder called [baseName]. A lone wrapping folder is ignored.
+     */
+    fun installExtracted(staging: File, systemDir: File, baseName: String): File {
+        var root = staging
+        while (true) {
+            val only = root.listFiles()?.singleOrNull()?.takeIf { it.isDirectory } ?: break
+            root = only
+        }
+        val children = root.listFiles().orEmpty()
+        if (children.isEmpty()) throw IOException("The archive is empty.")
+        val single = children.singleOrNull()
+        val from = single ?: root
+        val name = if (single != null && single.extension.isNotEmpty()) "$baseName.${single.extension}" else baseName
+        val target = File(systemDir, safeName(name))
+        if (target.exists()) target.deleteRecursively()
+        if (!from.renameTo(target)) {
+            from.copyRecursively(target, overwrite = true)
+        }
+        staging.deleteRecursively()
+        return target
+    }
+
+    /** Zip bombs stop here: no archive may unpack to more than this. */
+    const val MaxExtractedBytes = 8L * 1024 * 1024 * 1024
     const val PartSuffix = ".part"
     const val StagingSuffix = ".staging"
     private const val BufferSize = 64 * 1024

@@ -36,7 +36,12 @@ class SourceGateway(
         val timeoutMillis = timeoutSeconds() * 1000
         return when (source.type) {
             SourceType.Local -> LocalSource(File(source.path))
-            SourceType.Web -> WebSource(timedClient(), ServerConfig.normalizeUrl(endpoint) ?: throw IOException("Invalid web address."))
+            SourceType.Web -> {
+                val base = ServerConfig.normalizeUrl(endpoint) ?: throw IOException("Invalid web address.")
+                val root = source.path.trim('/').split('/').filter { it.isNotEmpty() }
+                    .fold(base.newBuilder()) { builder, segment -> builder.addPathSegment(segment) }.build()
+                WebSource(timedClient(), root, source.auth.toServerAuth())
+            }
             SourceType.Ftp -> FtpSource(source, endpoint, timeoutMillis)
             SourceType.Smb -> SmbSource(source, endpoint, timeoutMillis)
             SourceType.RomM -> throw IllegalArgumentException("RomM is not a folder source")

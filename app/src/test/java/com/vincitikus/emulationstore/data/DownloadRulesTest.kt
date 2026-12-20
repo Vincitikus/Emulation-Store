@@ -1,0 +1,115 @@
+package com.vincitikus.emulationstore.data
+
+import com.vincitikus.emulationstore.data.download.ArchiveTooBigException
+import com.vincitikus.emulationstore.data.download.IncompleteDownloadException
+import com.vincitikus.emulationstore.data.download.RetryPolicy
+import com.vincitikus.emulationstore.data.download.RomStorage
+import com.vincitikus.emulationstore.data.romm.RommApi
+import com.vincitikus.emulationstore.data.romm.RommException
+import com.vincitikus.emulationstore.data.romm.ServerAuth
+import com.vincitikus.emulationstore.data.romm.ServerAuthInterceptor
+import com.vincitikus.emulationstore.data.romm.UserMessageException
+import com.vincitikus.emulationstore.data.source.WebSource
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import okhttp3.OkHttpClient
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.io.FileNotFoundException
+import java.net.SocketTimeoutException
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlin.random.Random
+
+class DownloadRulesTest {
+    @get:Rule val temp = TemporaryFolder()
+
+    @Test fun onlyPassingTroubleIsRetried() {
+        assertTrue(RetryPolicy.isRetryable(SocketTimeoutException()))
+        assertTrue(RetryPolicy.isRetryable(IncompleteDownloadException(5, 10)))
+        assertTrue(RetryPolicy.isRetryable(RommException("HTTP 503", 503)))
+        assertTrue(RetryPolicy.isRetryable(RommException("HTTP 429", 429)))
+        assertFalse(RetryPolicy.isRetryable(RommException("HTTP 401", 401)))
+        assertFalse(RetryPolicy.isRetryable(RommException("HTTP 404", 404)))
+        assertFalse(RetryPolicy.isRetryable(FileNotFoundException()))
+        assertFalse(RetryPolicy.isRetryable(UserMessageException("No space")))
+        assertFalse(RetryPolicy.isRetryable(ArchiveTooBigException()))
+        assertFalse(RetryPolicy.isRetryable(IllegalStateException()))
+    }
+
+    @Test fun retriesWaitLongerEachTime() {
+        val waits = (1..3).map { RetryPolicy.delayMs(it, Random(1)) }
+        assertTrue(waits[0] in 5_000..6_000)
+        assertTrue(waits[1] in 15_000..18_000)
+        assertTrue(waits[2] in 45_000..54_000)
+    }
+
+    private fun unzip(vararg entries: String): File {
+        val zip = temp.newFile()
+        ZipOutputStream(zip.outputStream()).use { out ->
+            entries.forEach { out.putNextEntry(ZipEntry(it)); out.write(it.toByteArray()); out.closeEntry() }
+        }
+        val staging = File(temp.root, "game.staging")
+        RomStorage.extractZip(zip, staging)
+        return staging
+    }
+
+    @Test fun aSingleUnpackedFileTakesTheArchiveName() {
+        val system = temp.newFolder("snes")
+        val placed = RomStorage.installExtracted(unzip("0123 - Chrono.sfc"), system, "Chrono Trigger (USA)")
+        assertEquals(File(system, "Chrono Trigger (USA).sfc"), placed)
+        assertEquals("0123 - Chrono.sfc", placed.readText())
+        assertFalse(File(temp.root, "game.staging").exists())
+    }
+
+    @Test fun severalUnpackedFilesStayTogetherInAFolder() {
+        val system = temp.newFolder("psx")
+        val placed = RomStorage.installExtracted(unzip("wrap/Game.cue", "wrap/Game (Track 1).bin", "wrap/Game (Track 2).bin"), system, "Game (USA)")
+        assertEquals(File(system, "Game (USA)"), placed)
+        assertEquals(setOf("Game.cue", "Game (Track 1).bin", "Game (Track 2).bin"), placed.list()!!.toSet())
+    }
+
+    @Test fun contentDispositionNamesAreRead() {
+        assertEquals("Game (USA).zip", WebSource.dispositionName("attachment; filename=\"Game (USA).zip\""))
+        assertEquals("Pokémon.zip", WebSource.dispositionName("attachment; filename*=UTF-8''Pok%C3%A9mon.zip; filename=\"Pokemon.zip\""))
+        assertEquals("evil.zip", WebSource.dispositionName("attachment; filename=\"../../evil.zip\""))
+        assertNull(WebSource.dispositionName("inline"))
+        assertNull(WebSource.dispositionName(null))
+    }
+
+    @Test fun pairingNeedsRomm48() {
+        assertTrue(RommApi.supportsPairing("4.8.0"))
+        assertTrue(RommApi.supportsPairing("v5.0.1"))
+        assertTrue(RommApi.supportsPairing("development"))
+        assertFalse(RommApi.supportsPairing("4.7.2"))
+        assertFalse(RommApi.supportsPairing("3.10.0"))
+    }
+
+    @Test fun webFoldersSendTheirOwnLoginAndSkipOddLinks() {
+        MockWebServer().use { server ->
+            server.start()
+            server.enqueue(
+                MockResponse.Builder().body(
+                    """<a href="../">Parent Directory</a> <a href="Tom%20&amp;%20Jerry%20%231.gba">Tom</a> 12K
+                       <a href="http://elsewhere.example/x.gba">x</a> <a href="/abs.gba">abs</a>
+                       <a href="sub/">sub/</a> <a href="?C=N;O=D">Name</a>""",
+                ).build(),
+            )
+            val client = OkHttpClient.Builder().addInterceptor(ServerAuthInterceptor({ emptyList() }) { true }).build()
+            WebSource(client, server.url("/roms/gba"), ServerAuth.Basic("vini", "pw")).use { web ->
+                val entries = web.list("")
+                assertEquals(listOf("Tom & Jerry #1.gba", "sub"), entries.map { it.name })
+                assertEquals(12 * 1024L, entries[0].size)
+            }
+            val request = server.takeRequest()
+            assertEquals("/roms/gba/", request.url.encodedPath)
+            assertEquals(okhttp3.Credentials.basic("vini", "pw"), request.headers["Authorization"])
+        }
+    }
+}

@@ -18,6 +18,8 @@ class RemoteStream(
     val totalBytes: Long,
     /** True when the stream starts at the requested offset; false when it restarts from zero. */
     val resumed: Boolean,
+    /** The name the server gave the file, when it says one (HTTP Content-Disposition). */
+    val fileName: String? = null,
     private val onClose: () -> Unit = {},
 ) : Closeable {
     override fun close() {

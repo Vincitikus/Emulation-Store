@@ -127,8 +127,7 @@ class LibrarySync(
                 if (onlySystem != null && system != onlySystem) continue
                 val name = SystemCatalog.get(system)?.name ?: path.substringAfterLast('/')
                 _state.update { it.copy(current = "${source.name} · $name") }
-                val games = files.list(path)
-                    .filter { isGame(it, source.type) }
+                val games = FolderScanner.scan(files, path)
                     .map { it.toEntity(source.id, system, name) }
                     .distinctBy { it.gameKey }
                 database.games().replaceSystem(source.id, system, games)
@@ -152,28 +151,8 @@ class LibrarySync(
         settings.current.romRoot.listFiles()?.firstOrNull { it.isDirectory && SystemCatalog.find(it.name)?.slug == system }?.name
 
     companion object {
-        private val JunkExtensions = setOf(
-            "txt", "nfo", "xml", "json", "dat", "db", "ini", "cfg", "log", "md", "html", "htm", "url",
-            "jpg", "jpeg", "png", "gif", "bmp", "webp", "svg", "mp4", "mkv", "avi", "mp3", "ogg", "wav", "pdf",
-            "sav", "srm", "state", "sta", "bak", "tmp", "part", "sfv", "md5", "sha1", "torrent", "bat", "sh", "exe",
-        )
-        private val JunkFolders = setOf(
-            "images", "media", "videos", "manuals", "saves", "states", "bios", "covers", "boxart", "screenshots",
-            "downloaded_images", "downloaded_media", "system volume information", "\$recycle.bin", "lost+found", "@eadir",
-        )
-
         fun systemOf(platform: Platform): String =
             SystemCatalog.find(platform.slug, platform.fsSlug)?.slug ?: platform.slug.lowercase().ifBlank { platform.fsSlug.lowercase() }
-
-        /** Whether a file or folder in a system folder is a game rather than artwork, saves or notes. */
-        fun isGame(entry: RemoteEntry, type: SourceType): Boolean {
-            if (entry.name.startsWith(".") || RomStorage.isPartial(entry.name)) return false
-            if (entry.isDirectory) {
-                // Web listings can't be downloaded as folders.
-                return type != SourceType.Web && entry.name.lowercase() !in JunkFolders
-            }
-            return FileNameTags.extension(entry.name) !in JunkExtensions
-        }
 
         fun Rom.toEntity(sourceId: String, system: String, systemName: String): GameEntity {
             val meta = metadatum

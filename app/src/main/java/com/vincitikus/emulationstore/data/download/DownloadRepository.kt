@@ -104,8 +104,12 @@ class DownloadRepository(
 
         fun stagingDir(item: DownloadEntity): File = File(item.targetPath + RomStorage.StagingSuffix)
 
+        /** Remembers which address a partial file came from; a partial is only resumed from the same one. */
+        fun originFile(item: DownloadEntity): File = File(item.targetPath + ".from" + RomStorage.PartSuffix)
+
         fun deletePartials(item: DownloadEntity) {
             partFile(item).deleteRecursively()
+            originFile(item).delete()
             stagingDir(item).deleteRecursively()
         }
     }

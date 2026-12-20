@@ -1,6 +1,7 @@
 package com.vincitikus.emulationstore.data
 
 import com.vincitikus.emulationstore.data.romm.RommApi
+import com.vincitikus.emulationstore.data.romm.PairingException
 import com.vincitikus.emulationstore.data.romm.RommException
 import com.vincitikus.emulationstore.data.romm.ServerAuth
 import com.vincitikus.emulationstore.data.romm.ServerAuthInterceptor
@@ -97,13 +98,35 @@ class RommApiTest {
     }
 
     @Test fun errorsCarryServerDetail() = runBlocking {
-        json("""{"detail":"Pairing code expired"}""", code = 404)
+        json("""{"detail":"Platform not found"}""", code = 404)
         try {
-            api.exchangePairCode(server.url("/"), "AAAA-BBBB")
+            api.platforms(ServerConfig(server.url("/"), ServerAuth.None))
             fail("expected RommException")
         } catch (e: RommException) {
             assertEquals(404, e.httpCode)
-            assertEquals("Pairing code expired", e.message)
+            assertEquals("Platform not found", e.message)
+        }
+    }
+
+    @Test fun aRejectedPairingCodeSaysSo() = runBlocking {
+        json("""{"detail":"Pairing code expired"}""", code = 404)
+        json("""{"SYSTEM":{"VERSION":"4.8.1"}}""")
+        try {
+            api.exchangePairCode(server.url("/"), "AAAA-BBBB")
+            fail("expected PairingException")
+        } catch (e: PairingException) {
+            assertEquals(null, e.serverVersion)
+        }
+    }
+
+    @Test fun pairingWithAnOldServerNamesItsVersion() = runBlocking {
+        json("""{"detail":"Not Found"}""", code = 404)
+        json("""{"SYSTEM":{"VERSION":"4.6.1"}}""")
+        try {
+            api.exchangePairCode(server.url("/"), "AAAA-BBBB")
+            fail("expected PairingException")
+        } catch (e: PairingException) {
+            assertEquals("4.6.1", e.serverVersion)
         }
     }
 

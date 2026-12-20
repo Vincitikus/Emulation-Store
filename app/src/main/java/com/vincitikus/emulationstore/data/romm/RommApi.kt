@@ -51,7 +51,17 @@ class RommApi(private val client: OkHttpClient, private val json: Json = Default
             .url(base.api("client-tokens", "exchange").build())
             .post(body.toRequestBody(JsonMedia))
             .build()
-        return execute(request) { json.decodeFromString(ClientToken.serializer(), it) }
+        try {
+            return execute(request) { json.decodeFromString(ClientToken.serializer(), it) }
+        } catch (e: RommException) {
+            val detail = e.message.orEmpty()
+            val rejected = e.httpCode in setOf(400, 404, 405, 410, 422) ||
+                detail.contains("expired", ignoreCase = true) || detail.contains("invalid", ignoreCase = true)
+            if (!rejected) throw e
+            // Servers from before pairing existed answer "not found" too: tell the two apart by version.
+            val version = runCatching { heartbeat(base).system?.version }.getOrNull()
+            throw PairingException(version?.takeIf { !supportsPairing(it) }, e)
+        }
     }
 
     private suspend fun <T> get(
@@ -115,6 +125,14 @@ class RommApi(private val client: OkHttpClient, private val json: Json = Default
 
         fun HttpUrl.api(vararg segments: String): HttpUrl.Builder =
             newBuilder().addPathSegment("api").apply { segments.forEach { addPathSegment(it) } }
+
+        /** Pairing codes arrived in RomM 4.8. Unknown or development versions are given the benefit of the doubt. */
+        fun supportsPairing(version: String): Boolean {
+            val parts = version.trim().removePrefix("v").split('.', '-').map { it.toIntOrNull() }
+            val major = parts.getOrNull(0) ?: return true
+            val minor = parts.getOrNull(1) ?: 0
+            return major > 4 || (major == 4 && minor >= 8)
+        }
 
         /** RomM names the zip of a multi-file rom after this path segment. */
         fun downloadName(fileName: String, asZip: Boolean): String =

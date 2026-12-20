@@ -1,6 +1,8 @@
 package com.vincitikus.emulationstore.data.source
 
 import com.hierynomus.msdtyp.AccessMask
+import com.hierynomus.mserref.NtStatus
+import com.hierynomus.mssmb2.SMBApiException
 import com.hierynomus.msfscc.FileAttributes
 import com.hierynomus.mssmb2.SMB2CreateDisposition
 import com.hierynomus.mssmb2.SMB2ShareAccess
@@ -17,6 +19,9 @@ import java.io.InputStream
 import java.util.EnumSet
 import java.util.concurrent.TimeUnit
 
+/** The server has no share with this name. */
+class ShareNotFoundException(val share: String, cause: Throwable? = null) : IOException("Share not found: $share", cause)
+
 /** A Windows / Samba share (SMB 2 and 3). One connection, opened on first use. */
 class SmbSource(private val source: Source, endpoint: String, timeoutMillis: Int) : FileSource {
     private val host = endpoint.substringBefore(':')
@@ -26,6 +31,8 @@ class SmbSource(private val source: Source, endpoint: String, timeoutMillis: Int
         SmbConfig.builder()
             .withTimeout(timeoutMillis.toLong(), TimeUnit.MILLISECONDS)
             .withSoTimeout(timeoutMillis.toLong(), TimeUnit.MILLISECONDS)
+            // Lets servers that still start with an SMB1 handshake move up to SMB2/3.
+            .withMultiProtocolNegotiate(true)
             .build(),
     )
     private var connection: Connection? = null
@@ -37,9 +44,15 @@ class SmbSource(private val source: Source, endpoint: String, timeoutMillis: Int
         val conn = client.connect(host, port)
         connection = conn
         val user = source.auth.username
-        val auth = if (user.isNullOrEmpty()) AuthenticationContext.guest()
+        val auth = if (user.isNullOrEmpty() || user.equals("guest", ignoreCase = true)) AuthenticationContext.guest()
         else AuthenticationContext(user, source.auth.password.orEmpty().toCharArray(), source.auth.domain?.takeIf { it.isNotEmpty() })
-        val disk = conn.authenticate(auth).connectShare(shareName) as? DiskShare ?: throw IOException("$shareName is not a file share.")
+        val session = conn.authenticate(auth)
+        val disk = try {
+            session.connectShare(shareName) as? DiskShare ?: throw IOException("$shareName is not a file share.")
+        } catch (e: SMBApiException) {
+            // Servers word a missing share differently; at this point "not found" can only mean the share.
+            if (e.status in ShareMissing) throw ShareNotFoundException(shareName, e) else throw e
+        }
         share = disk
         return disk
     }
@@ -70,6 +83,13 @@ class SmbSource(private val source: Source, endpoint: String, timeoutMillis: Int
     }
 
     private fun windowsPath(path: String): String = FileSource.join(root, path).replace('/', '\\')
+
+    private companion object {
+        val ShareMissing = setOf(
+            NtStatus.STATUS_BAD_NETWORK_NAME, NtStatus.STATUS_OBJECT_NAME_NOT_FOUND,
+            NtStatus.STATUS_OBJECT_PATH_NOT_FOUND, NtStatus.STATUS_NETWORK_NAME_DELETED,
+        )
+    }
 
     /** Reads an SMB file from a position, which smbj's own stream can't start from. */
     private class OffsetStream(private val file: File, private var position: Long) : InputStream() {

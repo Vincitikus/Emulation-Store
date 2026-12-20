@@ -46,6 +46,21 @@ Requires JDK 17+ and the Android SDK (compile SDK 37.2).
 
 Release builds are signed when a `keystore.properties` file (storeFile, storePassword, keyAlias, keyPassword) sits in the project root.
 
+### Tests against real servers
+
+`SourcesLiveTest` and `DownloadsLiveTest` list, scan and download from real web, FTP and SMB
+servers and compare every byte with a local copy. They are skipped unless these are set:
+
+| Variable | Meaning |
+| --- | --- |
+| `LIVE_ROOT` | Local copy of the shared folder (console folders with a few games) |
+| `LIVE_WEB` | URL of a directory-listing web server serving it (nginx `autoindex`) |
+| `LIVE_WEB_LOGIN` | URL of one that asks for a login and has it under `roms/` |
+| `LIVE_FTP` | `host:port` of an FTP server with it under `roms/` |
+| `LIVE_SMB`, `LIVE_SMB_SHARE` | `host:port` and share name of an SMB server sharing it |
+| `LIVE_SMB_GUEST` | `host:port` of an SMB server sharing it as `roms` to guests |
+| `LIVE_USER`, `LIVE_PASSWORD` | The login for the above |
+
 ## Credits
 
 Console logos are from [Monochrome Gaming Logos](https://github.com/HVR88/Monochrome-Gaming-Logos) by HVR88. Console names and logos are trademarks of their owners and are used only to identify systems. Box art for games without their own artwork comes from the [libretro thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails) project.

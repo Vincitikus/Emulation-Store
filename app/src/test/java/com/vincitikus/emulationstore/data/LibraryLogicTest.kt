@@ -5,6 +5,8 @@ import com.vincitikus.emulationstore.data.db.ShelfSort
 import com.vincitikus.emulationstore.data.library.Library
 import com.vincitikus.emulationstore.data.library.LibraryGame
 import com.vincitikus.emulationstore.data.library.LibraryRepository
+import com.vincitikus.emulationstore.data.library.FolderScanner
+import com.vincitikus.emulationstore.data.systems.GameFiles
 import com.vincitikus.emulationstore.data.library.LibrarySync
 import com.vincitikus.emulationstore.data.library.Shelf
 import com.vincitikus.emulationstore.data.model.Source
@@ -93,16 +95,47 @@ class LibraryLogicTest {
         assertEquals((1.5 * 1024 * 1024).toLong(), entries[2].size)
     }
 
-    @Test fun junkFilesAreNotGames() {
-        fun file(name: String) = RemoteEntry(name, name, false, 1)
-        fun folder(name: String) = RemoteEntry(name, name, true, 0)
-        assertTrue(LibrarySync.isGame(file("Game.iso"), SourceType.Smb))
-        assertFalse(LibrarySync.isGame(file("Game.iso.part"), SourceType.Smb))
-        assertFalse(LibrarySync.isGame(file("cover.png"), SourceType.Smb))
-        assertFalse(LibrarySync.isGame(file(".DS_Store"), SourceType.Smb))
-        assertTrue(LibrarySync.isGame(folder("Final Fantasy VII"), SourceType.Ftp))
-        assertFalse(LibrarySync.isGame(folder("images"), SourceType.Ftp))
-        assertFalse(LibrarySync.isGame(folder("Final Fantasy VII"), SourceType.Web))
+    @Test fun onlyGameFilesAreGames() {
+        assertTrue(GameFiles.isGameFile("Game.iso"))
+        assertTrue(GameFiles.isGameFile("Game (USA).ZIP"))
+        assertFalse(GameFiles.isGameFile("Game.iso.part"))
+        assertFalse(GameFiles.isGameFile("cover.png"))
+        assertFalse(GameFiles.isGameFile(".DS_Store"))
+        assertFalse(GameFiles.isGameFile("readme.txt"))
+    }
+
+    /** A tree of "folder/file" paths served as a [FileSource]. */
+    private fun tree(vararg paths: String) = object : FileSource {
+        override fun list(path: String): List<RemoteEntry> {
+            val prefix = if (path.isEmpty()) "" else "$path/"
+            return paths.filter { it.startsWith(prefix) }.map { it.removePrefix(prefix) }.groupBy { it.substringBefore('/') }
+                .map { (name, below) -> RemoteEntry(name, prefix + name, below.any { '/' in it }, if (below.any { '/' in it }) 0 else 10) }
+        }
+        override fun open(path: String, offset: Long): RemoteStream = throw UnsupportedOperationException()
+        override fun close() = Unit
+    }
+
+    @Test fun foldersAreScannedLikeAGameShelf() {
+        val files = tree(
+            "psx/Root Game.chd",
+            "psx/notes.txt",
+            "psx/art/cover.png",
+            "psx/Single (USA)/Single (USA).chd",
+            "psx/Single (USA)/manual.pdf",
+            "psx/Multi (USA)/Multi (USA).cue",
+            "psx/Multi (USA)/Multi (USA) (Track 1).bin",
+            "psx/Multi (USA)/Multi (USA) (Track 2).bin",
+            "psx/.trash/Old.chd",
+            "psx/A-M/Deep/Deeper (Japan).iso",
+            "psx/a/b/c/d/Too Deep.iso",
+        )
+        val games = FolderScanner.scan(files, "psx").associateBy { it.name }
+        assertEquals(setOf("Root Game.chd", "Single (USA).chd", "Multi (USA)", "Deeper (Japan).iso"), games.keys)
+        assertEquals("psx/Single (USA)/Single (USA).chd", games.getValue("Single (USA).chd").path)
+        assertTrue(games.getValue("Multi (USA)").isDirectory)
+        assertEquals(30L, games.getValue("Multi (USA)").size)
+        assertFalse(FolderScanner.isSafeName(".."))
+        assertFalse(FolderScanner.isSafeName("a/b"))
     }
 
     @Test fun foldersAreMatchedToConsolesAndOverridden() {
