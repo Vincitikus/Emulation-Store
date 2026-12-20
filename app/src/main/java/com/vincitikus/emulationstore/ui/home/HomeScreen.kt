@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
@@ -138,7 +137,6 @@ fun HomeScreen(
                 else if (sync.errors.isNotEmpty()) IconButton(onClick = onSources) {
                     Icon(Icons.Filled.Warning, str(R.string.sync_problems), tint = Neon.Error)
                 }
-                IconButton(onClick = onOpenLibrary) { Icon(Icons.Filled.LibraryBooks, str(R.string.library)) }
                 IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, str(R.string.search)) }
                 Box {
                     IconButton(onClick = onDownloads) { Icon(Icons.Filled.Download, str(R.string.downloads_title)) }
