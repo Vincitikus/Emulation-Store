@@ -48,6 +48,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -59,8 +60,6 @@ import com.vincitikus.emulationstore.data.model.SourceType
 import com.vincitikus.emulationstore.data.romm.friendlyMessage
 import com.vincitikus.emulationstore.data.settings.ControllerStyle
 import com.vincitikus.emulationstore.ui.LocalContainer
-import com.vincitikus.emulationstore.ui.components.FaceButton
-import com.vincitikus.emulationstore.ui.components.PadButton
 import com.vincitikus.emulationstore.ui.components.SettingRow
 import com.vincitikus.emulationstore.ui.components.neonClickable
 import com.vincitikus.emulationstore.ui.settings.BiosFolderRow
@@ -256,11 +255,13 @@ private fun ControllerPage() {
             }
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.background(Neon.Panel, RoundedCornerShape(50)).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.background(Neon.Panel, RoundedCornerShape(50)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ModeOption(str(R.string.pad_main_menu), mode == PadDiagramMode.MainMenu) { mode = PadDiagramMode.MainMenu }
                 ModeOption(str(R.string.pad_consoles_menu), mode == PadDiagramMode.ConsolesMenu) { mode = PadDiagramMode.ConsolesMenu }
             }
-            ControllerDiagram(preview ?: chosen, mode, Modifier.padding(top = 8.dp))
+            // The drawing takes the height the screen has left under the header and above Back and Next.
+            val room = LocalConfiguration.current.screenHeightDp - 236f
+            ControllerDiagram(preview ?: chosen, mode, Modifier.padding(top = 18.dp), scale = (room / DiagramH).coerceIn(0.8f, 1.5f))
         }
     }
 }
@@ -284,10 +285,6 @@ private fun LayoutChoice(style: ControllerStyle, selected: Boolean, onFocus: (Bo
             controllerStyleLabel(style), color = if (selected) Neon.Cyan else Neon.Text, fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.titleSmall, maxLines = 1, modifier = Modifier.weight(1f),
         )
-        FaceButton(PadButton.A, style, size = 20.dp)
-        FaceButton(PadButton.B, style, size = 20.dp)
-        if (selected) Icon(Icons.Filled.CheckCircle, null, tint = Neon.Cyan, modifier = Modifier.padding(start = 6.dp).size(18.dp))
-        else Spacer(Modifier.size(24.dp, 18.dp))
     }
 }
 

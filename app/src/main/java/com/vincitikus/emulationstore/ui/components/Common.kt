@@ -34,6 +34,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,24 +69,25 @@ fun NeonTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(Modifier.fillMaxWidth().height(TopBarHeight).padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = str(R.string.action_back))
+        if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.width(44.dp)) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = str(R.string.action_back), modifier = Modifier.size(20.dp))
         } else Image(
             painterResource(R.drawable.app_logo), contentDescription = null,
-            modifier = Modifier.padding(start = 14.dp, end = 10.dp).size(26.dp).clip(RoundedCornerShape(6.dp)),
+            modifier = Modifier.padding(start = 14.dp, end = 10.dp).size(22.dp).clip(RoundedCornerShape(5.dp)),
         )
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (subtitle != null) Text(
                 subtitle, style = MaterialTheme.typography.labelMedium, color = Neon.TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 10.dp),
             )
         }
-        actions()
+        // Icons in the bar sit closer together than Material's own 48dp spacing.
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp) { actions() }
     }
 }
 
-private val TopBarHeight = 44.dp
+private val TopBarHeight = 34.dp
 
 @Composable
 fun LoadingState(modifier: Modifier = Modifier, label: String? = null) {
