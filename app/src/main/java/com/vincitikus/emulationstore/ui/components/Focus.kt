@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -58,6 +59,8 @@ fun Modifier.neonClickable(
             spotShadowColor = color ?: Neon.Magenta
         }
         .border(if (focused) FocusBorder else RestBorder, border, shape)
+        // Without this the focus and press highlight would fill the item's square bounds, also on round items.
+        .clip(shape)
         .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick)
 }
 
