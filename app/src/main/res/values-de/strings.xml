@@ -42,7 +42,9 @@
     <string name="consoles">Konsolen</string>
     <string name="consoles_subtitle">Ordner- und Entpackoptionen je Konsole</string>
     <string name="controller_buttons">Controller-Tasten</string>
-    <string name="controller_buttons_detail">A bestätigt, B geht zurück. Wähle das auf deinem Controller aufgedruckte Layout.</string>
+    <string name="controller_confirms">bestätigt</string>
+    <string name="controller_goes_back">geht zurück</string>
+    <string name="controller_pick">Wähle dein bevorzugtes Controller-Layout</string>
     <string name="delete_text">„%1$s“ wird aus deinem ROM-Ordner gelöscht. Du kannst es später erneut herunterladen.</string>
     <string name="delete_title">Von diesem Gerät löschen?</string>
     <string name="detail_about">Beschreibung</string>

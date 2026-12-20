@@ -42,7 +42,9 @@
     <string name="consoles">主机</string>
     <string name="consoles_subtitle">各主机的文件夹与解压选项</string>
     <string name="controller_buttons">手柄按键</string>
-    <string name="controller_buttons_detail">A 确认，B 返回。请选择与手柄印刷一致的布局。</string>
+    <string name="controller_confirms">确认</string>
+    <string name="controller_goes_back">返回</string>
+    <string name="controller_pick">选择你喜欢的手柄布局</string>
     <string name="delete_text">将从 ROM 文件夹中删除“%1$s”。之后可以重新下载。</string>
     <string name="delete_title">从此设备删除？</string>
     <string name="detail_about">简介</string>

@@ -61,6 +61,7 @@ import com.vincitikus.emulationstore.data.util.CrashLog
 import com.vincitikus.emulationstore.ui.AppLocale
 import com.vincitikus.emulationstore.ui.LocalContainer
 import com.vincitikus.emulationstore.ui.components.ChoiceDialog
+import com.vincitikus.emulationstore.ui.components.ConfirmBackLegend
 import com.vincitikus.emulationstore.ui.components.ConfirmDialog
 import com.vincitikus.emulationstore.ui.components.NeonTopBar
 import com.vincitikus.emulationstore.ui.components.PadButton
@@ -171,7 +172,11 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
                             AppLocale.Languages.firstOrNull { it.first == prefs.language }?.second ?: str(R.string.language_system),
                         ) { dialog = "language" }
                         SectionTitle(str(R.string.settings_controller))
-                        SettingRow(Icons.Filled.Gamepad, str(R.string.controller_buttons), controllerStyleLabel(prefs.controllerStyle) + " · " + str(R.string.controller_buttons_detail)) { dialog = "controller" }
+                        SettingRow(
+                            Icons.Filled.Gamepad, str(R.string.controller_buttons),
+                            str(R.string.controller_pick) + " · " + controllerStyleLabel(prefs.controllerStyle),
+                            trailing = { ConfirmBackLegend(prefs.controllerStyle) },
+                        ) { dialog = "controller" }
                         SwitchRow(Icons.Filled.Vibration, str(R.string.vibration), str(R.string.vibration_detail), prefs.haptics) { v -> update { it.copy(haptics = v) } }
                     }
                     1 -> {

@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +23,11 @@ import kotlinx.coroutines.flow.emptyFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.vincitikus.emulationstore.R
 import androidx.compose.ui.unit.sp
 import com.vincitikus.emulationstore.data.settings.ControllerStyle
 import com.vincitikus.emulationstore.ui.theme.Neon
@@ -91,3 +97,38 @@ fun ControllerHints(hints: List<Hint>, modifier: Modifier = Modifier) {
     }
 }
 
+
+/** A face button drawn the way it looks on the controller: coloured on Xbox, symbols on PlayStation. */
+@Composable
+fun FaceButton(button: PadButton, style: ControllerStyle, modifier: Modifier = Modifier, size: Dp = 22.dp) {
+    val (fill, ink) = when (style) {
+        ControllerStyle.Xbox -> when (button) {
+            PadButton.A -> Color(0xFF3FAE3F) to Color.White
+            PadButton.B -> Color(0xFFD9382E) to Color.White
+            PadButton.X -> Color(0xFF2F7FE0) to Color.White
+            else -> Color(0xFFE8B923) to Color(0xFF1A1A1A)
+        }
+        ControllerStyle.PlayStation -> Color(0xFF1B1D26) to when (button) {
+            PadButton.A -> Color(0xFF7CB2E8)
+            PadButton.B -> Color(0xFFFF6666)
+            PadButton.X -> Color(0xFFF7A8D0)
+            else -> Color(0xFF40E2A0)
+        }
+        ControllerStyle.Nintendo -> Color(0xFFE6E6EA) to Color(0xFF1A1A1A)
+    }
+    Box(
+        modifier.size(size).background(fill, CircleShape).border(1.dp, ink.copy(alpha = 0.35f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) { Text(button.glyph(style), color = ink, fontWeight = FontWeight.Black, fontSize = (size.value * 0.52f).sp, maxLines = 1) }
+}
+
+/** "(A) confirms  (B) goes back", with the buttons of the chosen layout. */
+@Composable
+fun ConfirmBackLegend(style: ControllerStyle, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        FaceButton(PadButton.A, style)
+        Text(stringResource(R.string.controller_confirms), color = Neon.TextDim, fontSize = 13.sp, maxLines = 1)
+        FaceButton(PadButton.B, style, Modifier.padding(start = 10.dp))
+        Text(stringResource(R.string.controller_goes_back), color = Neon.TextDim, fontSize = 13.sp, maxLines = 1)
+    }
+}

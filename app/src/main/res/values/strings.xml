@@ -43,7 +43,9 @@
     <string name="consoles">Consoles</string>
     <string name="consoles_subtitle">Folder and unzip options for each console</string>
     <string name="controller_buttons">Controller buttons</string>
-    <string name="controller_buttons_detail">A confirms, B goes back. Pick the layout printed on your controller.</string>
+    <string name="controller_confirms">confirms</string>
+    <string name="controller_goes_back">goes back</string>
+    <string name="controller_pick">Pick your preferred controller layout</string>
     <string name="delete_text">\"%1$s\" will be deleted from your ROM folder. You can download it again later.</string>
     <string name="delete_title">Delete from this device?</string>
     <string name="detail_about">About</string>

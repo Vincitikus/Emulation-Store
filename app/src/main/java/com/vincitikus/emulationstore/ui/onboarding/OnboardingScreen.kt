@@ -38,6 +38,7 @@ import com.vincitikus.emulationstore.data.model.SourceType
 import com.vincitikus.emulationstore.data.romm.friendlyMessage
 import com.vincitikus.emulationstore.data.settings.ControllerStyle
 import com.vincitikus.emulationstore.ui.LocalContainer
+import com.vincitikus.emulationstore.ui.components.ConfirmBackLegend
 import com.vincitikus.emulationstore.ui.components.SectionTitle
 import com.vincitikus.emulationstore.ui.components.SettingRow
 import com.vincitikus.emulationstore.ui.library.TabChip
@@ -90,6 +91,7 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
             StorageRows()
 
             SectionTitle(str(R.string.controller_buttons))
+            Text(str(R.string.controller_pick), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ControllerStyle.entries.forEach { style ->
                     TabChip(controllerStyleLabel(style), settings.prefs.controllerStyle == style) {
@@ -97,7 +99,7 @@ fun OnboardingScreen(onAddSource: (SourceType, scan: Boolean) -> Unit, onDone: (
                     }
                 }
             }
-            Text(str(R.string.controller_buttons_detail), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
+            ConfirmBackLegend(settings.prefs.controllerStyle)
 
             SectionTitle(str(R.string.welcome_step_sources))
             SourceTypeRows(onAddSource)

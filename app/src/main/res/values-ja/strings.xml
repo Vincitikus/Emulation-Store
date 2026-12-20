@@ -42,7 +42,9 @@
     <string name="consoles">本体</string>
     <string name="consoles_subtitle">本体ごとのフォルダーと展開の設定</string>
     <string name="controller_buttons">コントローラーのボタン</string>
-    <string name="controller_buttons_detail">Aで決定、Bで戻る。コントローラーの刻印に合う配置を選んでください。</string>
+    <string name="controller_confirms">決定</string>
+    <string name="controller_goes_back">戻る</string>
+    <string name="controller_pick">お好みのコントローラー配置を選んでください</string>
     <string name="delete_text">「%1$s」をROMフォルダーから削除します。あとで再ダウンロードできます。</string>
     <string name="delete_title">この端末から削除しますか？</string>
     <string name="detail_about">概要</string>
