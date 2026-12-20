@@ -202,13 +202,13 @@ private fun CarouselCard(
             }
             .evenGlow(
                 if (ownColors) listOf(color) else NeonGlow, shape,
-                if (!centred) 0.dp else if (focused) 22.dp else 10.dp,
+                if (!centred) 0.dp else if (focused) 40.dp else 26.dp, alpha = 0.9f,
             )
             .clip(shape)
             .background(Neon.Panel)
             .background(Brush.verticalGradient(listOf(color.copy(alpha = 0.3f), Color.Transparent)))
             .then(
-                if (centred && focused) Modifier.border(2.5.dp, if (ownColors) colorBorder(color, lit = true) else Neon.Stripe, shape)
+                if (centred) Modifier.border(2.5.dp, if (ownColors) colorBorder(color, lit = true) else Neon.Stripe, shape)
                 else Modifier.border(1.dp, colorBorder(color, lit = false), shape),
             ),
         contentAlignment = Alignment.Center,
