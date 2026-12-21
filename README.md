@@ -8,9 +8,8 @@ A controller-first Android store front for your game collection. Connect a self-
 
 | | |
 | --- | --- |
-| ![Home carousel](docs/screenshots/home-carousel.png) | ![Home grid](docs/screenshots/home-grid.png) |
-| ![Game list](docs/screenshots/game-list.jpg) | ![Quick menu](docs/screenshots/quick-menu.png) |
-| ![First-run setup](docs/screenshots/setup.png) | ![Controller setup](docs/screenshots/controller-setup.png) |
+| ![Home carousel](docs/screenshots/home-carousel.png) | ![Game list](docs/screenshots/game-list.jpg) |
+| ![Setup: file access](docs/screenshots/setup-file-access.png) | ![Setup: controller layout](docs/screenshots/setup-controller.png) |
 
 ## Features
 
