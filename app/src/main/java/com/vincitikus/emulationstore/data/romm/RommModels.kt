@@ -84,6 +84,7 @@ data class Rom(
     @SerialName("path_cover_large") val pathCoverLarge: String? = null,
     @SerialName("merged_screenshots") val screenshots: List<String> = emptyList(),
     @SerialName("has_multiple_files") val hasMultipleFiles: Boolean = false,
+    @SerialName("has_nested_single_file") val hasNestedSingleFile: Boolean = false,
     val files: List<RomFile> = emptyList(),
     val metadatum: RomMetadata? = null,
     val siblings: List<Sibling> = emptyList(),
@@ -92,8 +93,10 @@ data class Rom(
 
     /**
      * RomM serves a folder rom (several files) as one zip; a single-file rom is served as-is.
+     * A folder with one entry at its top counts too: that entry may itself be a folder of
+     * thousands of files, which a list of games does not tell.
      */
-    val isServedAsZip: Boolean get() = hasMultipleFiles || files.size > 1
+    val isServedAsZip: Boolean get() = hasMultipleFiles || hasNestedSingleFile || files.size > 1
 
     val releaseYear: Int?
         get() = metadatum?.firstReleaseDate?.let {

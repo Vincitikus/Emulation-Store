@@ -214,6 +214,29 @@ class BiosDownloadTest {
         assertFalse(staging.exists())
     }
 
+    @Test fun aFolderGameStillListedAsOneFileIsUnpackedToo() = runBlocking {
+        val source = container.settings.current.source("romm")!!
+        val name = "Kart World [0100][v0]"
+        val url = container.api.contentUrl(container.gateway.rommConfig(source), "7", name, asZip = true)
+        val files = listOf("romfs/a.bin" to ByteArray(70_000) { it.toByte() }, "exefs/main" to "code".toByteArray())
+        pages[url.encodedPath] = serverZip(files)
+        val target = File(temp.root, "ROMs/switch-2/$name")
+        val item = DownloadEntity(
+            gameKey = "switch-2:$name", title = "Kart World", system = "switch-2", systemName = "Switch 2", cover = null,
+            sourceId = "romm", remoteKey = "7", fileName = name, targetPath = target.absolutePath, isFolder = false, extract = false,
+            status = DownloadStatus.Queued, bytesTotal = 70_004,
+        )
+        val dao = container.database.downloads()
+        dao.upsert(item)
+        requests.clear()
+        runner.run(dao.claimNext()!!)
+        val done = dao.get(item.gameKey)!!
+        assertEquals(done.error, DownloadStatus.Completed, done.status)
+        assertEquals(listOf(url.encodedPath), requests.toList())
+        assertArrayEquals(files[0].second, File(target, "romfs/a.bin").readBytes())
+        assertEquals("code", File(target, "exefs/main").readText())
+    }
+
     @Test fun rommFirmwareIsDownloadedFromItsOwnAddressAndVerified() {
         sync()
         requests.clear()

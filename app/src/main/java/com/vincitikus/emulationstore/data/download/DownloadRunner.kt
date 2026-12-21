@@ -14,6 +14,7 @@ import com.vincitikus.emulationstore.data.romm.UserMessageException
 import com.vincitikus.emulationstore.data.romm.friendlyMessage
 import com.vincitikus.emulationstore.data.source.FileSource
 import com.vincitikus.emulationstore.data.source.RemoteStream
+import com.vincitikus.emulationstore.data.romm.RommApi
 import com.vincitikus.emulationstore.data.source.WebSource
 import com.vincitikus.emulationstore.data.systems.FileNameTags
 import com.vincitikus.emulationstore.data.util.AppLog
@@ -135,7 +136,7 @@ class DownloadRunner(
             return@withContext
         }
 
-        if (source.type == SourceType.RomM && item.isFolder && !item.isBios) {
+        if (source.type == SourceType.RomM && !item.isBios && (item.isFolder || looksLikeFolder(item.fileName))) {
             streamRommFolder(item, source, target, parent, progress)
             origin.delete()
             return@withContext
@@ -213,23 +214,76 @@ class DownloadRunner(
         // For a game of very many files the server needs minutes to list them before the first byte.
         val patient = container.httpClient.newBuilder().readTimeout(FolderGameWaitMinutes, TimeUnit.MINUTES).build()
         AppLog.info(Tag, "Asking the server for \"${item.fileName}\" as a stream" + if (fresh) "" else ", continuing an earlier attempt")
+        val asked = System.currentTimeMillis()
         val response = patient.newCall(Request.Builder().url(url.toString()).build()).execute()
+        var single: File? = null
         val result = response.use {
+            val served = WebSource.dispositionName(it.header("Content-Disposition"))
+            val waited = (System.currentTimeMillis() - asked) / 1000
+            AppLog.info(Tag, "The server answered ${it.code} after $waited s, sending \"${served ?: "?"}\", ${it.body.contentLength()} bytes")
             if (!it.isSuccessful) throw RommException("HTTP ${it.code}", it.code)
             val length = it.body.contentLength()
             progress.begin(0, maxOf(length, item.bytesTotal))
-            StreamedZip.unpack(it.body.byteStream().buffered(1 shl 20), staging) { bytes ->
+            val input = it.body.byteStream().buffered(1 shl 20)
+            val onBytes: suspend (Long) -> Unit = { bytes ->
                 coroutineContext.ensureActive()
                 progress.add(bytes)
             }
+            val zipName = RommApi.downloadName(item.fileName, asZip = true)
+            if (startsLikeZip(input) && (served == null || served.equals(zipName, ignoreCase = true))) {
+                StreamedZip.unpack(input, staging, onBytes)
+            } else {
+                // The game turned out to be one file: the server sends it as it is.
+                val name = RomStorage.safeName(served ?: item.fileName)
+                val out = if (item.isFolder) File(staging.also { dir -> dir.mkdirs() }, name) else DownloadRepository.partFile(item)
+                FileOutputStream(out).use { sink ->
+                    val buffer = ByteArray(1 shl 16)
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        sink.write(buffer, 0, n)
+                        onBytes(n.toLong())
+                    }
+                }
+                if (length > 0 && out.length() != length) throw IncompleteDownloadException(out.length(), length)
+                if (!item.isFolder) single = out
+                StreamedZip.Result(1, 0)
+            }
         }
         progress.flush()
+        single?.let {
+            replace(target, it)
+            return
+        }
         if (result.files == 0) {
             staging.deleteRecursively()
             throw IOException("The server sent no files for ${item.fileName}")
         }
         AppLog.info(Tag, "\"${item.fileName}\": ${result.files} files, ${result.skipped} of them already there")
         replace(target, staging)
+    }
+
+    /** True when the stream starts with a zip's first file header; the stream is left untouched. */
+    private fun startsLikeZip(input: java.io.BufferedInputStream): Boolean {
+        input.mark(4)
+        val head = ByteArray(4)
+        var got = 0
+        while (got < 4) {
+            val n = input.read(head, got, 4 - got)
+            if (n < 0) break
+            got += n
+        }
+        input.reset()
+        return got == 4 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte() && head[2] == 3.toByte() && head[3] == 4.toByte()
+    }
+
+    /**
+     * A game file always has an extension, a game folder rarely does. This catches folder
+     * games that the library still lists as one file, from before it learned to tell.
+     */
+    private fun looksLikeFolder(fileName: String): Boolean {
+        val extension = fileName.substringAfterLast('.', "")
+        return extension.isEmpty() || extension.length > 5 || extension.any { !it.isLetterOrDigit() }
     }
 
     /**
