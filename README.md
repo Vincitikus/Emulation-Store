@@ -4,6 +4,13 @@
 
 A controller-first Android store front for your game collection. Connect a self-hosted [RomM](https://github.com/rommapp/romm) server, a network share, an FTP or web server, or just the folders on your device, then browse every console, look through covers and game details, and download games straight into your ROM folders.
 
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Home carousel](docs/screenshots/home-carousel.png) | ![Home grid](docs/screenshots/home-grid.png) |
+| ![Quick menu](docs/screenshots/quick-menu.png) | ![Controller setup](docs/screenshots/controller-setup.png) |
+
 ## Features
 
 - **Sources:** RomM servers (scan a QR code, type a pairing code, or use an API token or login), SMB shares, FTP/FTPS servers, web folders and local folders. Add as many as you like; they merge into one library, and the same game on several sources shows as one card with source badges.
