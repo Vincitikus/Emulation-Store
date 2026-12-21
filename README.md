@@ -57,12 +57,12 @@ File servers and local folders are expected to look like this, with one folder p
 
 ```
 Root Folder
-  |_ roms
-      |_ <console>
-          |_ <games>
-  |_ bios/
-      |_ <console>
-          |_ <bios files>
+  ↳ roms
+      ↳ <console>
+          ↳ <games>
+  ↳ bios/
+      ↳ <console>
+          ↳ <bios files>
 ```
 
 ### Verify your download
