@@ -205,6 +205,8 @@ class DownloadRunner(
     private suspend fun streamRommFolder(item: DownloadEntity, source: Source, target: File, parent: File, progress: Progress) {
         val staging = DownloadRepository.stagingDir(item)
         DownloadRepository.partFile(item).delete()
+        // Asked again for a game whose folder is already there: go on from it, the files that are whole are kept.
+        if (!staging.exists() && target.isDirectory) target.renameTo(staging)
         val fresh = !staging.exists()
         if (fresh && item.bytesTotal > 0 && parent.usableSpace < item.bytesTotal) {
             throw UserMessageException(applicationContext.getString(R.string.error_no_space, formatBytes(item.bytesTotal)))

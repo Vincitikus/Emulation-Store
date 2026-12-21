@@ -33,10 +33,18 @@ object StreamedZip {
         val head = ByteArray(LocalHeaderSize)
         var files = 0
         var skipped = 0
+        var last: String? = null
         while (true) {
-            // The list of contents at the end of the archive, or the end itself: all files are in.
-            if (!readFully(input, head, 0, 4, eofAllowed = true)) break
-            if (int(head, 0) != LocalHeaderSignature) break
+            // Only the list of contents that closes an archive says that every file is in. A
+            // stream that just stops between two files was cut off on the way.
+            if (!readFully(input, head, 0, 4, eofAllowed = true)) {
+                throw EOFException("The download ended early, after $files files" + (last?.let { " (the last one was $it)" } ?: ""))
+            }
+            val signature = int(head, 0)
+            if (signature == ContentsSignature || signature == EndSignature) break
+            if (signature != LocalHeaderSignature) {
+                throw IOException("The download is not readable after $files files" + (last?.let { " (the last one was $it)" } ?: ""))
+            }
             readFully(input, head, 4, LocalHeaderSize - 4)
             val flags = short(head, 6)
             val method = short(head, 8)
@@ -53,6 +61,7 @@ object StreamedZip {
             }
             if (method != Stored || size != unpacked) throw IOException("The archive is compressed in a way this app can't read while downloading ($name)")
 
+            last = name
             if (name.endsWith("/")) {
                 resolve(root, name).mkdirs()
             } else {
@@ -161,6 +170,8 @@ object StreamedZip {
     private fun long(b: ByteArray, at: Int): Long = (int(b, at).toLong() and 0xffffffffL) or (int(b, at + 4).toLong() shl 32)
 
     private const val LocalHeaderSignature = 0x04034b50
+    private const val ContentsSignature = 0x02014b50
+    private const val EndSignature = 0x06054b50
     private const val DescriptorSignature = 0x08074b50
     private const val LocalHeaderSize = 30
     private const val HasDescriptor = 0x08

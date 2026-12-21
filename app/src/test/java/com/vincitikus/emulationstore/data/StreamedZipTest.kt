@@ -111,6 +111,12 @@ class StreamedZipTest {
         assertEquals(1, result.skipped)
     }
 
+    @Test fun `an archive cut off right between two files is not taken as complete`() {
+        val cut = serverZip(files.take(1)).size - 46
+        val error = assertThrows(IOException::class.java) { unpack(serverZip(files).copyOf(cut), File(tmp.root, "between")) }
+        assertTrue(error.message, error.message!!.contains("after 1 files"))
+    }
+
     @Test fun `a damaged file is thrown away`() {
         val into = File(tmp.root, "bad")
         assertThrows(IOException::class.java) { unpack(serverZip(files.take(1), damage = true), into) }
