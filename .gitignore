@@ -11,3 +11,5 @@ build/
 *.jks
 *.keystore
 keystore.properties
+KEY-INFO.txt
+/signing/
