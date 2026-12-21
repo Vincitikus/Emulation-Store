@@ -30,7 +30,7 @@ class CrashLogTest {
         CrashLog.write(context, "QR scanner", IllegalStateException("Available cameras: 0", IOException("no camera")))
         AppLog.flush()
         val file = CrashLog.file(context)
-        assertEquals(context.filesDir.resolve("error-log.txt"), file)
+        assertEquals(context.getExternalFilesDir(null)!!.resolve("error-log.txt"), file)
         val text = file.readText()
         assertTrue(text, text.lines().first().endsWith(" E/QR scanner: IllegalStateException: Available cameras: 0"))
         assertTrue(text.contains("    java.lang.IllegalStateException: Available cameras: 0"))

@@ -39,7 +39,22 @@ object AppLog {
     fun open(dir: File, maxBytes: Long = RotatingLog.DefaultMaxBytes): RotatingLog =
         RotatingLog(File(dir, FileName), maxBytes).also { log = it }
 
-    fun files(context: Context): RotatingLog = log ?: synchronized(this) { log ?: open(context.applicationContext.filesDir) }
+    fun files(context: Context): RotatingLog = log ?: synchronized(this) { log ?: open(folder(context.applicationContext)) }
+
+    /**
+     * The log lives in the app's own folder on shared storage (Android/data), where a file
+     * manager or a computer can read it without the app's help; inside the app when that
+     * storage is missing.
+     */
+    private fun folder(app: Context): File {
+        val shared = runCatching { app.getExternalFilesDir(null)?.takeIf { it.isDirectory || it.mkdirs() } }.getOrNull()
+            ?: return app.filesDir
+        // Carry over what an earlier version wrote inside the app.
+        val old = File(app.filesDir, FileName)
+        val new = File(shared, FileName)
+        if (old.isFile && !new.exists()) runCatching { old.copyTo(new); old.delete() }
+        return shared
+    }
 
     /** Stops logging until [open] is called again. For tests. */
     fun close() {

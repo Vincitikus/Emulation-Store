@@ -28,11 +28,11 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
     private val container = (context.applicationContext as EmulationStoreApp).container
     private val dao = container.database.downloads()
 
-    private val runner = DownloadRunner(applicationContext, container) { runCatching { setForeground(foregroundInfo()) } }
+    private val runner = DownloadRunner(applicationContext, container) { keepRunning() }
 
     override suspend fun doWork(): Result {
         dao.requeueInterrupted()
-        runCatching { setForeground(foregroundInfo()) }
+        keepRunning()
         val lanes = container.settings.current.prefs.simultaneousDownloads.coerceIn(1, MaxLanes)
         AppLog.info("Worker", "Download worker started: $lanes at a time, attempt ${runAttemptCount + 1}")
         try {
@@ -57,6 +57,20 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         AppLog.info("Worker", "Download worker finished: the queue is empty")
         return Result.success()
     }
+
+    /** Without this the system stops the work after ten minutes, so a refusal is worth knowing about. */
+    private suspend fun keepRunning() {
+        try {
+            setForeground(foregroundInfo())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            if (!foregroundRefused) AppLog.warn("Worker", "The system refused to keep downloads running in the background", e)
+            foregroundRefused = true
+        }
+    }
+
+    private var foregroundRefused = false
 
     override suspend fun getForegroundInfo(): ForegroundInfo = foregroundInfo()
 
