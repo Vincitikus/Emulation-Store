@@ -1,0 +1,80 @@
+package com.vincitikus.emulationstore.data
+
+import com.vincitikus.emulationstore.data.download.RomStorage
+import com.vincitikus.emulationstore.data.model.SystemOptions
+import com.vincitikus.emulationstore.data.settings.AppSettings
+import com.vincitikus.emulationstore.data.settings.UserPrefs
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.io.IOException
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+class RomStorageTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    @Test fun safeNameStripsPathsAndBadCharacters() {
+        assertEquals("game.zip", RomStorage.safeName("../../etc/game.zip"))
+        assertEquals("a_b.iso", RomStorage.safeName("a:b.iso"))
+        assertEquals("_", RomStorage.safeName(".."))
+        assertEquals("Zelda (USA)", RomStorage.safeName("Zelda (USA)."))
+    }
+
+    @Test fun targetUsesSuggestedFolderThenTheUsersChoice() {
+        val root = tmp.newFolder("ROMs")
+        val plain = AppSettings(UserPrefs(romRoot = root.path), emptyList())
+        assertEquals(File(root, "genesis/Sonic.md"), RomStorage.target(plain, "genesis", "Sonic.md"))
+        val suggested = plain.copy(prefs = plain.prefs.copy(suggestedFolders = mapOf("genesis" to "megadrive")))
+        assertEquals(File(root, "megadrive/Sonic.md"), RomStorage.target(suggested, "genesis", "Sonic.md"))
+        val custom = suggested.copy(prefs = suggested.prefs.copy(systems = mapOf("genesis" to SystemOptions(folder = "Mega Drive"))))
+        assertEquals(File(root, "Mega Drive/Sonic.md"), RomStorage.target(custom, "genesis", "Sonic.md"))
+    }
+
+    @Test fun findsInstalledGamesUnderAnotherExtension() {
+        val root = tmp.newFolder("ROMs2")
+        val settings = AppSettings(UserPrefs(romRoot = root.path), emptyList())
+        File(root, "psx").mkdirs()
+        File(root, "psx/Crash (USA).chd").writeText("x")
+        File(root, "psx/Spyro.zip.part").writeText("x")
+        assertEquals("Crash (USA).chd", RomStorage.findInstalled(settings, "psx", "Crash (USA).zip")?.name)
+        assertEquals(null, RomStorage.findInstalled(settings, "psx", "Spyro.zip"))
+    }
+
+    @Test fun extractsZipIntoFolder() {
+        val zip = zipOf("disc1.cue" to "a", "sub/disc1.bin" to "bbbb")
+        val out = File(tmp.root, "Game")
+        RomStorage.extractZip(zip, out)
+        assertEquals("a", File(out, "disc1.cue").readText())
+        assertEquals("bbbb", File(out, "sub/disc1.bin").readText())
+    }
+
+    @Test fun refusesZipSlip() {
+        val zip = zipOf("../evil.txt" to "x")
+        val out = File(tmp.root, "safe")
+        try {
+            RomStorage.extractZip(zip, out)
+            fail("expected an IOException")
+        } catch (_: IOException) {
+        }
+        assertFalse(File(tmp.root, "evil.txt").exists())
+        assertTrue(out.exists())
+    }
+
+    private fun zipOf(vararg entries: Pair<String, String>): File {
+        val file = tmp.newFile("test-${System.nanoTime()}.zip")
+        ZipOutputStream(file.outputStream()).use { zip ->
+            entries.forEach { (name, text) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(text.toByteArray())
+                zip.closeEntry()
+            }
+        }
+        return file
+    }
+}

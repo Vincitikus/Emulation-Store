@@ -1,0 +1,266 @@
+package com.vincitikus.emulationstore.data
+
+import androidx.test.core.app.ApplicationProvider
+import androidx.work.Configuration
+import androidx.work.WorkManager
+import com.vincitikus.emulationstore.AppContainer
+import com.vincitikus.emulationstore.data.bios.BiosFile
+import com.vincitikus.emulationstore.data.bios.BiosState
+import com.vincitikus.emulationstore.data.bios.BiosStorage
+import com.vincitikus.emulationstore.data.db.DownloadEntity
+import com.vincitikus.emulationstore.data.db.DownloadStatus
+import com.vincitikus.emulationstore.data.db.GameEntity
+import com.vincitikus.emulationstore.data.download.DownloadRepository
+import com.vincitikus.emulationstore.data.download.DownloadRunner
+import com.vincitikus.emulationstore.data.download.RomStorage
+import com.vincitikus.emulationstore.data.model.Source
+import com.vincitikus.emulationstore.data.model.SourceAuth
+import com.vincitikus.emulationstore.data.model.SourceType
+import com.vincitikus.emulationstore.data.model.SystemOptions
+import com.vincitikus.emulationstore.data.settings.AppSettings
+import com.vincitikus.emulationstore.data.settings.SecretCodec
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+import okio.Buffer
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+
+/**
+ * BIOS files from sync to disk: a RomM server and a web folder, both played by one local test
+ * server, are synced and downloaded from the way the app does it.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = android.app.Application::class)
+class BiosDownloadTest {
+    @get:Rule val temp = TemporaryFolder()
+    private lateinit var container: AppContainer
+    private lateinit var runner: DownloadRunner
+    private val server = MockWebServer()
+    private val requests = CopyOnWriteArrayList<String>()
+
+    private val bios = ByteArray(70_000) { (it % 199).toByte() }
+    private val biosMd5 = File.createTempFile("bios", ".bin").let { file ->
+        file.writeBytes(bios)
+        BiosStorage.md5(file).also { file.delete() }
+    }
+
+    private object PlainText : SecretCodec {
+        override fun encrypt(plain: String) = plain
+        override fun decrypt(encoded: String): String? = encoded
+    }
+
+    /** What the test server holds: path -> body. Folder listings are HTML pages, the rest files or JSON. */
+    private val pages = mutableMapOf<String, ByteArray>()
+
+    private fun page(path: String, body: String) { pages[path] = body.toByteArray() }
+
+    private fun listing(path: String, vararg names: String) =
+        page(path, names.joinToString("\n", "<html><body><pre>", "</pre></body></html>") { """<a href="$it">$it</a>""" })
+
+    @Before fun setUp() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.url.encodedPath
+                requests += path
+                val body = pages[path] ?: return MockResponse.Builder().code(404).build()
+                return MockResponse.Builder().code(200).body(Buffer().write(body)).build()
+            }
+        }
+        server.start()
+        // The queue gets a WorkManager that accepts work and never runs it: the tests run the downloads themselves.
+        if (!WorkManager.isInitialized()) {
+            WorkManager.initialize(ApplicationProvider.getApplicationContext(), Configuration.Builder().setExecutor { }.setTaskExecutor { }.build())
+        }
+        container = AppContainer(ApplicationProvider.getApplicationContext(), PlainText)
+        // Preferences outlive a test in this process, so everything these tests read starts clean.
+        container.settings.updatePrefs {
+            it.copy(romRoot = File(temp.root, "ROMs").absolutePath, biosRoot = null, systems = emptyMap(), suggestedFolders = emptyMap(), biosOfferDeclined = emptySet())
+        }
+        container.settings.updateSources {
+            listOf(
+                Source("romm", "RomM", SourceType.RomM, endpoints = listOf(server.url("/").toString()), auth = SourceAuth(token = "t")),
+                Source("web", "Web", SourceType.Web, endpoints = listOf(server.url("/").toString()), path = "library", priority = 1),
+            )
+        }
+        awaitSettings { it.sources.size == 2 && it.romRoot == File(temp.root, "ROMs") && it.prefs.biosOfferDeclined.isEmpty() && it.prefs.systems.isEmpty() }
+        container.database.downloads().clearFinished()
+        container.bios.retainSources(emptyList())
+        runner = DownloadRunner(ApplicationProvider.getApplicationContext(), container, retryDelayMs = { 20 })
+
+        page(
+            "/api/platforms",
+            """[{"id":4,"slug":"psx","fs_slug":"ps1","name":"PlayStation","rom_count":1,"firmware":[
+               {"id":11,"file_name":"scph1001.bin","file_size_bytes":${bios.size},"md5_hash":"$biosMd5","missing_from_fs":false},
+               {"id":12,"file_name":"gone.bin","file_size_bytes":5,"md5_hash":"","missing_from_fs":true}]}]""",
+        )
+        page("/api/roms", """{"items":[{"id":1,"fs_name":"Game (USA).chd","name":"Game","fs_size_bytes":9}],"total":1}""")
+        pages["/api/firmware/11/content/scph1001.bin"] = bios
+        listing("/library/", "roms/", "bios/")
+        listing("/library/roms/", "snes/", "psx/")
+        listing("/library/roms/snes/", "Game.sfc")
+        listing("/library/roms/psx/", "Game.chd")
+        listing("/library/bios/", "psx/", "dc/")
+        listing("/library/bios/psx/", "scph1001.bin", "scph5501.bin")
+        listing("/library/bios/dc/", "dc_boot.bin", "data/")
+        listing("/library/bios/dc/data/", "naomi.zip")
+        pages["/library/bios/psx/scph5501.bin"] = bios
+        pages["/library/bios/dc/data/naomi.zip"] = bios
+    }
+
+    @After fun tearDown() = server.close()
+
+    /** Saved settings reach readers a moment after they are written; this waits for that moment. */
+    private suspend fun awaitSettings(ready: (AppSettings) -> Boolean) {
+        withTimeout(10_000) { container.settings.settings.first(ready) }
+    }
+
+    private fun sync() = runBlocking {
+        container.sync.run()
+        assertEquals(emptyMap<String, String>(), container.sync.state.value.errors)
+    }
+
+    /** Queues [file], runs it like a download lane would, and returns how it ended. */
+    private fun download(file: BiosFile): DownloadEntity = runBlocking {
+        container.downloads.enqueueBios(file)
+        val dao = container.database.downloads()
+        runner.run(dao.claimNext()!!)
+        dao.get(file.downloadKey)!!
+    }
+
+    private fun offered(system: String) = container.bios.offered(system).associateBy { it.fileName }
+
+    @Test fun syncListsEachSourcesBiosFiles() {
+        sync()
+        val all = container.bios.files.value
+        assertEquals(setOf("scph1001.bin"), all.filter { it.sourceId == "romm" }.map { it.fileName }.toSet())
+        assertEquals(
+            setOf("psx/scph1001.bin", "psx/scph5501.bin", "dc/dc_boot.bin", "dc/data/naomi.zip"),
+            all.filter { it.sourceId == "web" }.map { it.system + "/" + it.fileName }.toSet(),
+        )
+        // The same file on both sources is offered once, from the source higher in the list.
+        val psx = offered("psx")
+        assertEquals(setOf("scph1001.bin", "scph5501.bin"), psx.keys)
+        assertEquals(BiosFile("romm", "psx", "scph1001.bin", "11", bios.size.toLong(), biosMd5), psx.getValue("scph1001.bin"))
+        assertEquals("bios/dc/data/naomi.zip", offered("dc").getValue("data/naomi.zip").remoteKey)
+        // Games still come from inside the roms folder.
+        val games = runBlocking { container.library.library.first { it != null && it.games.size >= 2 }!!.games }
+        assertEquals(setOf("psx/game (usa).chd", "psx/game.chd", "snes/game.sfc"), games.map { it.key }.toSet())
+    }
+
+    @Test fun theListSurvivesARestartAndFollowsItsSources() {
+        sync()
+        val store = File(ApplicationProvider.getApplicationContext<android.app.Application>().filesDir, "bios.json")
+        val reloaded = com.vincitikus.emulationstore.data.bios.BiosRepository(store, container.settings)
+        assertEquals(container.bios.files.value, reloaded.files.value)
+
+        // Syncing one console leaves the others alone, and a deleted source takes its files with it.
+        listing("/library/bios/psx/", "scph7001.bin")
+        runBlocking { container.sync.run(onlySystem = "psx") }
+        assertEquals(setOf("psx/scph7001.bin", "dc/dc_boot.bin", "dc/data/naomi.zip"), container.bios.files.value.filter { it.sourceId == "web" }.map { it.system + "/" + it.fileName }.toSet())
+        runBlocking {
+            container.settings.deleteSource("web")
+            awaitSettings { it.sources.size == 1 }
+        }
+        sync()
+        assertEquals(setOf("romm"), container.bios.files.value.map { it.sourceId }.toSet())
+    }
+
+    @Test fun rommFirmwareIsDownloadedFromItsOwnAddressAndVerified() {
+        sync()
+        requests.clear()
+        val done = download(offered("psx").getValue("scph1001.bin"))
+        assertEquals(done.error, DownloadStatus.Completed, done.status)
+        assertEquals(listOf("/api/firmware/11/content/scph1001.bin"), requests.toList())
+        // The console's BIOS folder is named like its folder of games, which RomM calls "ps1".
+        val target = File(temp.root, "BIOS/ps1/scph1001.bin")
+        assertEquals(target.absolutePath, done.targetPath)
+        assertArrayEquals(bios, target.readBytes())
+        assertFalse(DownloadRepository.partFile(done).exists())
+    }
+
+    @Test fun aBiosFileThatFailsItsChecksumIsDeletedAndNotRetried() {
+        sync()
+        pages["/api/firmware/11/content/scph1001.bin"] = bios.copyOf().also { it[100] = 0 }
+        requests.clear()
+        val done = download(offered("psx").getValue("scph1001.bin"))
+        assertEquals(DownloadStatus.Failed, done.status)
+        assertTrue(done.error, done.error!!.contains("scph1001.bin") && done.error!!.contains("checksum"))
+        assertEquals("a damaged file is not worth asking for again", 1, requests.size)
+        assertFalse(File(done.targetPath).exists())
+        assertFalse(DownloadRepository.partFile(done).exists())
+        val status = runBlocking { container.biosInstaller.observe("psx").first { list -> list.any { it.download?.status == DownloadStatus.Failed } } }
+        assertEquals(BiosState.Missing, status.first { it.file.fileName == "scph1001.bin" }.state)
+    }
+
+    @Test fun folderSourceFilesKeepTheirSubFolderAndAreNotUnpacked() {
+        sync()
+        runBlocking {
+            container.settings.setSystemOptions("dc") { SystemOptions(biosFolder = File(temp.root, "Flycast/bios").absolutePath) }
+            awaitSettings { it.options("dc").biosFolder != null }
+        }
+        val done = download(offered("dc").getValue("data/naomi.zip"))
+        assertEquals(done.error, DownloadStatus.Completed, done.status)
+        assertFalse(done.extract)
+        assertArrayEquals(bios, File(temp.root, "Flycast/bios/data/naomi.zip").readBytes())
+    }
+
+    @Test fun biosFilesAreNeverCountedAsGames() {
+        sync()
+        // A game named exactly like the BIOS file, to make a mix-up as easy as it can be.
+        val game = runBlocking {
+            container.database.games().replaceSystem(
+                "web", "psx",
+                listOf(GameEntity(0, "web", "roms/psx/scph5501.bin", "psx", "PlayStation", "scph5501.bin", "scph5501", GameEntity.keyOf("psx", "scph5501.bin"), 1, false, null, "", "", null, null)),
+            )
+            withTimeout(10_000) { container.library.library.first { it?.byKey?.containsKey("psx/scph5501.bin") == true }!!.byKey.getValue("psx/scph5501.bin") }
+        }
+        val done = download(offered("psx").getValue("scph5501.bin"))
+        assertEquals(done.error, DownloadStatus.Completed, done.status)
+        assertTrue(done.isBios)
+        runBlocking {
+            container.installed.refreshNow()
+            val badges = withTimeout(10_000) { container.badges.first { it.downloads.containsKey(done.gameKey) } }
+            assertFalse(badges.isInstalled(game))
+            assertNull(badges.download(game))
+            assertFalse(container.installed.snapshot.value.has("psx", "scph5501.bin"))
+            assertNull(RomStorage.findInstalled(container.settings.current, "psx", "scph5501.bin"))
+        }
+    }
+
+    @Test fun missingFilesAreOfferedOncePerConsole() = runBlocking {
+        sync()
+        val installer = container.biosInstaller
+        assertEquals(setOf("scph1001.bin", "scph5501.bin"), installer.offer("psx").map { it.fileName }.toSet())
+        assertTrue(installer.offer("snes").isEmpty())
+
+        download(offered("psx").getValue("scph5501.bin"))
+        withTimeout(10_000) { container.downloads.all.first { list -> list.any { it.status == DownloadStatus.Completed } } }
+        assertEquals(listOf("scph1001.bin"), installer.offer("psx").map { it.fileName })
+        val states = installer.observe("psx").first().associate { it.file.fileName to it.state }
+        assertEquals(mapOf("scph1001.bin" to BiosState.Missing, "scph5501.bin" to BiosState.Installed), states)
+
+        installer.declineOffer("psx")
+        awaitSettings { "psx" in it.prefs.biosOfferDeclined }
+        assertTrue(installer.offer("psx").isEmpty())
+        assertEquals(listOf("scph1001.bin"), installer.missing("psx").map { it.fileName })
+        assertEquals(setOf("dc_boot.bin", "data/naomi.zip"), installer.offer("dc").map { it.fileName }.toSet())
+    }
+}

@@ -1,0 +1,149 @@
+package com.vincitikus.emulationstore.data.settings
+
+import android.content.Context
+import android.os.Environment
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.vincitikus.emulationstore.data.model.Source
+import com.vincitikus.emulationstore.data.model.SystemOptions
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import java.io.File
+
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("settings")
+
+@Serializable enum class HomeLayout { Carousel, Grid }
+
+/**
+ * The pad's button layout. Android reports buttons by position, so on Nintendo pads, where A and
+ * B (and X and Y) sit the other way round, the positions are swapped to follow the printed letters.
+ */
+@Serializable enum class ControllerStyle { Nintendo, Xbox, PlayStation }
+
+@Serializable enum class LibrarySort { NameAsc, NameDesc, Newest, Largest, System }
+
+/** Everything the user can choose that isn't a secret. */
+@Serializable
+data class UserPrefs(
+    val onboarded: Boolean = false,
+    val romRoot: String? = null,
+    /** Folder for BIOS files; null means a "BIOS" folder beside the ROM folder. */
+    val biosRoot: String? = null,
+    val systems: Map<String, SystemOptions> = emptyMap(),
+    /** Folder names learned from sources (RomM's folder for a platform, a share's folder name). */
+    val suggestedFolders: Map<String, String> = emptyMap(),
+    val homeLayout: HomeLayout = HomeLayout.Carousel,
+    val hideEmptySystems: Boolean = true,
+    /** 0 (largest covers) to 4 (smallest). */
+    val gridZoom: Int = 2,
+    val controllerStyle: ControllerStyle = ControllerStyle.Xbox,
+    val haptics: Boolean = true,
+    val soundEffects: Boolean = true,
+    val music: Boolean = false,
+    /** 0 to 100. */
+    val effectsVolume: Int = 60,
+    val musicVolume: Int = 30,
+    val simultaneousDownloads: Int = 2,
+    val syncTimeoutSeconds: Int = 30,
+    /** Minutes between automatic syncs; 0 turns automatic sync off. */
+    val autoSyncMinutes: Int = 60,
+    val lastSyncAt: Long = 0,
+    val allowHttp: Boolean = true,
+    /** BCP-47 tag, or empty for the system language. */
+    val language: String = "",
+    val librarySort: LibrarySort = LibrarySort.NameAsc,
+    /** Systems for which the user turned down downloading BIOS files along with a game. */
+    val biosOfferDeclined: Set<String> = emptySet(),
+)
+
+data class AppSettings(
+    val prefs: UserPrefs,
+    val sources: List<Source>,
+) {
+    /** Folder that holds one sub-folder per system, e.g. /storage/emulated/0/ROMs. */
+    val romRoot: File get() = File(prefs.romRoot ?: SettingsRepository.DefaultRomRoot.absolutePath)
+
+    /** Folder that holds one sub-folder of BIOS files per system. */
+    val biosRoot: File get() = prefs.biosRoot?.let(::File) ?: File(romRoot.absoluteFile.parentFile ?: romRoot, "BIOS")
+
+    val enabledSources: List<Source> get() = sources.filter { it.enabled }.sortedBy { it.priority }
+
+    fun source(id: String): Source? = sources.firstOrNull { it.id == id }
+
+    fun options(system: String): SystemOptions = prefs.systems[system] ?: SystemOptions()
+}
+
+/**
+ * Stores preferences as one JSON document and sources as a second, encrypted one (they hold
+ * passwords and tokens).
+ */
+class SettingsRepository(context: Context, scope: CoroutineScope, private val secrets: SecretCodec = SecretBox()) {
+    private val store = context.dataStore
+
+    val settings: StateFlow<AppSettings> = store.data
+        .map { it.toSettings() }
+        .stateIn(scope, SharingStarted.Eagerly, runBlocking { store.data.first().toSettings() })
+
+    val current: AppSettings get() = settings.value
+
+    suspend fun updatePrefs(transform: (UserPrefs) -> UserPrefs) {
+        store.edit { prefs ->
+            prefs[Keys.Prefs] = Codec.encodeToString(UserPrefs.serializer(), transform(decodePrefs(prefs[Keys.Prefs])))
+        }
+    }
+
+    suspend fun updateSources(transform: (List<Source>) -> List<Source>) {
+        store.edit { prefs ->
+            val next = transform(decodeSources(prefs[Keys.Sources]))
+            prefs[Keys.Sources] = secrets.encrypt(Codec.encodeToString(SourceList, next))
+        }
+    }
+
+    suspend fun saveSource(source: Source) = updateSources { list ->
+        if (list.any { it.id == source.id }) list.map { if (it.id == source.id) source else it }
+        else list + source.copy(priority = (list.maxOfOrNull { it.priority } ?: -1) + 1)
+    }
+
+    suspend fun deleteSource(id: String) = updateSources { list -> list.filterNot { it.id == id } }
+
+    suspend fun setSystemOptions(system: String, transform: (SystemOptions) -> SystemOptions) = updatePrefs { p ->
+        p.copy(systems = p.systems + (system to transform(p.systems[system] ?: SystemOptions())))
+    }
+
+    /** Wipes every preference and source. */
+    suspend fun clear() {
+        store.edit { it.clear() }
+    }
+
+    private fun Preferences.toSettings() = AppSettings(decodePrefs(this[Keys.Prefs]), decodeSources(this[Keys.Sources]))
+
+    private fun decodePrefs(raw: String?): UserPrefs =
+        raw?.let { runCatching { Codec.decodeFromString(UserPrefs.serializer(), it) }.getOrNull() } ?: UserPrefs()
+
+    private fun decodeSources(raw: String?): List<Source> =
+        raw?.let(secrets::decrypt)?.let { runCatching { Codec.decodeFromString(SourceList, it) }.getOrNull() } ?: emptyList()
+
+    private object Keys {
+        val Prefs = stringPreferencesKey("prefs")
+        val Sources = stringPreferencesKey("sources")
+    }
+
+    companion object {
+        val Codec = Json { ignoreUnknownKeys = true; encodeDefaults = false }
+        val SourceList = ListSerializer(Source.serializer())
+
+        @Suppress("DEPRECATION")
+        val DefaultRomRoot: File get() = File(Environment.getExternalStorageDirectory(), "ROMs")
+    }
+}
