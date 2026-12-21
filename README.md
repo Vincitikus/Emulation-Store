@@ -56,9 +56,13 @@ Each release is tagged `v<version>` and carries a single APK, so no extra settin
 File servers and local folders are expected to look like this, with one folder per console:
 
 ```
-Root Folder/
-  roms/<console>/<games>
-  bios/<console>/<bios files>
+Root Folder
+  |_ roms
+      |_ <console>
+          |_ <games>
+  |_ bios/
+      |_ <console>
+          |_ <bios files>
 ```
 
 ### Verify your download
@@ -77,32 +81,6 @@ All releases are signed with the same key. Its certificate SHA-256 fingerprint i
 ```
 
 Check the signature of an APK with `apksigner verify --print-certs EmulationStore-<version>.apk`. Android itself refuses an update signed with a different key.
-
-## Build
-
-Requires JDK 17+ and the Android SDK (compile SDK 37.2).
-
-```sh
-./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest    # unit tests
-```
-
-Release builds are signed when a `keystore.properties` file (storeFile, storePassword, keyAlias, keyPassword) sits in the project root.
-
-### Tests against real servers
-
-`SourcesLiveTest` and `DownloadsLiveTest` list, scan and download from real web, FTP and SMB
-servers and compare every byte with a local copy. They are skipped unless these are set:
-
-| Variable | Meaning |
-| --- | --- |
-| `LIVE_ROOT` | Local copy of the shared folder (console folders with a few games) |
-| `LIVE_WEB` | URL of a directory-listing web server serving it (nginx `autoindex`) |
-| `LIVE_WEB_LOGIN` | URL of one that asks for a login and has it under `roms/` |
-| `LIVE_FTP` | `host:port` of an FTP server with it under `roms/` |
-| `LIVE_SMB`, `LIVE_SMB_SHARE` | `host:port` and share name of an SMB server sharing it |
-| `LIVE_SMB_GUEST` | `host:port` of an SMB server sharing it as `roms` to guests |
-| `LIVE_USER`, `LIVE_PASSWORD` | The login for the above |
 
 ## Credits
 
