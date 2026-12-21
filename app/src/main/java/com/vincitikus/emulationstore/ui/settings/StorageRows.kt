@@ -31,6 +31,7 @@ import com.vincitikus.emulationstore.ui.LocalContainer
 import com.vincitikus.emulationstore.ui.components.SettingRow
 import com.vincitikus.emulationstore.ui.str
 import com.vincitikus.emulationstore.ui.theme.Neon
+import com.vincitikus.emulationstore.data.systems.SystemCatalog
 import kotlinx.coroutines.launch
 
 /** Whether the app may read and write shared storage, and how to ask for it. */
@@ -79,6 +80,13 @@ fun RomFolderRow() {
     }
     SettingRow(Icons.Filled.FolderOpen, str(R.string.rom_folder), settings.romRoot.path, trailing = { ChangeLabel() }) {
         runCatching { folderPicker.launch(null) }
+    }
+    // A folder named like a console is most likely one level too deep: games would land in a folder inside it.
+    SystemCatalog.find(settings.romRoot.name)?.let { console ->
+        Text(
+            str(R.string.rom_folder_is_console, console.name), color = Neon.Error, style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp),
+        )
     }
 }
 

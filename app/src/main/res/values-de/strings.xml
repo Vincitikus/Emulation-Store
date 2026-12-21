@@ -163,7 +163,6 @@
     <string name="pad_fn_back_exit">Zurück / Beenden</string>
     <string name="pad_fn_downloads">Downloads</string>
     <string name="pad_fn_favorite">Favorit</string>
-    <string name="pad_fn_filter">Filter</string>
     <string name="pad_fn_move">Bewegen</string>
     <string name="pad_fn_open">Öffnen</string>
     <string name="pad_fn_open_game">Spiel öffnen</string>
@@ -190,6 +189,7 @@
     <string name="reset_sure_text">Alle Quellen, Einstellungen, Regale, Favoriten und der Download-Verlauf werden gelöscht. Das kann nicht rückgängig gemacht werden.</string>
     <string name="reset_sure_title">Bist Du Sicher?</string>
     <string name="rom_folder">ROM-Ordner</string>
+    <string name="rom_folder_is_console">Das sieht nach dem Ordner einer einzelnen Konsole aus (%1$s). Wähle den Ordner, der alle Konsolenordner enthält.</string>
     <string name="search">Suche</string>
     <string name="search_hint">Alle Konsolen durchsuchen</string>
     <string name="search_none">Nichts gefunden für „%1$s“.</string>

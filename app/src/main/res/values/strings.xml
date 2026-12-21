@@ -164,7 +164,6 @@
     <string name="pad_fn_back_exit">Back / Exit</string>
     <string name="pad_fn_downloads">Downloads</string>
     <string name="pad_fn_favorite">Favorite</string>
-    <string name="pad_fn_filter">Filter</string>
     <string name="pad_fn_move">Move</string>
     <string name="pad_fn_open">Open</string>
     <string name="pad_fn_open_game">Open Game</string>
@@ -191,6 +190,7 @@
     <string name="reset_sure_text">All sources, settings, shelves, favorites and download history will be erased. This cannot be undone.</string>
     <string name="reset_sure_title">Are You Sure?</string>
     <string name="rom_folder">ROM Folder</string>
+    <string name="rom_folder_is_console">This looks like one console\'s folder (%1$s). Pick the folder that holds all console folders.</string>
     <string name="search">Search</string>
     <string name="search_hint">Search every console</string>
     <string name="search_none">Nothing found for \"%1$s\".</string>

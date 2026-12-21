@@ -57,7 +57,7 @@ private fun padFunction(button: PadButton, mode: PadDiagramMode): Int? = when (m
     PadDiagramMode.ConsolesMenu -> when (button) {
         PadButton.A -> R.string.pad_fn_open_game
         PadButton.B -> R.string.pad_fn_back
-        PadButton.Y -> R.string.pad_fn_filter
+        PadButton.Y -> R.string.pad_fn_search
         PadButton.X -> R.string.pad_fn_shelves
         PadButton.Select -> R.string.pad_fn_favorite
         PadButton.Start -> R.string.pad_fn_quick_menu

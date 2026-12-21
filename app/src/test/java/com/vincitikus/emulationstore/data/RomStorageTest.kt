@@ -36,6 +36,16 @@ class RomStorageTest {
         assertEquals(File(root, "Mega Drive/Sonic.md"), RomStorage.target(custom, "genesis", "Sonic.md"))
     }
 
+    @Test fun usesAnExistingConsoleFolderWhateverItsCapitals() {
+        val root = tmp.newFolder("roms2")
+        java.io.File(root, "Switch-2").mkdirs()
+        val settings = AppSettings(UserPrefs(romRoot = root.path), emptyList())
+        assertEquals("Switch-2", RomStorage.systemDir(settings, "switch-2").name)
+        assertEquals(root, RomStorage.systemDir(settings, "switch-2").parentFile)
+        // Nothing there yet: the plain name is used.
+        assertEquals("snes", RomStorage.systemDir(settings, "snes").name)
+    }
+
     @Test fun findsInstalledGamesUnderAnotherExtension() {
         val root = tmp.newFolder("ROMs2")
         val settings = AppSettings(UserPrefs(romRoot = root.path), emptyList())

@@ -163,7 +163,6 @@
     <string name="pad_fn_back_exit">返回 / 退出</string>
     <string name="pad_fn_downloads">下载</string>
     <string name="pad_fn_favorite">收藏</string>
-    <string name="pad_fn_filter">筛选</string>
     <string name="pad_fn_move">移动</string>
     <string name="pad_fn_open">打开</string>
     <string name="pad_fn_open_game">打开游戏</string>
@@ -190,6 +189,7 @@
     <string name="reset_sure_text">所有来源、设置、书架、收藏和下载记录都将被清除。此操作无法撤销。</string>
     <string name="reset_sure_title">确定吗？</string>
     <string name="rom_folder">ROM 文件夹</string>
+    <string name="rom_folder_is_console">这看起来是单个主机的文件夹 (%1$s)。请选择包含所有主机文件夹的文件夹。</string>
     <string name="search">搜索</string>
     <string name="search_hint">搜索所有主机</string>
     <string name="search_none">未找到“%1$s”。</string>
