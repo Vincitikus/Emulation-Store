@@ -2,7 +2,7 @@
 
 <p align="center"><img src="docs/logo.png" width="180" alt="Emulation Store logo"></p>
 
-A controller-first Android store front for your game collection. Connect a self-hosted [RomM](https://github.com/rommapp/romm) server, a network share, an FTP or web server, or just the folders on your device, then browse every console, look through covers and game details, and download games straight into your ROM folders.
+A controller-first Android store front for your game collection. Connect a self-hosted [RomM](https://github.com/rommapp/romm) server, a network share, an FTP or web server, then browse every console, look through covers and game details, and download games straight into your ROM folders.
 
 ## Screenshots
 
