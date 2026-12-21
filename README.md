@@ -6,18 +6,19 @@ A controller-first Android store front for your game collection. Connect a self-
 
 ## Features
 
-- **Sources:** RomM servers (QR pairing, pairing code, API token or login), SMB shares, FTP/FTPS servers, web folders and local folders. Add as many as you like; the same game on several sources shows as one card with source badges.
+- **Sources:** RomM servers (scan a QR code, type a pairing code, or use an API token or login), SMB shares, FTP/FTPS servers, web folders and local folders. Add as many as you like; they merge into one library, and the same game on several sources shows as one card with source badges.
 - **Fallback addresses:** give a server a home address and an internet address, and the first one that answers is used. File servers on your network can be found automatically.
 - **Offline library:** the game list is kept on the device and synced in the background, so browsing and searching work without a connection. All covers can be downloaded for offline use.
 - **Home:** every console as a neon carousel or a grid, with empty consoles hidden if you like.
-- **Library:** All / Installed / Favorites tabs plus your own shelves, sort, filters for region, language and source, and five cover sizes.
+- **Game lists:** All / Installed / Favorites tabs plus your own shelves, search, sort, five cover sizes, and filters for region, language and source in All Games.
 - **Shelves:** your own collections, filled by rules ("title contains mario", "everything on GBA") and by hand, in the order you choose.
 - **Game pages:** cover, description, genres, release date, developer, regions, size, screenshots, other versions, and which sources have the game.
-- **Downloads:** a background queue with several downloads at once, speed and progress, resume after interruptions, free-space check, and optional unzip per console.
+- **Downloads:** a background queue with several downloads at once, speed and progress, resume after interruptions, automatic retries, free-space check, and optional unzip per console.
+- **BIOS files:** each console's BIOS files can be downloaded from your sources into a BIOS folder with a sub-folder per console, and missing ones are offered when you download a game.
 - **ROM folders:** pick a ROM folder; each console gets its own sub-folder that you can rename to match your emulator. Games already in those folders show as installed.
-- **Controller support:** D-pad focus everywhere, on-screen button hints for Nintendo, Xbox or PlayStation layouts, a quick menu on Start, plus menu sounds, background music and vibration.
-- **Seven languages:** English, German, Spanish, French, Japanese, Portuguese and Chinese.
-- **Backup:** export and import your sources, shelves, favorites and settings; export an error log; reset the app.
+- **Controller first:** everything works with a gamepad. On-screen button hints for Nintendo, Xbox or PlayStation layouts, shoulder buttons to switch tabs, triggers to change the cover size, one-press popups, a quick menu on Start, plus menu sounds, background music and vibration. Touch works everywhere too.
+- **Seven languages:** English, German, Spanish, French, Japanese, Portuguese and Chinese, following the device language or picked in Settings.
+- **Backup:** export and import your sources, shelves, favorites and settings; view and export the app log; reset the app.
 
 ## Install
 
