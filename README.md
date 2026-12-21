@@ -19,20 +19,6 @@ A controller-first Android store front for your game collection. Connect a self-
 - **Seven languages:** English, German, Spanish, French, Japanese, Portuguese and Chinese.
 - **Backup:** export and import your sources, shelves, favorites and settings; export an error log; reset the app.
 
-### Controller buttons
-
-| Button | Home | Console and game lists |
-| --- | --- | --- |
-| A / B | Open / exit | Open / back |
-| Y | Search | Search |
-| X | Shelves | Shelves |
-| Select | Downloads | Favorite the highlighted game |
-| L1 / R1 | | Previous / next tab |
-| L2 / R2 | | Smaller / larger covers |
-| Start | Quick menu | Quick menu |
-
-The hints on screen follow the layout you pick in setup (Nintendo, Xbox or PlayStation).
-
 ## Install
 
 1. Download `EmulationStore-<version>.apk` from the [releases page](../../releases/latest).
