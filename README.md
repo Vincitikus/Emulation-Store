@@ -21,19 +21,62 @@ A controller-first Android store front for your game collection. Connect a self-
 
 ### Controller buttons
 
-| Button | Action |
-| --- | --- |
-| A / B | Select / back |
-| Y | Search |
-| X | Downloads, or filter in a games list |
-| Select | Favorite the highlighted game |
-| L1 / R1 | Smaller / larger covers |
-| L2 / R2 | Previous / next tab |
-| Start | Quick menu |
+| Button | Home | Console and game lists |
+| --- | --- | --- |
+| A / B | Open / exit | Open / back |
+| Y | Search | Search |
+| X | Shelves | Shelves |
+| Select | Downloads | Favorite the highlighted game |
+| L1 / R1 | | Previous / next tab |
+| L2 / R2 | | Smaller / larger covers |
+| Start | Quick menu | Quick menu |
+
+The hints on screen follow the layout you pick in setup (Nintendo, Xbox or PlayStation).
 
 ## Install
 
-Download the APK from the releases page and install it. The app isn't on Google Play. On first launch, allow all-files access in Settings so games can be saved into your ROM folders.
+1. Download `EmulationStore-<version>.apk` from the [releases page](../../releases/latest).
+2. Open it on your device and allow installing from that source if Android asks. The app isn't on Google Play.
+3. On first launch, follow the setup: allow all-files access so games can be saved into your ROM folders, pick your controller layout, your ROM and BIOS folders, and add a source.
+
+Requires Android 8.0 or newer.
+
+### Updates with Obtainium
+
+[Obtainium](https://github.com/ImranR98/Obtainium) can install the app and keep it up to date straight from the releases here. In Obtainium choose **Add App**, paste this address and tap **Add**:
+
+```
+https://github.com/Vincitikus/Emulation-Store
+```
+
+Each release is tagged `v<version>` and carries a single APK, so no extra settings are needed.
+
+### Folder layout
+
+File servers and local folders are expected to look like this, with one folder per console:
+
+```
+Root Folder/
+  roms/<console>/<games>
+  bios/<console>/<bios files>
+```
+
+### Verify your download
+
+Every release lists the SHA-256 checksum of its APK. Compare it with your download:
+
+```sh
+sha256sum EmulationStore-<version>.apk        # Linux, macOS: shasum -a 256
+certutil -hashfile EmulationStore-<version>.apk SHA256   # Windows
+```
+
+All releases are signed with the same key. Its certificate SHA-256 fingerprint is:
+
+```
+3A:C2:67:D3:2C:73:9F:65:2F:2A:9D:45:06:96:03:14:7F:66:D2:23:FA:3F:24:D4:20:F4:F8:7E:31:A4:A0:8B
+```
+
+Check the signature of an APK with `apksigner verify --print-certs EmulationStore-<version>.apk`. Android itself refuses an update signed with a different key.
 
 ## Build
 
@@ -63,4 +106,8 @@ servers and compare every byte with a local copy. They are skipped unless these 
 
 ## Credits
 
-Console logos are from [Monochrome Gaming Logos](https://github.com/HVR88/Monochrome-Gaming-Logos) by HVR88. Console names and logos are trademarks of their owners and are used only to identify systems. Box art for games without their own artwork comes from the [libretro thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails) project.
+Console logos are from [Monochrome Gaming Logos](https://github.com/HVR88/Monochrome-Gaming-Logos) by HVR88. Console names and logos are trademarks of their owners and are used only to identify systems. Box art for games without their own artwork comes from the [libretro thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails) project. Controller button pictures and controller shapes are from [Kenney Input Prompts](https://kenney.nl/assets/input-prompts) (CC0).
+
+## License
+
+GPL-3.0, see [LICENSE](LICENSE).
