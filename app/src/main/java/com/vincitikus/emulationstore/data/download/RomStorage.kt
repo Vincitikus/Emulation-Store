@@ -4,7 +4,7 @@ import com.vincitikus.emulationstore.data.settings.AppSettings
 import com.vincitikus.emulationstore.data.systems.FileNameTags
 import java.io.File
 import java.io.IOException
-import java.util.zip.ZipInputStream
+import java.util.zip.ZipFile
 
 /** Where games live on the device, and the file work around them. */
 object RomStorage {
@@ -15,8 +15,16 @@ object RomStorage {
             ?: settings.prefs.suggestedFolders[system]
             ?: system
 
-    fun systemDir(settings: AppSettings, system: String): File =
-        File(settings.romRoot, safeName(folderName(settings, system)))
+    /**
+     * The folder of a system's games. A folder that is already there under the same name in
+     * other capitals ("Switch-2" for "switch-2") is that folder, also on storage that tells them apart.
+     */
+    fun systemDir(settings: AppSettings, system: String): File {
+        val name = safeName(folderName(settings, system))
+        val wanted = File(settings.romRoot, name)
+        if (wanted.isDirectory) return wanted
+        return settings.romRoot.listFiles()?.firstOrNull { it.isDirectory && it.name.equals(name, ignoreCase = true) } ?: wanted
+    }
 
     /** Where a downloaded game ends up: a file, or a folder for a multi-file game. */
     fun target(settings: AppSettings, system: String, fileName: String): File =
@@ -58,10 +66,11 @@ object RomStorage {
         val root = destination.canonicalFile
         root.mkdirs()
         var written = 0L
-        ZipInputStream(zip.inputStream().buffered()).use { input ->
+        // Read through the archive's list of contents, which copes with every way of writing a zip;
+        // reading it front to back fails on archives that RomM makes.
+        ZipFile(zip).use { archive ->
             val buffer = ByteArray(BufferSize)
-            while (true) {
-                val entry = input.nextEntry ?: break
+            for (entry in archive.entries()) {
                 val out = File(root, entry.name).canonicalFile
                 if (!out.path.startsWith(root.path + File.separator)) {
                     throw IOException("Unsafe path in zip: ${entry.name}")
@@ -70,18 +79,19 @@ object RomStorage {
                     out.mkdirs()
                 } else {
                     out.parentFile?.mkdirs()
-                    out.outputStream().buffered().use { sink ->
-                        while (true) {
-                            val read = input.read(buffer)
-                            if (read < 0) break
-                            sink.write(buffer, 0, read)
-                            written += read
-                            if (written > MaxExtractedBytes) throw ArchiveTooBigException()
-                            onProgress(written)
+                    archive.getInputStream(entry).use { input ->
+                        out.outputStream().buffered().use { sink ->
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read < 0) break
+                                sink.write(buffer, 0, read)
+                                written += read
+                                if (written > MaxExtractedBytes) throw ArchiveTooBigException()
+                                onProgress(written)
+                            }
                         }
                     }
                 }
-                input.closeEntry()
             }
         }
     }

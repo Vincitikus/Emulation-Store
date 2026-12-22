@@ -80,6 +80,7 @@ class BiosDownloadTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.url.encodedPath
                 requests += path
+                if (request.headers["Range"] != null) requests += "asked to continue"
                 val body = pages[path] ?: return MockResponse.Builder().code(404).build()
                 return MockResponse.Builder().code(200).body(Buffer().write(body)).build()
             }
@@ -181,6 +182,109 @@ class BiosDownloadTest {
         }
         sync()
         assertEquals(setOf("romm"), container.bios.files.value.map { it.sourceId }.toSet())
+    }
+
+    /** A game that is a folder on RomM arrives as a zip made on the fly and is unpacked while it downloads. */
+    /** What a RomM server answers when asked for one game with its files. */
+    private fun detail(id: Int, name: String, files: List<Pair<String, ByteArray>>) {
+        val base = "roms/switch-2/$name"
+        val rows = files.mapIndexed { i, (path, data) ->
+            val folder = (base + "/" + path).substringBeforeLast('/')
+            """{"id":${100 + i},"file_name":"${path.substringAfterLast('/')}","file_path":"$folder","file_size_bytes":${data.size},"missing_from_fs":false}"""
+        }
+        page("/api/roms/$id", """{"id":$id,"fs_name":"$name","fs_path":"roms/switch-2","full_path":"$base","files":[${rows.joinToString(",")}]}""")
+        files.forEachIndexed { i, (path, data) -> pages["/api/roms/${100 + i}/files/content/${path.substringAfterLast('/').replace(" ", "%20")}"] = data }
+    }
+
+    @Test fun aRommFolderGameIsUnpackedAsItArrives() = runBlocking {
+        val source = container.settings.current.source("romm")!!
+        val name = "Kart World [0100][v0]"
+        val url = container.api.contentUrl(container.gateway.rommConfig(source), "7", name, asZip = true)
+        val files = listOf("romfs/a.bin" to ByteArray(300_000) { it.toByte() }, "exefs/main" to "code".toByteArray())
+        pages[url.encodedPath] = serverZip(files)
+        detail(7, name, files)
+        val target = File(temp.root, "ROMs/switch-2/$name")
+        val item = DownloadEntity(
+            gameKey = "switch-2:$name", title = "Kart World", system = "switch-2", systemName = "Switch 2", cover = null,
+            sourceId = "romm", remoteKey = "7", fileName = name, targetPath = target.absolutePath, isFolder = true, extract = true,
+            status = DownloadStatus.Queued, bytesTotal = 300_004,
+        )
+        val dao = container.database.downloads()
+        dao.upsert(item)
+        // An earlier attempt left one file whole and a stray partial behind.
+        val staging = DownloadRepository.stagingDir(item)
+        File(staging, "exefs").mkdirs()
+        File(staging, "exefs/main").writeText("code")
+        requests.clear()
+        runner.run(dao.claimNext()!!)
+        val done = dao.get(item.gameKey)!!
+        assertEquals(done.error, DownloadStatus.Completed, done.status)
+        // One request, and never one that asks to continue: RomM would build the whole zip on its disk first.
+        assertEquals(listOf("/api/roms/7", url.encodedPath), requests.toList())
+        assertArrayEquals(files[0].second, File(target, "romfs/a.bin").readBytes())
+        assertEquals("code", File(target, "exefs/main").readText())
+        assertFalse(staging.exists())
+    }
+
+    @Test fun aFolderGameStillListedAsOneFileIsUnpackedToo() = runBlocking {
+        val source = container.settings.current.source("romm")!!
+        val name = "Kart World [0100][v0]"
+        val url = container.api.contentUrl(container.gateway.rommConfig(source), "7", name, asZip = true)
+        val files = listOf("romfs/a.bin" to ByteArray(70_000) { it.toByte() }, "exefs/main" to "code".toByteArray())
+        pages[url.encodedPath] = serverZip(files)
+        detail(7, name, files)
+        val target = File(temp.root, "ROMs/switch-2/$name")
+        val item = DownloadEntity(
+            gameKey = "switch-2:$name", title = "Kart World", system = "switch-2", systemName = "Switch 2", cover = null,
+            sourceId = "romm", remoteKey = "7", fileName = name, targetPath = target.absolutePath, isFolder = false, extract = false,
+            status = DownloadStatus.Queued, bytesTotal = 70_004,
+        )
+        val dao = container.database.downloads()
+        dao.upsert(item)
+        requests.clear()
+        runner.run(dao.claimNext()!!)
+        val done = dao.get(item.gameKey)!!
+        assertEquals(done.error, DownloadStatus.Completed, done.status)
+        assertEquals(listOf("/api/roms/7", url.encodedPath), requests.toList())
+        assertArrayEquals(files[0].second, File(target, "romfs/a.bin").readBytes())
+        assertEquals("code", File(target, "exefs/main").readText())
+    }
+
+    @Test fun aRommGameOfVeryManyFilesComesFileByFile() = runBlocking {
+        val source = container.settings.current.source("romm")!!
+        val name = "Kart World [0100][v0]"
+        val files = listOf(
+            "romfs/a.bin" to ByteArray(70_000) { it.toByte() }, "romfs/deep/b c.bin" to ByteArray(9) { 7 },
+            "exefs/main" to "code".toByteArray(), "empty" to ByteArray(0),
+        )
+        detail(7, name, files)
+        val target = File(temp.root, "ROMs/switch-2/$name")
+        val item = DownloadEntity(
+            gameKey = "switch-2:$name", title = "Kart World", system = "switch-2", systemName = "Switch 2", cover = null,
+            sourceId = "romm", remoteKey = "7", fileName = name, targetPath = target.absolutePath, isFolder = true, extract = true,
+            status = DownloadStatus.Queued, bytesTotal = 70_013,
+        )
+        val dao = container.database.downloads()
+        dao.upsert(item)
+        // An earlier attempt left one file whole and another cut short.
+        val staging = DownloadRepository.stagingDir(item)
+        File(staging, "exefs").mkdirs()
+        File(staging, "exefs/main").writeText("code")
+        File(staging, "romfs/deep").mkdirs()
+        File(staging, "romfs/deep/b c.bin").writeText("cut")
+        DownloadRepository.originFile(item).writeText(container.endpoints.pick(source))
+        requests.clear()
+        DownloadRunner(ApplicationProvider.getApplicationContext(), container, retryDelayMs = { 20 }, zipUpToFiles = 3).run(dao.claimNext()!!)
+        val done = dao.get(item.gameKey)!!
+        assertEquals(done.error, DownloadStatus.Completed, done.status)
+        // The whole file is not asked for again, and nothing asks to continue: the cut file is small.
+        assertEquals(
+            setOf("/api/roms/7", "/api/roms/100/files/content/a.bin", "/api/roms/101/files/content/b%20c.bin", "/api/roms/103/files/content/empty"),
+            requests.toSet(),
+        )
+        for ((path, data) in files) assertArrayEquals(path, data, File(target, path).readBytes())
+        assertFalse(staging.exists() || DownloadRepository.fileList(item).exists())
+        assertEquals(70_013L, done.bytesDone)
     }
 
     @Test fun rommFirmwareIsDownloadedFromItsOwnAddressAndVerified() {

@@ -163,7 +163,6 @@
     <string name="pad_fn_back_exit">戻る / 終了</string>
     <string name="pad_fn_downloads">ダウンロード</string>
     <string name="pad_fn_favorite">お気に入り</string>
-    <string name="pad_fn_filter">フィルター</string>
     <string name="pad_fn_move">移動</string>
     <string name="pad_fn_open">開く</string>
     <string name="pad_fn_open_game">ゲームを開く</string>
@@ -190,6 +189,7 @@
     <string name="reset_sure_text">すべてのソース、設定、シェルフ、お気に入り、ダウンロード履歴が消去されます。この操作は元に戻せません。</string>
     <string name="reset_sure_title">本当によろしいですか？</string>
     <string name="rom_folder">ROMフォルダー</string>
+    <string name="rom_folder_is_console">これは1つの本体のフォルダのようです (%1$s)。すべての本体フォルダが入ったフォルダを選んでください。</string>
     <string name="search">検索</string>
     <string name="search_hint">すべての本体を検索</string>
     <string name="search_none">「%1$s」は見つかりませんでした。</string>

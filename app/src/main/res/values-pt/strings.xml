@@ -163,7 +163,6 @@
     <string name="pad_fn_back_exit">Voltar / Sair</string>
     <string name="pad_fn_downloads">Downloads</string>
     <string name="pad_fn_favorite">Favorito</string>
-    <string name="pad_fn_filter">Filtrar</string>
     <string name="pad_fn_move">Mover</string>
     <string name="pad_fn_open">Abrir</string>
     <string name="pad_fn_open_game">Abrir jogo</string>
@@ -190,6 +189,7 @@
     <string name="reset_sure_text">Todas as fontes, configurações, prateleiras, favoritos e o histórico de downloads serão apagados. Isso não pode ser desfeito.</string>
     <string name="reset_sure_title">Tem Certeza?</string>
     <string name="rom_folder">Pasta de ROMs</string>
+    <string name="rom_folder_is_console">Esta parece ser a pasta de um só console (%1$s). Escolha a pasta que contém todas as pastas de consoles.</string>
     <string name="search">Buscar</string>
     <string name="search_hint">Buscar em todos os consoles</string>
     <string name="search_none">Nada encontrado para \"%1$s\".</string>

@@ -163,7 +163,6 @@
     <string name="pad_fn_back_exit">Atrás / Salir</string>
     <string name="pad_fn_downloads">Descargas</string>
     <string name="pad_fn_favorite">Favorito</string>
-    <string name="pad_fn_filter">Filtrar</string>
     <string name="pad_fn_move">Mover</string>
     <string name="pad_fn_open">Abrir</string>
     <string name="pad_fn_open_game">Abrir juego</string>
@@ -190,6 +189,7 @@
     <string name="reset_sure_text">Se borrarán todas las fuentes, los ajustes, los estantes, los favoritos y el historial de descargas. Esto no se puede deshacer.</string>
     <string name="reset_sure_title">¿Estás Seguro?</string>
     <string name="rom_folder">Carpeta de ROM</string>
+    <string name="rom_folder_is_console">Parece la carpeta de una sola consola (%1$s). Elige la carpeta que contiene todas las carpetas de consolas.</string>
     <string name="search">Buscar</string>
     <string name="search_hint">Buscar en todas las consolas</string>
     <string name="search_none">No se encontró nada para «%1$s».</string>
