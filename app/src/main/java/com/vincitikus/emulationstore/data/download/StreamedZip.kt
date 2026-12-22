@@ -130,7 +130,7 @@ object StreamedZip {
     }
 
     /** The place of an entry under [root]; each part of its path is made safe, and none may lead outside. */
-    private fun resolve(root: File, name: String): File {
+    internal fun resolve(root: File, name: String): File {
         val parts = name.replace('\\', '/').split('/').filter { it.isNotBlank() && it != "." }
         if (parts.isEmpty() || parts.any { it == ".." }) throw IOException("Unsafe path in zip: $name")
         val out = parts.fold(root) { dir, part -> File(dir, RomStorage.safeName(part)) }.canonicalFile

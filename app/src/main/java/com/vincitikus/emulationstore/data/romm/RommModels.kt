@@ -85,6 +85,7 @@ data class Rom(
     @SerialName("merged_screenshots") val screenshots: List<String> = emptyList(),
     @SerialName("has_multiple_files") val hasMultipleFiles: Boolean = false,
     @SerialName("has_nested_single_file") val hasNestedSingleFile: Boolean = false,
+    @SerialName("has_simple_single_file") val hasSimpleSingleFile: Boolean? = null,
     val files: List<RomFile> = emptyList(),
     val metadatum: RomMetadata? = null,
     val siblings: List<Sibling> = emptyList(),
@@ -92,11 +93,11 @@ data class Rom(
     val title: String get() = name?.takeIf { it.isNotBlank() } ?: fsNameNoExt.ifBlank { fsName }
 
     /**
-     * RomM serves a folder rom (several files) as one zip; a single-file rom is served as-is.
-     * A folder with one entry at its top counts too: that entry may itself be a folder of
-     * thousands of files, which a list of games does not tell.
+     * True for a game that is a folder on the server. RomM says outright when a game is one
+     * plain file; everything else is a folder, also one that holds nothing but other folders,
+     * for which RomM reports neither several files nor one nested file.
      */
-    val isServedAsZip: Boolean get() = hasMultipleFiles || hasNestedSingleFile || files.size > 1
+    val isServedAsZip: Boolean get() = hasSimpleSingleFile?.not() ?: (hasMultipleFiles || hasNestedSingleFile || files.size > 1)
 
     val releaseYear: Int?
         get() = metadatum?.firstReleaseDate?.let {

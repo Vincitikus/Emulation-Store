@@ -137,6 +137,11 @@ class DownloadRepository(
             partFile(item).deleteRecursively()
             originFile(item).delete()
             stagingDir(item).deleteRecursively()
+            fileList(item).delete()
+            File(fileList(item).path + ".new").delete()
         }
+
+        /** The list of a folder game's files on a RomM server, kept while the game downloads. */
+        fun fileList(item: DownloadEntity): File = File(item.targetPath + ".files" + RomStorage.PartSuffix)
     }
 }

@@ -25,6 +25,10 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import okhttp3.OkHttpClient
+import com.vincitikus.emulationstore.data.romm.ServerConfig
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -40,6 +44,8 @@ class DownloadRunner(
     private val container: AppContainer,
     /** How long to wait before retry number n. */
     private val retryDelayMs: (Int) -> Long = { RetryPolicy.delayMs(it) },
+    /** A RomM folder game of more files than this is fetched file by file instead of as one zip. */
+    private val zipUpToFiles: Int = ZipUpToFiles,
     /** Called a few times a second while bytes are moving. */
     private val onProgress: suspend () -> Unit = {},
 ) {
@@ -194,13 +200,11 @@ class DownloadRunner(
     }
 
     /**
-     * A game that is a folder on a RomM server comes as one zip that the server makes while it
-     * sends. It is unpacked as it arrives, file by file, into a staging folder that becomes the
-     * game's folder at the end.
-     *
-     * The request never asks to continue from a position: RomM answers that by first building
-     * the whole zip on its own disk. After an interruption the zip is simply read again, and
-     * the files that already arrived in full are passed over instead of written twice.
+     * A game that is a folder on a RomM server. A small one comes as one zip that the server
+     * makes while it sends, unpacked here as it arrives. A game of very many files cannot come
+     * that way (the server gives up partway), so it is fetched file by file instead. Either way
+     * the files land in a staging folder that becomes the game's folder at the end, and after
+     * an interruption the files that already arrived in full are not fetched again.
      */
     private suspend fun streamRommFolder(item: DownloadEntity, source: Source, target: File, parent: File, progress: Progress) {
         val staging = DownloadRepository.stagingDir(item)
@@ -208,75 +212,68 @@ class DownloadRunner(
         // Asked again for a game whose folder is already there: go on from it, the files that are whole are kept.
         if (!staging.exists() && target.isDirectory) target.renameTo(staging)
         val fresh = !staging.exists()
-        if (fresh && item.bytesTotal > 0 && parent.usableSpace < item.bytesTotal) {
-            throw UserMessageException(applicationContext.getString(R.string.error_no_space, formatBytes(item.bytesTotal)))
-        }
         val config = container.gateway.rommConfig(source)
-        val url = container.api.contentUrl(config, item.remoteKey, item.fileName, asZip = true)
-        // For a game of very many files the server needs minutes to list them before the first byte.
+        // For a game of very many files the server needs minutes before its first byte.
         val patient = container.httpClient.newBuilder().readTimeout(FolderGameWaitMinutes, TimeUnit.MINUTES).build()
+        val files = RommFolderDownload(patient, config)
+        val list = DownloadRepository.fileList(item)
+        val known = RommFolderDownload.summary(list) ?: run {
+            AppLog.info(Tag, "Asking the server which files \"${item.fileName}\" has")
+            val asked = System.currentTimeMillis()
+            files.fetchList(item.remoteKey, list).also {
+                AppLog.info(Tag, "\"${item.fileName}\" has ${it.files} files, ${it.bytes} bytes; the list took ${(System.currentTimeMillis() - asked) / 1000} s")
+            }
+        }
+        if (known.files == 0) {
+            list.delete()
+            throw IOException("The server lists no files for ${item.fileName}")
+        }
+        if (fresh && parent.usableSpace < known.bytes) {
+            throw UserMessageException(applicationContext.getString(R.string.error_no_space, formatBytes(known.bytes)))
+        }
+        val lock = Mutex()
+        val onBytes: suspend (Long) -> Unit = { bytes -> lock.withLock { progress.add(bytes) } }
+        progress.begin(0, known.bytes)
+        val single = if (item.isFolder) null else RommFolderDownload.onlyFile(list)
+        // A game of exactly one file is never zipped by the server, wherever that file sits.
+        if (known.files > zipUpToFiles || known.files == 1) {
+            AppLog.info(Tag, "Fetching \"${item.fileName}\" file by file" + if (fresh) "" else ", continuing an earlier attempt")
+            files.download(list, staging, onBytes = onBytes)
+        } else {
+            streamZip(item, patient, config, staging, fresh, progress)
+        }
+        progress.flush()
+        list.delete()
+        if (single != null) {
+            // Listed as a game of one file after all: it goes where a single file goes.
+            replace(target, File(staging, RomStorage.safeName(single)))
+            staging.deleteRecursively()
+        } else {
+            replace(target, staging)
+        }
+        AppLog.info(Tag, "\"${item.fileName}\": all ${known.files} files are in")
+    }
+
+    private suspend fun streamZip(item: DownloadEntity, patient: OkHttpClient, config: ServerConfig, staging: File, fresh: Boolean, progress: Progress) {
+        val url = container.api.contentUrl(config, item.remoteKey, item.fileName, asZip = true)
         AppLog.info(Tag, "Asking the server for \"${item.fileName}\" as a stream" + if (fresh) "" else ", continuing an earlier attempt")
         val asked = System.currentTimeMillis()
         val response = patient.newCall(Request.Builder().url(url.toString()).build()).execute()
-        var single: File? = null
         val result = response.use {
             val served = WebSource.dispositionName(it.header("Content-Disposition"))
             val waited = (System.currentTimeMillis() - asked) / 1000
             AppLog.info(Tag, "The server answered ${it.code} after $waited s, sending \"${served ?: "?"}\", ${it.body.contentLength()} bytes")
             if (!it.isSuccessful) throw RommException("HTTP ${it.code}", it.code)
-            val length = it.body.contentLength()
-            progress.begin(0, maxOf(length, item.bytesTotal))
-            val input = it.body.byteStream().buffered(1 shl 20)
-            val onBytes: suspend (Long) -> Unit = { bytes ->
+            StreamedZip.unpack(it.body.byteStream().buffered(1 shl 20), staging) { bytes ->
                 coroutineContext.ensureActive()
                 progress.add(bytes)
             }
-            val zipName = RommApi.downloadName(item.fileName, asZip = true)
-            if (startsLikeZip(input) && (served == null || served.equals(zipName, ignoreCase = true))) {
-                StreamedZip.unpack(input, staging, onBytes)
-            } else {
-                // The game turned out to be one file: the server sends it as it is.
-                val name = RomStorage.safeName(served ?: item.fileName)
-                val out = if (item.isFolder) File(staging.also { dir -> dir.mkdirs() }, name) else DownloadRepository.partFile(item)
-                FileOutputStream(out).use { sink ->
-                    val buffer = ByteArray(1 shl 16)
-                    while (true) {
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        sink.write(buffer, 0, n)
-                        onBytes(n.toLong())
-                    }
-                }
-                if (length > 0 && out.length() != length) throw IncompleteDownloadException(out.length(), length)
-                if (!item.isFolder) single = out
-                StreamedZip.Result(1, 0)
-            }
-        }
-        progress.flush()
-        single?.let {
-            replace(target, it)
-            return
         }
         if (result.files == 0) {
             staging.deleteRecursively()
             throw IOException("The server sent no files for ${item.fileName}")
         }
         AppLog.info(Tag, "\"${item.fileName}\": ${result.files} files, ${result.skipped} of them already there")
-        replace(target, staging)
-    }
-
-    /** True when the stream starts with a zip's first file header; the stream is left untouched. */
-    private fun startsLikeZip(input: java.io.BufferedInputStream): Boolean {
-        input.mark(4)
-        val head = ByteArray(4)
-        var got = 0
-        while (got < 4) {
-            val n = input.read(head, got, 4 - got)
-            if (n < 0) break
-            got += n
-        }
-        input.reset()
-        return got == 4 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte() && head[2] == 3.toByte() && head[3] == 4.toByte()
     }
 
     /**
@@ -446,5 +443,8 @@ class DownloadRunner(
         const val TickMs = 500L
         const val Tag = "Download"
         const val FolderGameWaitMinutes = 30L
+
+        /** Up to this many files a folder game comes as one zip; RomM's server fails somewhere above ten thousand. */
+        const val ZipUpToFiles = 2000
     }
 }
