@@ -120,6 +120,9 @@ abstract class DownloadDao {
     @Upsert
     abstract suspend fun upsert(item: DownloadEntity)
 
+    @Query("UPDATE downloads SET targetPath = :targetPath WHERE gameKey = :gameKey")
+    abstract suspend fun setTarget(gameKey: String, targetPath: String)
+
     @Query("UPDATE downloads SET status = :status, error = :error, bytesPerSecond = 0, updatedAt = :now WHERE gameKey = :gameKey")
     abstract suspend fun setStatus(gameKey: String, status: DownloadStatus, error: String? = null, now: Long = System.currentTimeMillis())
 

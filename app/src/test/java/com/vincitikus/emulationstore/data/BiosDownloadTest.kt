@@ -287,6 +287,48 @@ class BiosDownloadTest {
         assertEquals(70_013L, done.bytesDone)
     }
 
+    @Test fun aZipAloneInAGameFolderIsUnpackedWhenUnzipIsOn() = runBlocking {
+        val name = "Arcade Origins (USA).zip"
+        val iso = ByteArray(50_000) { (it * 3).toByte() }
+        val zipped = java.io.ByteArrayOutputStream().also { bytes ->
+            java.util.zip.ZipOutputStream(bytes).use { zip ->
+                zip.putNextEntry(java.util.zip.ZipEntry("Arcade Origins (USA).iso"))
+                zip.write(iso)
+                zip.closeEntry()
+            }
+        }.toByteArray()
+        detail(7, name, listOf(name to zipped))
+        // The console's folder is there in other capitals, and the queued path was made before that was known.
+        File(temp.root, "ROMs/Xbox360").mkdirs()
+        fun queue(key: String) = DownloadEntity(
+            gameKey = key, title = "Arcade Origins", system = "xbox360", systemName = "Xbox 360", cover = null,
+            sourceId = "romm", remoteKey = "7", fileName = name, targetPath = File(temp.root, "ROMs/xbox360/$name").absolutePath,
+            isFolder = true, extract = true, status = DownloadStatus.Queued, bytesTotal = zipped.size.toLong(),
+        )
+        val dao = container.database.downloads()
+        container.settings.updatePrefs { it.copy(systems = mapOf("xbox360" to SystemOptions(autoExtract = true))) }
+        awaitSettings { it.options("xbox360").autoExtract }
+        dao.upsert(queue("xbox360:on"))
+        runner.run(dao.claimNext()!!)
+        var done = dao.get("xbox360:on")!!
+        assertEquals(done.error, DownloadStatus.Completed, done.status)
+        val folder = File(temp.root, "ROMs/Xbox360")
+        assertEquals(listOf("Arcade Origins (USA).iso"), folder.list()!!.toList())
+        assertArrayEquals(iso, File(folder, "Arcade Origins (USA).iso").readBytes())
+        assertFalse(File(temp.root, "ROMs/xbox360").exists())
+
+        // With Unzip off the folder stays as the server has it.
+        File(folder, "Arcade Origins (USA).iso").delete()
+        container.settings.updatePrefs { it.copy(systems = mapOf("xbox360" to SystemOptions(autoExtract = false))) }
+        awaitSettings { !it.options("xbox360").autoExtract }
+        dao.upsert(queue("xbox360:off"))
+        runner.run(dao.claimNext()!!)
+        done = dao.get("xbox360:off")!!
+        assertEquals(done.error, DownloadStatus.Completed, done.status)
+        assertEquals(File(folder, name).absolutePath, done.targetPath)
+        assertArrayEquals(zipped, File(folder, "$name/$name").readBytes())
+    }
+
     @Test fun rommFirmwareIsDownloadedFromItsOwnAddressAndVerified() {
         sync()
         requests.clear()

@@ -54,7 +54,12 @@ class DownloadRunner(
     /** Thrown inside a transfer when the user cancelled that item. */
     private class Cancelled : IOException()
 
-    suspend fun run(item: DownloadEntity) {
+    suspend fun run(queued: DownloadEntity) {
+        // The console's folder under its real name: a path in other capitals reaches the same
+        // folder, but Android will not rename the finished download through it.
+        val asked = File(queued.targetPath)
+        val real = asked.parentFile?.let { File(RomStorage.onDisk(it), asked.name) } ?: asked
+        val item = if (real.path == asked.path) queued else queued.copy(targetPath = real.path).also { dao.setTarget(it.gameKey, it.targetPath) }
         var retries = 0
         val what = "\"${item.fileName}\" (${if (item.bytesTotal > 0) formatBytes(item.bytesTotal) else "size unknown"})"
         val startedAt = System.currentTimeMillis()
@@ -178,7 +183,7 @@ class DownloadRunner(
         val staging = DownloadRepository.stagingDir(item)
         staging.deleteRecursively()
         try {
-            RomStorage.extractZip(part, staging) { progress.checkCancelled() }
+            RomStorage.extractZip(part, staging, unpackLimit(parent)) { progress.checkCancelled() }
         } catch (e: ArchiveTooBigException) {
             staging.deleteRecursively()
             if (item.isFolder || surpriseZip) throw e
@@ -248,11 +253,44 @@ class DownloadRunner(
             // Listed as a game of one file after all: it goes where a single file goes.
             replace(target, File(staging, RomStorage.safeName(single)))
             staging.deleteRecursively()
+        } else if (unzipInside(item, staging, target, parent, progress)) {
+            AppLog.info(Tag, "\"${item.fileName}\": the zip inside the folder was unpacked")
+            return
         } else {
             replace(target, staging)
         }
         AppLog.info(Tag, "\"${item.fileName}\": all ${known.files} files are in")
     }
+
+    /**
+     * A game kept on the server as a folder with nothing in it but one zip is still a zipped
+     * game: with Unzip on for its console it is unpacked like any other. Returns false when
+     * the folder is something else, or the archive is too big to unpack here, and the folder
+     * should be kept as it came.
+     */
+    private suspend fun unzipInside(item: DownloadEntity, staging: File, target: File, parent: File, progress: Progress): Boolean {
+        if (!container.settings.current.options(item.system).autoExtract) return false
+        val zip = staging.listFiles()?.singleOrNull()?.takeIf { it.isFile && it.name.endsWith(".zip", ignoreCase = true) } ?: return false
+        dao.setStatus(item.gameKey, DownloadStatus.Extracting)
+        val unpacked = File(target.path + ".unzip" + RomStorage.StagingSuffix)
+        unpacked.deleteRecursively()
+        try {
+            RomStorage.extractZip(zip, unpacked, unpackLimit(parent)) { progress.checkCancelled() }
+        } catch (e: ArchiveTooBigException) {
+            unpacked.deleteRecursively()
+            return false
+        } catch (e: Throwable) {
+            unpacked.deleteRecursively()
+            throw e
+        }
+        if (target.exists()) target.deleteRecursively()
+        RomStorage.installExtracted(unpacked, parent, FileNameTags.stripExtension(item.fileName))
+        staging.deleteRecursively()
+        return true
+    }
+
+    /** An archive may unpack to what the storage can still hold, and to the usual limit in any case. */
+    private fun unpackLimit(folder: File): Long = maxOf(RomStorage.MaxExtractedBytes, folder.usableSpace)
 
     private suspend fun streamZip(item: DownloadEntity, patient: OkHttpClient, config: ServerConfig, staging: File, fresh: Boolean, progress: Progress) {
         val url = container.api.contentUrl(config, item.remoteKey, item.fileName, asZip = true)

@@ -46,6 +46,18 @@ class RomStorageTest {
         assertEquals("snes", RomStorage.systemDir(settings, "snes").name)
     }
 
+    @Test fun aFolderIsCalledWhatTheStorageCallsIt() {
+        // An SD card answers to "xbox" when the folder is "Xbox"; the listed name is the one to use.
+        assertEquals("Xbox", RomStorage.nameOnDisk(listOf("snes", "Xbox", "Xbox 360"), "xbox"))
+        assertEquals("xbox", RomStorage.nameOnDisk(listOf("Xbox", "xbox"), "xbox"))
+        assertEquals("xbox", RomStorage.nameOnDisk(listOf("snes"), "xbox"))
+        assertEquals("xbox", RomStorage.nameOnDisk(emptyList(), "xbox"))
+        val root = tmp.newFolder("roms3")
+        File(root, "Xbox").mkdirs()
+        assertEquals(File(root, "Xbox"), RomStorage.onDisk(File(root, "xbox")))
+        assertEquals(File(root, "Xbox/Game.staging"), RomStorage.onDisk(File(RomStorage.onDisk(File(root, "xbox")), "Game.staging")))
+    }
+
     @Test fun findsInstalledGamesUnderAnotherExtension() {
         val root = tmp.newFolder("ROMs2")
         val settings = AppSettings(UserPrefs(romRoot = root.path), emptyList())

@@ -17,14 +17,25 @@ object RomStorage {
 
     /**
      * The folder of a system's games. A folder that is already there under the same name in
-     * other capitals ("Switch-2" for "switch-2") is that folder, also on storage that tells them apart.
+     * other capitals ("Xbox" for "xbox") is that folder, spelled the way it is on the storage.
      */
-    fun systemDir(settings: AppSettings, system: String): File {
-        val name = safeName(folderName(settings, system))
-        val wanted = File(settings.romRoot, name)
-        if (wanted.isDirectory) return wanted
-        return settings.romRoot.listFiles()?.firstOrNull { it.isDirectory && it.name.equals(name, ignoreCase = true) } ?: wanted
+    fun systemDir(settings: AppSettings, system: String): File =
+        onDisk(File(settings.romRoot, safeName(folderName(settings, system))))
+
+    /**
+     * [file] under the name its folder really lists it by. An SD card finds "xbox" when the
+     * folder is called "Xbox", but Android refuses to rename or move anything through a path
+     * whose capitals differ from the real ones, so paths are always built from the real name.
+     */
+    fun onDisk(file: File): File {
+        val parent = file.parentFile ?: return file
+        val name = nameOnDisk(parent.list()?.asList().orEmpty(), file.name)
+        return if (name == file.name) file else File(parent, name)
     }
+
+    /** The entry of [listed] that is [wanted]: spelled the same, else the same in other capitals, else [wanted] itself. */
+    fun nameOnDisk(listed: List<String>, wanted: String): String =
+        if (wanted in listed) wanted else listed.firstOrNull { it.equals(wanted, ignoreCase = true) } ?: wanted
 
     /** Where a downloaded game ends up: a file, or a folder for a multi-file game. */
     fun target(settings: AppSettings, system: String, fileName: String): File =
@@ -60,9 +71,10 @@ object RomStorage {
 
     /**
      * Unpacks [zip] into [destination], refusing entries that would escape it (zip slip).
-     * [onProgress] receives the bytes written so far and may throw to stop.
+     * [onProgress] receives the bytes written so far and may throw to stop. An archive that
+     * unpacks to more than [limit] bytes is refused.
      */
-    fun extractZip(zip: File, destination: File, onProgress: (Long) -> Unit = {}) {
+    fun extractZip(zip: File, destination: File, limit: Long = MaxExtractedBytes, onProgress: (Long) -> Unit = {}) {
         val root = destination.canonicalFile
         root.mkdirs()
         var written = 0L
@@ -86,7 +98,7 @@ object RomStorage {
                                 if (read < 0) break
                                 sink.write(buffer, 0, read)
                                 written += read
-                                if (written > MaxExtractedBytes) throw ArchiveTooBigException()
+                                if (written > limit) throw ArchiveTooBigException()
                                 onProgress(written)
                             }
                         }
