@@ -15,8 +15,8 @@ import kotlin.random.Random
 class IncompleteDownloadException(val received: Long, val expected: Long) :
     IOException("Received $received of $expected bytes")
 
-/** An archive that would unpack to more than [RomStorage.MaxExtractedBytes]. */
-class ArchiveTooBigException : IOException("Archive unpacks to more than the allowed size")
+/** An archive that needs [needed] bytes to unpack, more than the storage has free. */
+class ArchiveTooBigException(val needed: Long = 0) : IOException("Not enough free space to unpack the archive")
 
 /** Decides which failed downloads are worth trying again without asking, and how long to wait. */
 object RetryPolicy {

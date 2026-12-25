@@ -68,6 +68,34 @@ class DownloadRulesTest {
         assertFalse(File(temp.root, "game.staging").exists())
     }
 
+    @Test fun aKeyBesideItsDiscImageTakesTheImagesName() {
+        val system = temp.newFolder("ps3")
+        val placed = RomStorage.installExtracted(unzip("Game (USA).iso", "BLUS12345.dkey"), system, "Game (USA)")
+        assertEquals(setOf("Game (USA).iso", "Game (USA).dkey"), placed.list()!!.toSet())
+        assertEquals("BLUS12345.dkey", File(placed, "Game (USA).dkey").readText())
+        // Anything else is left alone: a key that already matches, a third file, no disc image.
+        val same = RomStorage.installExtracted(unzip("A.iso", "A.key"), system, "A")
+        assertEquals(setOf("A.iso", "A.key"), same.list()!!.toSet())
+        val three = RomStorage.installExtracted(unzip("B.iso", "x.dkey", "readme.txt"), system, "B")
+        assertEquals(setOf("B.iso", "x.dkey", "readme.txt"), three.list()!!.toSet())
+        val noDisc = RomStorage.installExtracted(unzip("C.bin", "x.key"), system, "C")
+        assertEquals(setOf("C.bin", "x.key"), noDisc.list()!!.toSet())
+    }
+
+    @Test fun anArchiveThatDoesNotFitIsNotUnpacked() {
+        val zip = temp.newFile()
+        ZipOutputStream(zip.outputStream()).use { out -> out.putNextEntry(ZipEntry("big.iso")); out.write(ByteArray(5000)); out.closeEntry() }
+        val staging = File(temp.root, "tight.staging")
+        val error = org.junit.Assert.assertThrows(com.vincitikus.emulationstore.data.download.ArchiveTooBigException::class.java) {
+            RomStorage.extractZip(zip, staging, freeSpace = { 4999 })
+        }
+        assertEquals(5000L, error.needed)
+        assertFalse(staging.exists())
+        // With exactly enough room it goes through, whatever its size: there is no other limit.
+        RomStorage.extractZip(zip, staging, freeSpace = { 5000 })
+        assertEquals(5000L, File(staging, "big.iso").length())
+    }
+
     @Test fun severalUnpackedFilesStayTogetherInAFolder() {
         val system = temp.newFolder("psx")
         val placed = RomStorage.installExtracted(unzip("wrap/Game.cue", "wrap/Game (Track 1).bin", "wrap/Game (Track 2).bin"), system, "Game (USA)")

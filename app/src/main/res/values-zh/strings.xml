@@ -116,7 +116,7 @@
     <string name="error_timeout">服务器响应超时。</string>
     <string name="error_unauthorized">服务器拒绝了登录。请检查登录信息或重新配对。</string>
     <string name="error_unknown_host">找不到该地址。请检查地址和网络连接。</string>
-    <string name="error_zip_too_big">该压缩包解压后超出允许的大小，已保留为 zip。</string>
+    <string name="error_zip_too_big">可用空间不足，无法解压此压缩包。</string>
     <string name="exit_title">退出应用？</string>
     <string name="export_config">导出设置</string>
     <string name="export_config_detail">将来源、书架和收藏保存到文件，以便用于其他设备。</string>
@@ -317,6 +317,7 @@
     <string name="status_downloading">下载中</string>
     <string name="status_extracting">解压中</string>
     <string name="status_failed">失败</string>
+    <string name="status_kept_zipped">保留为 zip：解压需要 %1$s 可用空间</string>
     <string name="status_queued">排队中</string>
     <string name="storage_granted">已允许文件访问</string>
     <string name="storage_granted_detail">游戏将直接保存到 ROM 文件夹。</string>

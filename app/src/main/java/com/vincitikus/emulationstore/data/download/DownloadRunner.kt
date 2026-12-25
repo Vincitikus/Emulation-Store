@@ -66,8 +66,9 @@ class DownloadRunner(
         AppLog.info(Tag, "Download started: $what" + (if (item.isFolder) ", a folder" else "") + ", into ${File(item.targetPath).parent}")
         while (true) {
             try {
+                notes.remove(item.gameKey)
                 transfer(item)
-                dao.setStatus(item.gameKey, DownloadStatus.Completed)
+                dao.setStatus(item.gameKey, DownloadStatus.Completed, notes.remove(item.gameKey))
                 container.installed.refresh()
                 AppLog.info(Tag, "Download completed: $what in ${(System.currentTimeMillis() - startedAt) / 1000} s" + if (retries > 0) " after $retries retries" else "")
                 return
@@ -183,11 +184,12 @@ class DownloadRunner(
         val staging = DownloadRepository.stagingDir(item)
         staging.deleteRecursively()
         try {
-            RomStorage.extractZip(part, staging, unpackLimit(parent)) { progress.checkCancelled() }
+            RomStorage.extractZip(part, staging) { progress.checkCancelled() }
         } catch (e: ArchiveTooBigException) {
             staging.deleteRecursively()
             if (item.isFolder || surpriseZip) throw e
-            // An oversized archive is still a usable download: keep it as it came.
+            // An archive there is no room to unpack is still a usable download: keep it as it came, and say so.
+            keptPacked(item, e)
             replace(target, part)
             return@withContext
         } catch (e: Throwable) {
@@ -275,9 +277,10 @@ class DownloadRunner(
         val unpacked = File(target.path + ".unzip" + RomStorage.StagingSuffix)
         unpacked.deleteRecursively()
         try {
-            RomStorage.extractZip(zip, unpacked, unpackLimit(parent)) { progress.checkCancelled() }
+            RomStorage.extractZip(zip, unpacked) { progress.checkCancelled() }
         } catch (e: ArchiveTooBigException) {
             unpacked.deleteRecursively()
+            keptPacked(item, e)
             return false
         } catch (e: Throwable) {
             unpacked.deleteRecursively()
@@ -289,8 +292,14 @@ class DownloadRunner(
         return true
     }
 
-    /** An archive may unpack to what the storage can still hold, and to the usual limit in any case. */
-    private fun unpackLimit(folder: File): Long = maxOf(RomStorage.MaxExtractedBytes, folder.usableSpace)
+    /** Remembers that [item]'s zip stays packed for lack of room, to show in place of a plain "Completed". */
+    private fun keptPacked(item: DownloadEntity, e: ArchiveTooBigException) {
+        AppLog.warn(Tag, "\"${item.fileName}\" is kept as a zip: unpacking needs ${e.needed} bytes of free space")
+        notes[item.gameKey] = applicationContext.getString(R.string.status_kept_zipped, formatBytes(e.needed))
+    }
+
+    /** What to show beside a finished download that did not end the usual way, by game. */
+    private val notes = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     private suspend fun streamZip(item: DownloadEntity, patient: OkHttpClient, config: ServerConfig, staging: File, fresh: Boolean, progress: Progress) {
         val url = container.api.contentUrl(config, item.remoteKey, item.fileName, asZip = true)

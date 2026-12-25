@@ -116,7 +116,7 @@
     <string name="error_timeout">O servidor demorou demais para responder.</string>
     <string name="error_unauthorized">O servidor recusou o login. Verifique os dados ou pareie de novo.</string>
     <string name="error_unknown_host">Esse endereço não foi encontrado. Verifique-o e sua conexão.</string>
-    <string name="error_zip_too_big">Este arquivo fica maior que o permitido ao descompactar. Foi mantido como zip.</string>
+    <string name="error_zip_too_big">Não há espaço livre suficiente para descompactar este arquivo.</string>
     <string name="exit_title">Sair do aplicativo?</string>
     <string name="export_config">Exportar configurações</string>
     <string name="export_config_detail">Salva fontes, prateleiras e favoritos em um arquivo para outro dispositivo.</string>
@@ -317,6 +317,7 @@
     <string name="status_downloading">Baixando</string>
     <string name="status_extracting">Extraindo</string>
     <string name="status_failed">Falhou</string>
+    <string name="status_kept_zipped">Mantido como zip: descompactar precisa de %1$s de espaço livre</string>
     <string name="status_queued">Na fila</string>
     <string name="storage_granted">Acesso a arquivos permitido</string>
     <string name="storage_granted_detail">Os jogos são salvos direto na sua pasta de ROMs.</string>

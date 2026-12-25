@@ -116,7 +116,7 @@
     <string name="error_timeout">サーバーの応答に時間がかかりすぎました。</string>
     <string name="error_unauthorized">サーバーがサインインを拒否しました。ログイン情報を確認するか、再度ペアリングしてください。</string>
     <string name="error_unknown_host">そのアドレスが見つかりません。アドレスと接続を確認してください。</string>
-    <string name="error_zip_too_big">このアーカイブは展開後のサイズが上限を超えるため、zipのまま保存しました。</string>
+    <string name="error_zip_too_big">このアーカイブを展開する空き容量が足りません。</string>
     <string name="exit_title">アプリを終了しますか？</string>
     <string name="export_config">設定をエクスポート</string>
     <string name="export_config_detail">ソース、シェルフ、お気に入りを別の端末用にファイルへ保存します。</string>
@@ -317,6 +317,7 @@
     <string name="status_downloading">ダウンロード中</string>
     <string name="status_extracting">展開中</string>
     <string name="status_failed">失敗</string>
+    <string name="status_kept_zipped">ZIPのまま保存: 展開には %1$s の空き容量が必要です</string>
     <string name="status_queued">待機中</string>
     <string name="storage_granted">ファイルアクセス許可済み</string>
     <string name="storage_granted_detail">ゲームはROMフォルダーに直接保存されます。</string>

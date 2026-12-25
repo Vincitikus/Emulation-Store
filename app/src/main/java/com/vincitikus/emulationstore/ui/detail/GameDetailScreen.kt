@@ -420,6 +420,8 @@ fun downloadLine(download: DownloadEntity): String {
             DownloadStatus.Cancelled -> R.string.status_cancelled
         },
     )
+    // A finished download with something to tell (a zip kept packed) says that in place of "Completed".
+    if (download.status == DownloadStatus.Completed && !download.error.isNullOrBlank()) return download.error
     return listOfNotNull(
         status,
         when {

@@ -116,7 +116,7 @@
     <string name="error_timeout">Le serveur a mis trop de temps à répondre.</string>
     <string name="error_unauthorized">Le serveur a refusé la connexion. Vérifiez les identifiants ou refaites l\'association.</string>
     <string name="error_unknown_host">Adresse introuvable. Vérifiez-la ainsi que votre connexion.</string>
-    <string name="error_zip_too_big">Cette archive dépasse la taille autorisée une fois décompressée. Elle reste en zip.</string>
+    <string name="error_zip_too_big">Il n\'y a pas assez d\'espace libre pour décompresser cette archive.</string>
     <string name="exit_title">Quitter l\'application ?</string>
     <string name="export_config">Exporter les paramètres</string>
     <string name="export_config_detail">Enregistre les sources, étagères et favoris dans un fichier pour un autre appareil.</string>
@@ -317,6 +317,7 @@
     <string name="status_downloading">Téléchargement</string>
     <string name="status_extracting">Extraction</string>
     <string name="status_failed">Échec</string>
+    <string name="status_kept_zipped">Conservé en zip : la décompression demande %1$s d\'espace libre</string>
     <string name="status_queued">En attente</string>
     <string name="storage_granted">Accès aux fichiers autorisé</string>
     <string name="storage_granted_detail">Les jeux sont enregistrés directement dans votre dossier de ROM.</string>

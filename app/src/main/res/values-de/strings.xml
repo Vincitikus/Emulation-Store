@@ -116,7 +116,7 @@
     <string name="error_timeout">Der Server hat zu lange nicht geantwortet.</string>
     <string name="error_unauthorized">Der Server hat die Anmeldung abgelehnt. Prüfe die Zugangsdaten oder kopple neu.</string>
     <string name="error_unknown_host">Diese Adresse wurde nicht gefunden. Prüfe sie und deine Verbindung.</string>
-    <string name="error_zip_too_big">Dieses Archiv ist entpackt größer als erlaubt. Es bleibt eine Zip-Datei.</string>
+    <string name="error_zip_too_big">Zum Entpacken dieses Archivs ist nicht genug Speicher frei.</string>
     <string name="exit_title">App beenden?</string>
     <string name="export_config">Einstellungen exportieren</string>
     <string name="export_config_detail">Quellen, Regale und Favoriten für ein anderes Gerät in einer Datei speichern.</string>
@@ -317,6 +317,7 @@
     <string name="status_downloading">Lädt herunter</string>
     <string name="status_extracting">Entpacke</string>
     <string name="status_failed">Fehlgeschlagen</string>
+    <string name="status_kept_zipped">Als ZIP behalten: Zum Entpacken werden %1$s freier Speicher benötigt</string>
     <string name="status_queued">In Warteschlange</string>
     <string name="storage_granted">Dateizugriff erlaubt</string>
     <string name="storage_granted_detail">Spiele werden direkt in deinem ROM-Ordner gespeichert.</string>

@@ -117,7 +117,7 @@
     <string name="error_timeout">The server took too long to answer.</string>
     <string name="error_unauthorized">The server rejected the sign-in. Check the login or pair again.</string>
     <string name="error_unknown_host">That address could not be found. Check it and your connection.</string>
-    <string name="error_zip_too_big">This archive unpacks to more than the app allows. It was kept as a zip.</string>
+    <string name="error_zip_too_big">There is not enough free space to unpack this archive.</string>
     <string name="exit_title">Exit the App?</string>
     <string name="export_config">Export settings</string>
     <string name="export_config_detail">Save sources, shelves and favorites to a file for another device.</string>
@@ -318,6 +318,7 @@
     <string name="status_downloading">Downloading</string>
     <string name="status_extracting">Extracting</string>
     <string name="status_failed">Failed</string>
+    <string name="status_kept_zipped">Kept as a zip: unpacking needs %1$s of free space</string>
     <string name="status_queued">Queued</string>
     <string name="storage_granted">File access allowed</string>
     <string name="storage_granted_detail">Games are saved straight into your ROM folder.</string>

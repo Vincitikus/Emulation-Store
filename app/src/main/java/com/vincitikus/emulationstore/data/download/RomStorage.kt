@@ -71,16 +71,23 @@ object RomStorage {
 
     /**
      * Unpacks [zip] into [destination], refusing entries that would escape it (zip slip).
-     * [onProgress] receives the bytes written so far and may throw to stop. An archive that
-     * unpacks to more than [limit] bytes is refused.
+     * [onProgress] receives the bytes written so far and may throw to stop.
+     *
+     * The archive's own list says how much room it needs. When the storage has less than that
+     * free, nothing is unpacked and [ArchiveTooBigException] says how much is needed.
      */
-    fun extractZip(zip: File, destination: File, limit: Long = MaxExtractedBytes, onProgress: (Long) -> Unit = {}) {
+    fun extractZip(zip: File, destination: File, freeSpace: (File) -> Long = { it.usableSpace }, onProgress: (Long) -> Unit = {}) {
         val root = destination.canonicalFile
         root.mkdirs()
         var written = 0L
         // Read through the archive's list of contents, which copes with every way of writing a zip;
         // reading it front to back fails on archives that RomM makes.
         ZipFile(zip).use { archive ->
+            val needed = archive.entries().asSequence().sumOf { maxOf(it.size, 0L) }
+            if (needed > freeSpace(root)) {
+                root.delete()
+                throw ArchiveTooBigException(needed)
+            }
             val buffer = ByteArray(BufferSize)
             for (entry in archive.entries()) {
                 val out = File(root, entry.name).canonicalFile
@@ -98,7 +105,8 @@ object RomStorage {
                                 if (read < 0) break
                                 sink.write(buffer, 0, read)
                                 written += read
-                                if (written > limit) throw ArchiveTooBigException()
+                                // An archive that holds more than its list admits is not to be trusted.
+                                if (written > needed) throw IOException("The archive is larger than it says")
                                 onProgress(written)
                             }
                         }
@@ -121,6 +129,7 @@ object RomStorage {
             val only = root.listFiles()?.singleOrNull()?.takeIf { it.isDirectory } ?: break
             root = only
         }
+        matchKeyToDisc(root)
         val children = root.listFiles().orEmpty()
         if (children.isEmpty()) throw IOException("The archive is empty.")
         val single = children.singleOrNull()
@@ -135,8 +144,19 @@ object RomStorage {
         return target
     }
 
-    /** Zip bombs stop here: no archive may unpack to more than this. */
-    const val MaxExtractedBytes = 8L * 1024 * 1024 * 1024
+    /**
+     * A disc image that comes with its key as the only other file: emulators look for the key
+     * under the image's own name, so a key called something else is renamed to match.
+     */
+    fun matchKeyToDisc(folder: File) {
+        val files = folder.listFiles()?.takeIf { it.size == 2 && it.all(File::isFile) } ?: return
+        val disc = files.singleOrNull { it.extension.equals("iso", ignoreCase = true) } ?: return
+        val key = files.singleOrNull { it.extension.lowercase() in KeyExtensions } ?: return
+        if (key.nameWithoutExtension == disc.nameWithoutExtension) return
+        key.renameTo(File(folder, disc.nameWithoutExtension + "." + key.extension))
+    }
+
+    private val KeyExtensions = setOf("key", "dkey")
     const val PartSuffix = ".part"
     const val StagingSuffix = ".staging"
     private const val BufferSize = 64 * 1024
