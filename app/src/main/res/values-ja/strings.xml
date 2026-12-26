@@ -15,6 +15,7 @@
     <string name="action_download">ダウンロード</string>
     <string name="action_exit">終了</string>
     <string name="action_favorite">お気に入り</string>
+    <string name="action_install">インストール</string>
     <string name="action_keep_packed">圧縮のまま</string>
     <string name="action_next">次へ</string>
     <string name="action_not_now">今はしない</string>
@@ -30,6 +31,7 @@
     <string name="action_skip">スキップ</string>
     <string name="action_unfavorite">お気に入り解除</string>
     <string name="action_unpack">展開する</string>
+    <string name="action_update">更新</string>
     <string name="add_ftp_detail">FTP/FTPSサーバー。本体ごとに1フォルダー。</string>
     <string name="add_local_detail">この端末のフォルダーにあるゲームを表示します。</string>
     <string name="add_local_only">ローカルのゲームのみ</string>
@@ -44,6 +46,8 @@
     <string name="app_log_cleared">アプリログを消去しました。</string>
     <string name="auto_sync">自動同期</string>
     <string name="auto_sync_detail">アプリを3回開くごと、および週に1回</string>
+    <string name="beta_updates">ベータ版</string>
+    <string name="beta_updates_detail">このアプリとエミュレーターのテスト版も表示</string>
     <string name="bios_files">BIOSファイル</string>
     <string name="bios_folder">BIOSフォルダー</string>
     <string name="bios_missing">未取得</string>
@@ -136,6 +140,19 @@
     <string name="empty_installed">まだ何もインストールされていません。ダウンロードしたゲームがここに表示されます。</string>
     <string name="empty_shelf">このシェルフは空です。ルールを追加するか、ゲームのページから追加してください。</string>
     <string name="emulator_ask">プレイ時に確認</string>
+    <string name="emulators_add">追加</string>
+    <string name="emulators_address">プロジェクトのアドレス</string>
+    <string name="emulators_address_hint">github.com/owner/project</string>
+    <string name="emulators_checking">確認中…</string>
+    <string name="emulators_detail">エミュレーターとこのアプリをインストール・更新</string>
+    <string name="emulators_installed">インストール済み %s</string>
+    <string name="emulators_latest">最新 %s</string>
+    <string name="emulators_no_release">リリースなし</string>
+    <string name="emulators_not_a_project">プロジェクトのアドレスではありません。</string>
+    <string name="emulators_not_installed">未インストール</string>
+    <string name="emulators_pick_file">インストーラーを選択</string>
+    <string name="emulators_title">エミュレーター</string>
+    <string name="emulators_up_to_date">最新</string>
     <string name="error_bios_checksum">BIOSファイル %1$s は破損しています。チェックサムがソースの値と一致しません。ファイルは削除されました。もう一度ダウンロードしてください。</string>
     <string name="error_cant_create_folder">フォルダー %1$s を作成できませんでした。設定でファイルアクセスを確認してください。</string>
     <string name="error_cant_save">ダウンロードは完了しましたが、保存先へ移動できませんでした。</string>
@@ -288,6 +305,7 @@
     <string name="settings_look">外観</string>
     <string name="settings_sync">ライブラリの同期</string>
     <string name="settings_trouble">トラブルシューティング</string>
+    <string name="settings_updates">アップデート</string>
     <string name="setup_access_allowed">アクセス許可済み</string>
     <string name="setup_allow_access">アクセスを許可</string>
     <string name="setup_bios_layout_text">ネットワーク共有・FTP・WebフォルダーではBIOSファイルをこのように配置します</string>
@@ -430,6 +448,11 @@
     <string name="unzip_reason_emulator_needs">%s がインストールされており、圧縮されたゲームを開けません。</string>
     <string name="unzip_reason_emulator_opens">%s がインストールされており、圧縮されたままゲームを開けるので容量を節約できます。</string>
     <string name="unzip_reason_rar">エミュレーターは .rar ファイルを開けません。</string>
+    <string name="update_available">アップデートがあります</string>
+    <string name="update_available_text">Emulation Store %s が公開されました。</string>
+    <string name="update_checks">アプリの更新を確認</string>
+    <string name="update_checks_detail">1日1回、アプリを開いたとき</string>
+    <string name="update_not_now">後で</string>
     <string name="vibration">バイブレーション</string>
     <string name="vibration_detail">決定や戻る操作で短く振動します。</string>
     <string name="view_app_log">アプリログを表示</string>

@@ -90,6 +90,19 @@ data class UserPrefs(
     val biosOfferDeclined: Set<String> = emptySet(),
     /** Consoles for which the user was asked, and answered, whether packed games are unpacked. */
     val unzipAsked: Set<String> = emptySet(),
+    /** Look for a new version of the app once a day. */
+    val updateChecks: Boolean = true,
+    /** Count test versions as updates, for this app and for emulators. */
+    val betaUpdates: Boolean = false,
+    val updatesCheckedAt: Long = 0,
+    /** The version the person said "not now" to; it is not offered again. */
+    val updateSkipped: String? = null,
+    /** Apps the person added to the Emulators page by their project's address. */
+    val addedApps: List<com.vincitikus.emulationstore.data.updates.Installable> = emptyList(),
+    /** The package each added app turned out to be, by its id. */
+    val addedPackages: Map<String, List<String>> = emptyMap(),
+    /** Which of a release's installers was picked for an app, by its id. */
+    val installerKinds: Map<String, String> = emptyMap(),
     /** The emulator each console's games are started in, by console id and emulator id. */
     val emulators: Map<String, String> = emptyMap(),
 )

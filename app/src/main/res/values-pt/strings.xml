@@ -15,6 +15,7 @@
     <string name="action_download">Baixar</string>
     <string name="action_exit">Sair</string>
     <string name="action_favorite">Favoritar</string>
+    <string name="action_install">Instalar</string>
     <string name="action_keep_packed">Manter compactado</string>
     <string name="action_next">Avançar</string>
     <string name="action_not_now">Agora não</string>
@@ -30,6 +31,7 @@
     <string name="action_skip">Saltar</string>
     <string name="action_unfavorite">Desfavoritar</string>
     <string name="action_unpack">Descompactar</string>
+    <string name="action_update">Atualizar</string>
     <string name="add_ftp_detail">Um servidor FTP ou FTPS, com uma pasta por console.</string>
     <string name="add_local_detail">Mostra jogos que já estão em uma pasta deste dispositivo.</string>
     <string name="add_local_only">Somente jogos locais</string>
@@ -44,6 +46,8 @@
     <string name="app_log_cleared">O registro do app foi limpo.</string>
     <string name="auto_sync">Sincronização automática</string>
     <string name="auto_sync_detail">A cada terceira abertura do app e uma vez por semana</string>
+    <string name="beta_updates">Versões Beta</string>
+    <string name="beta_updates_detail">Oferecer também versões de teste, para este app e emuladores</string>
     <string name="bios_files">Arquivos de BIOS</string>
     <string name="bios_folder">Pasta de BIOS</string>
     <string name="bios_missing">Ausente</string>
@@ -136,6 +140,19 @@
     <string name="empty_installed">Nada instalado ainda. Os jogos baixados aparecem aqui.</string>
     <string name="empty_shelf">Esta prateleira está vazia. Adicione regras ou jogos pelas páginas deles.</string>
     <string name="emulator_ask">Perguntar ao jogar</string>
+    <string name="emulators_add">Adicionar</string>
+    <string name="emulators_address">Endereço Do Projeto</string>
+    <string name="emulators_address_hint">github.com/owner/project</string>
+    <string name="emulators_checking">Verificando…</string>
+    <string name="emulators_detail">Instalar e atualizar emuladores e este app</string>
+    <string name="emulators_installed">Instalado: %s</string>
+    <string name="emulators_latest">Mais recente: %s</string>
+    <string name="emulators_no_release">Nenhuma versão encontrada</string>
+    <string name="emulators_not_a_project">Isso não é um endereço de projeto.</string>
+    <string name="emulators_not_installed">Não instalado</string>
+    <string name="emulators_pick_file">Escolha Um Instalador</string>
+    <string name="emulators_title">Emuladores</string>
+    <string name="emulators_up_to_date">Atualizado</string>
     <string name="error_bios_checksum">O arquivo de BIOS %1$s chegou corrompido: a soma de verificação não corresponde à informada pela fonte. Ele foi excluído. Tente baixar novamente.</string>
     <string name="error_cant_create_folder">Não foi possível criar a pasta %1$s. Verifique o acesso a arquivos nas Configurações.</string>
     <string name="error_cant_save">O download terminou, mas não pôde ser movido para o lugar.</string>
@@ -288,6 +305,7 @@
     <string name="settings_look">Aparência</string>
     <string name="settings_sync">Sincronização da biblioteca</string>
     <string name="settings_trouble">Solução de problemas</string>
+    <string name="settings_updates">Atualizações</string>
     <string name="setup_access_allowed">Acesso permitido</string>
     <string name="setup_allow_access">Permitir acesso</string>
     <string name="setup_bios_layout_text">Compartilhamentos de rede, FTP e pastas web devem guardar os arquivos de BIOS assim</string>
@@ -430,6 +448,11 @@
     <string name="unzip_reason_emulator_needs">%s está instalado e não abre jogos compactados.</string>
     <string name="unzip_reason_emulator_opens">%s está instalado e abre jogos compactados como estão, o que economiza espaço.</string>
     <string name="unzip_reason_rar">Emuladores não abrem arquivos .rar.</string>
+    <string name="update_available">Atualização Disponível</string>
+    <string name="update_available_text">Emulation Store %s foi lançado.</string>
+    <string name="update_checks">Buscar Atualizações Do App</string>
+    <string name="update_checks_detail">Uma vez por dia, ao abrir o app</string>
+    <string name="update_not_now">Agora Não</string>
     <string name="vibration">Vibração</string>
     <string name="vibration_detail">Uma vibração curta ao selecionar ou voltar.</string>
     <string name="view_app_log">Ver Registro do App</string>

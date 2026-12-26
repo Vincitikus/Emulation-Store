@@ -15,6 +15,7 @@
     <string name="action_download">Télécharger</string>
     <string name="action_exit">Quitter</string>
     <string name="action_favorite">Favori</string>
+    <string name="action_install">Installer</string>
     <string name="action_keep_packed">Garder compressé</string>
     <string name="action_next">Suivant</string>
     <string name="action_not_now">Pas maintenant</string>
@@ -30,6 +31,7 @@
     <string name="action_skip">Passer</string>
     <string name="action_unfavorite">Retirer des favoris</string>
     <string name="action_unpack">Décompresser</string>
+    <string name="action_update">Mettre À Jour</string>
     <string name="add_ftp_detail">Un serveur FTP ou FTPS, avec un dossier par console.</string>
     <string name="add_local_detail">Affiche les jeux déjà présents dans un dossier de cet appareil.</string>
     <string name="add_local_only">Jeux locaux uniquement</string>
@@ -44,6 +46,8 @@
     <string name="app_log_cleared">Le journal de l\'app a été effacé.</string>
     <string name="auto_sync">Synchronisation automatique</string>
     <string name="auto_sync_detail">À chaque troisième ouverture de l\'app et une fois par semaine</string>
+    <string name="beta_updates">Versions Bêta</string>
+    <string name="beta_updates_detail">Proposer aussi les versions de test, pour cette app et les émulateurs</string>
     <string name="bios_files">Fichiers BIOS</string>
     <string name="bios_folder">Dossier BIOS</string>
     <string name="bios_missing">Manquant</string>
@@ -136,6 +140,19 @@
     <string name="empty_installed">Rien d\'installé pour l\'instant. Les jeux téléchargés apparaissent ici.</string>
     <string name="empty_shelf">Cette étagère est vide. Ajoutez des règles ou des jeux depuis leurs pages.</string>
     <string name="emulator_ask">Demander au lancement</string>
+    <string name="emulators_add">Ajouter</string>
+    <string name="emulators_address">Adresse Du Projet</string>
+    <string name="emulators_address_hint">github.com/owner/project</string>
+    <string name="emulators_checking">Vérification…</string>
+    <string name="emulators_detail">Installer et mettre à jour les émulateurs et cette app</string>
+    <string name="emulators_installed">Installé : %s</string>
+    <string name="emulators_latest">Dernière : %s</string>
+    <string name="emulators_no_release">Aucune version trouvée</string>
+    <string name="emulators_not_a_project">Ce n\'est pas une adresse de projet.</string>
+    <string name="emulators_not_installed">Non installé</string>
+    <string name="emulators_pick_file">Choisir Un Installeur</string>
+    <string name="emulators_title">Émulateurs</string>
+    <string name="emulators_up_to_date">À Jour</string>
     <string name="error_bios_checksum">Le fichier BIOS %1$s est arrivé endommagé : sa somme de contrôle ne correspond pas à celle indiquée par la source. Il a été supprimé. Réessayez le téléchargement.</string>
     <string name="error_cant_create_folder">Impossible de créer le dossier %1$s. Vérifiez l\'accès aux fichiers dans les Paramètres.</string>
     <string name="error_cant_save">Le téléchargement est terminé mais n\'a pas pu être déplacé.</string>
@@ -288,6 +305,7 @@
     <string name="settings_look">Apparence</string>
     <string name="settings_sync">Synchronisation de la bibliothèque</string>
     <string name="settings_trouble">Dépannage</string>
+    <string name="settings_updates">Mises À Jour</string>
     <string name="setup_access_allowed">Accès autorisé</string>
     <string name="setup_allow_access">Autoriser l\'accès</string>
     <string name="setup_bios_layout_text">Les partages réseau, FTP et dossiers web doivent ranger les fichiers BIOS ainsi</string>
@@ -430,6 +448,11 @@
     <string name="unzip_reason_emulator_needs">%s est installé et ne peut pas ouvrir les jeux compressés.</string>
     <string name="unzip_reason_emulator_opens">%s est installé et ouvre les jeux compressés tels quels, ce qui économise de la place.</string>
     <string name="unzip_reason_rar">Les émulateurs ne peuvent pas ouvrir les fichiers .rar.</string>
+    <string name="update_available">Mise À Jour Disponible</string>
+    <string name="update_available_text">Emulation Store %s est disponible.</string>
+    <string name="update_checks">Rechercher Les Mises À Jour</string>
+    <string name="update_checks_detail">Une fois par jour, à l\'ouverture de l\'app</string>
+    <string name="update_not_now">Pas Maintenant</string>
     <string name="vibration">Vibration</string>
     <string name="vibration_detail">Une courte vibration à la sélection et au retour.</string>
     <string name="view_app_log">Afficher le Journal de l\'App</string>

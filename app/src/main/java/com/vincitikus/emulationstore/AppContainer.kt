@@ -98,6 +98,7 @@ class AppContainer(
     val thermal = ThermalGuard.of(context) { settings.current.prefs.slowWhenHot }
 
     val playTimes = com.vincitikus.emulationstore.data.library.PlayTimes(java.io.File(context.filesDir, "play-times.json"))
+    val installer = com.vincitikus.emulationstore.data.updates.AppInstaller(context, httpClient, settings)
     val archivePeek = com.vincitikus.emulationstore.data.download.ArchivePeek(library, gateway, api, httpClient)
     val biosInstaller = BiosInstaller(bios, downloads, settings)
     val extras = com.vincitikus.emulationstore.data.extras.GameExtras(settings, library, gateway, httpClient, downloads)

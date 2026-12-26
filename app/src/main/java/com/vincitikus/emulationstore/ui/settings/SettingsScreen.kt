@@ -37,7 +37,10 @@ import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.InstallMobile
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Thermostat
+import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Vibration
@@ -260,6 +263,12 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
                             else str(R.string.download_covers_detail),
                         ) { if (covers.running) container.covers.cancel() else container.covers.start() }
                         SettingRow(Icons.Filled.EmojiEvents, str(R.string.retro_title), prefs.raUser.ifBlank { str(R.string.retro_not_set) }) { dialog = "retro" }
+                        SectionTitle(str(R.string.settings_updates))
+                        SettingRow(Icons.Filled.SystemUpdate, str(R.string.emulators_title), str(R.string.emulators_detail)) { dialog = "emulators" }
+                        SwitchRow(Icons.Filled.Update, str(R.string.update_checks), str(R.string.update_checks_detail), prefs.updateChecks) { v -> update { it.copy(updateChecks = v) } }
+                        SwitchRow(Icons.Filled.Science, str(R.string.beta_updates), str(R.string.beta_updates_detail), prefs.betaUpdates) { v ->
+                            update { it.copy(betaUpdates = v, updatesCheckedAt = 0, updateSkipped = null) }
+                        }
                         SectionTitle(str(R.string.settings_backup))
                         SettingRow(Icons.Filled.FileUpload, str(R.string.export_config), str(R.string.export_config_detail)) { dialog = "export" }
                         SettingRow(Icons.Filled.FileDownload, str(R.string.import_config), str(R.string.import_config_detail)) {
@@ -323,6 +332,7 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
             { v -> close(); update { it.copy(textPercent = v) } }, ::close,
         )
         "retro" -> RetroAccountDialog(::close)
+        "emulators" -> EmulatorsDialog(::close)
         "certificates" -> CertificatesDialog(container.certificates, ::close)
         "clearLog" -> ConfirmDialog(
             str(R.string.clear_app_log), str(R.string.clear_app_log_confirm), str(R.string.action_clear),

@@ -16,6 +16,7 @@
     <string name="action_download">Download</string>
     <string name="action_exit">Exit</string>
     <string name="action_favorite">Favorite</string>
+    <string name="action_install">Install</string>
     <string name="action_keep_packed">Keep Packed</string>
     <string name="action_next">Next</string>
     <string name="action_not_now">Not Now</string>
@@ -31,6 +32,7 @@
     <string name="action_skip">Skip</string>
     <string name="action_unfavorite">Unfavorite</string>
     <string name="action_unpack">Unpack</string>
+    <string name="action_update">Update</string>
     <string name="add_ftp_detail">An FTP or FTPS server, with one folder per console.</string>
     <string name="add_local_detail">Show games that are already in a folder on this device.</string>
     <string name="add_local_only">Local games only</string>
@@ -45,6 +47,8 @@
     <string name="app_log_cleared">The app log was cleared.</string>
     <string name="auto_sync">Automatic sync</string>
     <string name="auto_sync_detail">Every third time the app opens, and once a week</string>
+    <string name="beta_updates">Beta Versions</string>
+    <string name="beta_updates_detail">Also offer test versions, for this app and emulators</string>
     <string name="bios_files">BIOS Files</string>
     <string name="bios_folder">BIOS Folder</string>
     <string name="bios_missing">Missing</string>
@@ -137,6 +141,19 @@
     <string name="empty_installed">Nothing installed yet. Downloaded games show up here.</string>
     <string name="empty_shelf">This shelf is empty. Add rules, or add games from their pages.</string>
     <string name="emulator_ask">Ask When Playing</string>
+    <string name="emulators_add">Add</string>
+    <string name="emulators_address">Project Address</string>
+    <string name="emulators_address_hint">github.com/owner/project</string>
+    <string name="emulators_checking">Checking…</string>
+    <string name="emulators_detail">Install and update emulators and this app</string>
+    <string name="emulators_installed">Installed %s</string>
+    <string name="emulators_latest">Latest %s</string>
+    <string name="emulators_no_release">No release found</string>
+    <string name="emulators_not_a_project">That is not a project address.</string>
+    <string name="emulators_not_installed">Not installed</string>
+    <string name="emulators_pick_file">Pick An Installer</string>
+    <string name="emulators_title">Emulators</string>
+    <string name="emulators_up_to_date">Up To Date</string>
     <string name="error_bios_checksum">The BIOS file %1$s arrived damaged: its checksum does not match the one the source lists. It was deleted. Try downloading it again.</string>
     <string name="error_cant_create_folder">Could not create the folder %1$s. Check file access in Settings.</string>
     <string name="error_cant_save">The download finished but could not be moved into place.</string>
@@ -289,6 +306,7 @@
     <string name="settings_look">Appearance</string>
     <string name="settings_sync">Library sync</string>
     <string name="settings_trouble">Troubleshooting</string>
+    <string name="settings_updates">Updates</string>
     <string name="setup_access_allowed">Access Allowed</string>
     <string name="setup_allow_access">Allow Access</string>
     <string name="setup_bios_layout_text">Network Shares, FTP And Web Folders Should Keep BIOS Files Like This</string>
@@ -431,6 +449,11 @@
     <string name="unzip_reason_emulator_needs">%s is installed and cannot open packed games.</string>
     <string name="unzip_reason_emulator_opens">%s is installed and opens packed games as they are, which saves space.</string>
     <string name="unzip_reason_rar">Emulators cannot open .rar files.</string>
+    <string name="update_available">Update Available</string>
+    <string name="update_available_text">Emulation Store %s is out.</string>
+    <string name="update_checks">Check For App Updates</string>
+    <string name="update_checks_detail">Once a day, when the app opens</string>
+    <string name="update_not_now">Not Now</string>
     <string name="vibration">Vibration</string>
     <string name="vibration_detail">A short buzz when you select or go back.</string>
     <string name="view_app_log">View App Log</string>

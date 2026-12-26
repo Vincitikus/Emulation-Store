@@ -116,6 +116,7 @@ class MainActivity : ComponentActivity() {
                             // The keyboard pushes the app up instead of covering it, and lets it down again when it closes.
                             .imePadding()) {
                         AppNavHost()
+                        com.vincitikus.emulationstore.ui.settings.UpdatePrompt()
                     }
                 }
             }
@@ -130,6 +131,7 @@ class MainActivity : ComponentActivity() {
         container.installed.refresh()
         container.sync.startOnOpen()
         container.playTimes.returned()
+        container.installer.cameBack()
     }
 
     override fun onStop() {
