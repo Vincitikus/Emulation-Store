@@ -38,6 +38,14 @@ class DownloadRepository(
 
     fun observe(gameKey: String): Flow<DownloadEntity?> = dao.observe(gameKey)
 
+    /** What suits [system]'s packed games on this device, going by the file and the emulators installed here. */
+    fun advice(system: String, fileName: String): UnzipAdvice.Advice =
+        UnzipAdvice.advise(system, fileName) { name -> runCatching { context.packageManager.getPackageInfo(name, 0) }.isSuccess }
+
+    /** Whether a packed game of [system] is unpacked: the user's choice for the console, else the [advice]. */
+    fun unpacks(system: String, fileName: String): Boolean =
+        settings.current.options(system).autoExtract ?: advice(system, fileName).unpack
+
     /**
      * Adds a game to the queue from the best source that has it, or re-queues it after a
      * failure or cancel. Returns false when no remote source offers the game.
@@ -61,7 +69,7 @@ class DownloadRepository(
                 fileName = copy.row.fileName,
                 targetPath = RomStorage.target(current, game.system, copy.row.fileName).absolutePath,
                 isFolder = copy.row.isFolder,
-                extract = rommFolder || (!copy.row.isFolder && isArchive && current.options(game.system).autoExtract),
+                extract = rommFolder || (!copy.row.isFolder && isArchive && unpacks(game.system, game.fileName)),
                 status = DownloadStatus.Queued,
                 bytesTotal = copy.row.sizeBytes,
             ),

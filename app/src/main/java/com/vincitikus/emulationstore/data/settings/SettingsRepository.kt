@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.vincitikus.emulationstore.data.model.Source
 import com.vincitikus.emulationstore.data.model.SystemOptions
+import com.vincitikus.emulationstore.data.systems.SystemCatalog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -59,6 +60,8 @@ data class UserPrefs(
     val simultaneousDownloads: Int = 2,
     /** Hold downloads back while the device is hot. */
     val slowWhenHot: Boolean = true,
+    /** How often the app was opened since it last synced because of an opening. */
+    val opensSinceSync: Int = 0,
     /** Show Install in the Updates and DLC lists. Off until an emulator's install has been seen working on a device. */
     val installButtons: Boolean = false,
     val syncTimeoutSeconds: Int = 30,
@@ -85,6 +88,8 @@ data class UserPrefs(
     val librarySort: LibrarySort = LibrarySort.NameAsc,
     /** Systems for which the user turned down downloading BIOS files along with a game. */
     val biosOfferDeclined: Set<String> = emptySet(),
+    /** Consoles for which the user was asked, and answered, whether packed games are unpacked. */
+    val unzipAsked: Set<String> = emptySet(),
 )
 
 data class AppSettings(
@@ -102,6 +107,9 @@ data class AppSettings(
     fun source(id: String): Source? = sources.firstOrNull { it.id == id }
 
     fun options(system: String): SystemOptions = prefs.systems[system] ?: SystemOptions()
+
+    /** Whether a system's zips are unpacked: the user's choice, else what its emulators need. */
+    fun unzips(system: String): Boolean = options(system).autoExtract ?: SystemCatalog.unzipByDefault(system)
 }
 
 /**

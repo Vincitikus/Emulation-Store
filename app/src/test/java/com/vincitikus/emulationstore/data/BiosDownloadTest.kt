@@ -444,7 +444,7 @@ class BiosDownloadTest {
         )
         val dao = container.database.downloads()
         container.settings.updatePrefs { it.copy(systems = mapOf("xbox360" to SystemOptions(autoExtract = true))) }
-        awaitSettings { it.options("xbox360").autoExtract }
+        awaitSettings { it.unzips("xbox360") }
         dao.upsert(queue("xbox360:on"))
         runner.run(dao.claimNext()!!)
         var done = dao.get("xbox360:on")!!
@@ -457,7 +457,7 @@ class BiosDownloadTest {
         // With Unzip off the folder stays as the server has it.
         File(folder, "Arcade Origins (USA).iso").delete()
         container.settings.updatePrefs { it.copy(systems = mapOf("xbox360" to SystemOptions(autoExtract = false))) }
-        awaitSettings { !it.options("xbox360").autoExtract }
+        awaitSettings { !it.unzips("xbox360") }
         dao.upsert(queue("xbox360:off"))
         runner.run(dao.claimNext()!!)
         done = dao.get("xbox360:off")!!

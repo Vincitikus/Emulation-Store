@@ -15,6 +15,7 @@
     <string name="action_download">Baixar</string>
     <string name="action_exit">Sair</string>
     <string name="action_favorite">Favoritar</string>
+    <string name="action_keep_packed">Manter compactado</string>
     <string name="action_next">Avançar</string>
     <string name="action_not_now">Agora não</string>
     <string name="action_pause">Pausar</string>
@@ -27,6 +28,7 @@
     <string name="action_shelves">Prateleiras</string>
     <string name="action_skip">Saltar</string>
     <string name="action_unfavorite">Desfavoritar</string>
+    <string name="action_unpack">Descompactar</string>
     <string name="add_ftp_detail">Um servidor FTP ou FTPS, com uma pasta por console.</string>
     <string name="add_local_detail">Mostra jogos que já estão em uma pasta deste dispositivo.</string>
     <string name="add_local_only">Somente jogos locais</string>
@@ -40,7 +42,7 @@
     <string name="app_log">Registro do App</string>
     <string name="app_log_cleared">O registro do app foi limpo.</string>
     <string name="auto_sync">Sincronização automática</string>
-    <string name="auto_sync_detail">Sempre que a app é aberta e uma vez por semana</string>
+    <string name="auto_sync_detail">A cada terceira abertura do app e uma vez por semana</string>
     <string name="bios_files">Arquivos de BIOS</string>
     <string name="bios_folder">Pasta de BIOS</string>
     <string name="bios_missing">Ausente</string>
@@ -82,10 +84,8 @@
     <string name="console_extras_default">Voltar para ao lado da pasta de jogos</string>
     <string name="console_extras_folder">Pasta de atualizações e DLC</string>
     <string name="console_folder">Nome da pasta</string>
-    <string name="console_folder_hint">Dentro de %1$s</string>
     <string name="console_games_default">Voltar à pasta de ROM</string>
     <string name="console_games_folder">Pasta de jogos</string>
-    <string name="console_games_folder_default">Dentro da pasta de ROM. Escolhe qualquer pasta, também noutro armazenamento.</string>
     <string name="consoles">Consoles</string>
     <string name="consoles_subtitle">Pasta e opções de descompactação por console</string>
     <string name="controller_buttons">Botões do controle</string>
@@ -233,6 +233,7 @@
     <string name="qr_scanned">QR code lido: código de pareamento %1$s para %2$s. Pressione Salvar para concluir.</string>
     <string name="qr_use_pair_code">Use o método Código de pareamento e digite o código que o RomM mostra.</string>
     <string name="quick_menu">Menu rápido</string>
+    <string name="recommended">%s (recomendado)</string>
     <string name="reset_app">Redefinir App</string>
     <string name="reset_app_confirm">Tudo o que o app armazenou será removido e a configuração recomeça. Os jogos baixados ficam na sua pasta de ROMs.</string>
     <string name="reset_app_detail">Remove fontes, prateleiras, favoritos e configurações.</string>
@@ -410,6 +411,14 @@
     <string name="text_size_largest">Muito grande</string>
     <string name="text_size_normal">Normal</string>
     <string name="text_size_small">Pequeno</string>
+    <string name="unzip_ask_later">Este jogo vem compactado. Sua escolha vale para este console e pode ser mudada em Configurações > Consoles.</string>
+    <string name="unzip_ask_title">Descompactar jogos de %s?</string>
+    <string name="unzip_reason_arcade">Jogos de arcade só funcionam compactados.</string>
+    <string name="unzip_reason_console_needs">Os emuladores deste console precisam do jogo descompactado.</string>
+    <string name="unzip_reason_console_opens">Os emuladores deste console abrem jogos compactados como estão, o que economiza espaço.</string>
+    <string name="unzip_reason_emulator_needs">%s está instalado e não abre jogos compactados.</string>
+    <string name="unzip_reason_emulator_opens">%s está instalado e abre jogos compactados como estão, o que economiza espaço.</string>
+    <string name="unzip_reason_rar">Emuladores não abrem arquivos .rar.</string>
     <string name="vibration">Vibração</string>
     <string name="vibration_detail">Uma vibração curta ao selecionar ou voltar.</string>
     <string name="view_app_log">Ver Registro do App</string>

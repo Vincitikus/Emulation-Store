@@ -15,6 +15,7 @@
     <string name="action_download">下载</string>
     <string name="action_exit">退出</string>
     <string name="action_favorite">收藏</string>
+    <string name="action_keep_packed">保持压缩</string>
     <string name="action_next">下一步</string>
     <string name="action_not_now">暂不</string>
     <string name="action_pause">暂停</string>
@@ -27,6 +28,7 @@
     <string name="action_shelves">书架</string>
     <string name="action_skip">跳过</string>
     <string name="action_unfavorite">取消收藏</string>
+    <string name="action_unpack">解压</string>
     <string name="add_ftp_detail">FTP 或 FTPS 服务器，每个主机一个文件夹。</string>
     <string name="add_local_detail">显示此设备文件夹中已有的游戏。</string>
     <string name="add_local_only">仅本地游戏</string>
@@ -40,7 +42,7 @@
     <string name="app_log">应用日志</string>
     <string name="app_log_cleared">应用日志已清除。</string>
     <string name="auto_sync">自动同步</string>
-    <string name="auto_sync_detail">每次打开应用时以及每周一次</string>
+    <string name="auto_sync_detail">每第三次打开应用时,以及每周一次</string>
     <string name="bios_files">BIOS 文件</string>
     <string name="bios_folder">BIOS 文件夹</string>
     <string name="bios_missing">缺失</string>
@@ -82,10 +84,8 @@
     <string name="console_extras_default">恢复到游戏文件夹旁边</string>
     <string name="console_extras_folder">更新和 DLC 文件夹</string>
     <string name="console_folder">文件夹名称</string>
-    <string name="console_folder_hint">位于 %1$s 内</string>
     <string name="console_games_default">恢复到 ROM 文件夹内</string>
     <string name="console_games_folder">游戏文件夹</string>
-    <string name="console_games_folder_default">位于 ROM 文件夹内。可选择任意文件夹，包括其他存储。</string>
     <string name="consoles">主机</string>
     <string name="consoles_subtitle">各主机的文件夹与解压选项</string>
     <string name="controller_buttons">手柄按键</string>
@@ -233,6 +233,7 @@
     <string name="qr_scanned">已读取二维码：%2$s 的配对码 %1$s。按“保存”完成配对。</string>
     <string name="qr_use_pair_code">请改用“配对码”方式，输入 RomM 显示的配对码。</string>
     <string name="quick_menu">快捷菜单</string>
+    <string name="recommended">%s(推荐)</string>
     <string name="reset_app">重置应用</string>
     <string name="reset_app_confirm">应用保存的所有内容将被移除，并重新开始设置。已下载的游戏仍保留在 ROM 文件夹中。</string>
     <string name="reset_app_detail">移除来源、书架、收藏和设置。</string>
@@ -410,6 +411,14 @@
     <string name="text_size_largest">特大</string>
     <string name="text_size_normal">标准</string>
     <string name="text_size_small">小</string>
+    <string name="unzip_ask_later">这个游戏是压缩包。你的选择会保存给这台主机,可在 设置 > 主机 中更改。</string>
+    <string name="unzip_ask_title">解压 %s 游戏吗？</string>
+    <string name="unzip_reason_arcade">街机游戏只能以压缩包形式运行。</string>
+    <string name="unzip_reason_console_needs">这台主机的模拟器需要解压后的游戏。</string>
+    <string name="unzip_reason_console_opens">这台主机的模拟器可直接打开压缩的游戏,更省空间。</string>
+    <string name="unzip_reason_emulator_needs">已安装 %s,它无法打开压缩的游戏。</string>
+    <string name="unzip_reason_emulator_opens">已安装 %s,它可直接打开压缩的游戏,更省空间。</string>
+    <string name="unzip_reason_rar">模拟器无法打开 .rar 文件。</string>
     <string name="vibration">振动</string>
     <string name="vibration_detail">选择或返回时短暂振动。</string>
     <string name="view_app_log">查看应用日志</string>

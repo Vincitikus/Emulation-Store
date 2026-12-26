@@ -68,6 +68,14 @@ class DownloadRulesTest {
         assertFalse(File(temp.root, "game.staging").exists())
     }
 
+    @Test fun aReadmeBesideAGameIsNotKept() {
+        val system = temp.newFolder("3ds")
+        val placed = RomStorage.installExtracted(unzip("0042 - Kirby.3ds", "readme.txt"), system, "Kirby Battle Royale (USA)")
+        assertEquals(File(system, "Kirby Battle Royale (USA).3ds"), placed)
+        assertEquals("0042 - Kirby.3ds", placed.readText())
+        assertEquals(listOf("Kirby Battle Royale (USA).3ds"), system.list()!!.toList())
+    }
+
     @Test fun aKeyBesideItsDiscImageTakesTheImagesName() {
         val system = temp.newFolder("ps3")
         val placed = RomStorage.installExtracted(unzip("Game (USA).iso", "BLUS12345.dkey"), system, "Game (USA)")
@@ -149,5 +157,22 @@ class DownloadRulesTest {
             assertEquals("/roms/gba/", request.url.encodedPath)
             assertEquals(okhttp3.Credentials.basic("player", "pw"), request.headers["Authorization"])
         }
+    }
+
+    @Test fun unpackingIsRecommendedFromTheFileTheConsoleAndTheEmulatorsInstalled() {
+        fun advise(system: String, file: String, vararg installed: String) =
+            com.vincitikus.emulationstore.data.download.UnzipAdvice.advise(system, file) { it in installed }.let { "${it.unpack} ${it.reason} ${it.emulator}" }
+        // A cartridge game stays packed, and RetroArch is named when it is there to open it.
+        assertEquals("false ConsoleOpensPacked null", advise("snes", "Game.zip"))
+        assertEquals("false EmulatorOpensPacked RetroArch", advise("snes", "Game.7z", "com.retroarch.aarch64"))
+        // No emulator opens a .rar.
+        assertEquals("true RarNeedsUnpacking null", advise("snes", "Game.rar", "com.retroarch"))
+        // Disc games are unpacked, and an installed emulator that needs it is the reason given.
+        assertEquals("true ConsoleNeedsFiles null", advise("psx", "Game.zip", "com.retroarch"))
+        assertEquals("true EmulatorNeedsFiles DuckStation", advise("psx", "Game.zip", "com.github.stenzek.duckstation", "com.retroarch"))
+        assertEquals("true EmulatorNeedsFiles Eden", advise("switch-2", "Game.zip", "dev.eden.eden_emulator"))
+        // An arcade set is never unpacked, whatever it is packed with.
+        assertEquals("false ArcadeSet null", advise("arcade", "pacman.zip", "com.retroarch"))
+        assertEquals("false ArcadeSet null", advise("arcade", "pacman.rar"))
     }
 }

@@ -320,6 +320,13 @@ class ScreenshotTest {
         shoot("05-library-shelf", "Donkey Kong") { LibraryScreen(null, shelf.id, {}, {}, {}, {}) }
     }
 
+    @Test fun collectionShelf() {
+        val keys = runBlocking { container.library.library.first { it?.games?.isNotEmpty() == true }!!.games.take(6).map { it.key } }
+        runBlocking { container.shelves.mirrorCollections("romm", mapOf("c7" to ("Couch Co-op" to keys))) }
+        val shelf = runBlocking { container.shelves.all().first { it.name == "Couch Co-op" } }
+        shoot("05-collection-shelf", "Couch Co-op") { LibraryScreen(null, shelf.id, {}, {}, {}, {}) }
+    }
+
     @Test fun systemGames() = shoot("06-console-games", "Chrono Trigger") { LibraryScreen("snes", null, {}, {}, {}, {}) }
 
     @Test fun systemGamesPlayStation() {
@@ -531,6 +538,15 @@ class ScreenshotTest {
         compose.waitForIdle()
         compose.onNodeWithText("Download Selected", useUnmergedTree = true).assertExists()
         save("07-game-updates")
+    }
+
+    @Test fun unzipQuestion() {
+        shootPopup("07-unzip-question", "Unpack PlayStation Games?") {
+            com.vincitikus.emulationstore.ui.detail.UnzipQuestionDialog(
+                "PlayStation",
+                com.vincitikus.emulationstore.data.download.UnzipAdvice.Advice(true, com.vincitikus.emulationstore.data.download.UnzipAdvice.Reason.EmulatorNeedsFiles, "DuckStation"),
+            ) {}
+        }
     }
 
     @Test fun largeText() {

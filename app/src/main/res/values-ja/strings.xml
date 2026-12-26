@@ -15,6 +15,7 @@
     <string name="action_download">ダウンロード</string>
     <string name="action_exit">終了</string>
     <string name="action_favorite">お気に入り</string>
+    <string name="action_keep_packed">圧縮のまま</string>
     <string name="action_next">次へ</string>
     <string name="action_not_now">今はしない</string>
     <string name="action_pause">一時停止</string>
@@ -27,6 +28,7 @@
     <string name="action_shelves">シェルフ</string>
     <string name="action_skip">スキップ</string>
     <string name="action_unfavorite">お気に入り解除</string>
+    <string name="action_unpack">展開する</string>
     <string name="add_ftp_detail">FTP/FTPSサーバー。本体ごとに1フォルダー。</string>
     <string name="add_local_detail">この端末のフォルダーにあるゲームを表示します。</string>
     <string name="add_local_only">ローカルのゲームのみ</string>
@@ -40,7 +42,7 @@
     <string name="app_log">アプリログ</string>
     <string name="app_log_cleared">アプリログを消去しました。</string>
     <string name="auto_sync">自動同期</string>
-    <string name="auto_sync_detail">アプリを開くたび、および週に1回</string>
+    <string name="auto_sync_detail">アプリを3回開くごと、および週に1回</string>
     <string name="bios_files">BIOSファイル</string>
     <string name="bios_folder">BIOSフォルダー</string>
     <string name="bios_missing">未取得</string>
@@ -82,10 +84,8 @@
     <string name="console_extras_default">ゲームフォルダーの隣に戻す</string>
     <string name="console_extras_folder">アップデートとDLCのフォルダー</string>
     <string name="console_folder">フォルダー名</string>
-    <string name="console_folder_hint">%1$s の中</string>
     <string name="console_games_default">ROMフォルダー内に戻す</string>
     <string name="console_games_folder">ゲームフォルダー</string>
-    <string name="console_games_folder_default">ROMフォルダー内。別のストレージを含め、任意のフォルダーを選べます。</string>
     <string name="consoles">本体</string>
     <string name="consoles_subtitle">本体ごとのフォルダーと展開の設定</string>
     <string name="controller_buttons">コントローラーのボタン</string>
@@ -233,6 +233,7 @@
     <string name="qr_scanned">QRコードを読み取りました：%2$s のペアリングコード %1$s。保存を押してペアリングを完了します。</string>
     <string name="qr_use_pair_code">代わりに「ペアリングコード」を選び、RomMに表示されたコードを入力してください。</string>
     <string name="quick_menu">クイックメニュー</string>
+    <string name="recommended">%s(おすすめ)</string>
     <string name="reset_app">アプリをリセット</string>
     <string name="reset_app_confirm">アプリが保存したものをすべて削除し、初期設定からやり直します。ダウンロードしたゲームはROMフォルダーに残ります。</string>
     <string name="reset_app_detail">ソース、シェルフ、お気に入り、設定を削除します。</string>
@@ -410,6 +411,14 @@
     <string name="text_size_largest">特大</string>
     <string name="text_size_normal">標準</string>
     <string name="text_size_small">小</string>
+    <string name="unzip_ask_later">このゲームは圧縮されています。選択はこの本体に保存され、設定 > 本体で変更できます。</string>
+    <string name="unzip_ask_title">%s のゲームを展開しますか？</string>
+    <string name="unzip_reason_arcade">アーケードゲームは圧縮されたままでのみ動作します。</string>
+    <string name="unzip_reason_console_needs">この本体のエミュレーターには展開されたゲームが必要です。</string>
+    <string name="unzip_reason_console_opens">この本体のエミュレーターは圧縮されたままゲームを開けるので容量を節約できます。</string>
+    <string name="unzip_reason_emulator_needs">%s がインストールされており、圧縮されたゲームを開けません。</string>
+    <string name="unzip_reason_emulator_opens">%s がインストールされており、圧縮されたままゲームを開けるので容量を節約できます。</string>
+    <string name="unzip_reason_rar">エミュレーターは .rar ファイルを開けません。</string>
     <string name="vibration">バイブレーション</string>
     <string name="vibration_detail">決定や戻る操作で短く振動します。</string>
     <string name="view_app_log">アプリログを表示</string>

@@ -15,6 +15,7 @@
     <string name="action_download">Herunterladen</string>
     <string name="action_exit">Beenden</string>
     <string name="action_favorite">Favorit</string>
+    <string name="action_keep_packed">Gepackt lassen</string>
     <string name="action_next">Weiter</string>
     <string name="action_not_now">Nicht jetzt</string>
     <string name="action_pause">Pausieren</string>
@@ -27,6 +28,7 @@
     <string name="action_shelves">Regale</string>
     <string name="action_skip">Überspringen</string>
     <string name="action_unfavorite">Favorit entfernen</string>
+    <string name="action_unpack">Entpacken</string>
     <string name="add_ftp_detail">Ein FTP- oder FTPS-Server, mit einem Ordner pro Konsole.</string>
     <string name="add_local_detail">Zeigt Spiele, die bereits in einem Ordner auf diesem Gerät liegen.</string>
     <string name="add_local_only">Nur lokale Spiele</string>
@@ -40,7 +42,7 @@
     <string name="app_log">App-Protokoll</string>
     <string name="app_log_cleared">Das App-Protokoll wurde geleert.</string>
     <string name="auto_sync">Automatischer Abgleich</string>
-    <string name="auto_sync_detail">Bei jedem Öffnen der App und einmal pro Woche</string>
+    <string name="auto_sync_detail">Bei jedem dritten Öffnen der App und einmal pro Woche</string>
     <string name="bios_files">BIOS-Dateien</string>
     <string name="bios_folder">BIOS-Ordner</string>
     <string name="bios_missing">Fehlt</string>
@@ -82,10 +84,8 @@
     <string name="console_extras_default">Zurück neben den Spieleordner</string>
     <string name="console_extras_folder">Ordner für Updates und DLC</string>
     <string name="console_folder">Ordnername</string>
-    <string name="console_folder_hint">In %1$s</string>
     <string name="console_games_default">Zurück in den ROM-Ordner</string>
     <string name="console_games_folder">Spieleordner</string>
-    <string name="console_games_folder_default">Im ROM-Ordner. Wähle einen beliebigen Ordner, auch auf einem anderen Speicher.</string>
     <string name="consoles">Konsolen</string>
     <string name="consoles_subtitle">Ordner- und Entpackoptionen je Konsole</string>
     <string name="controller_buttons">Controller-Tasten</string>
@@ -233,6 +233,7 @@
     <string name="qr_scanned">QR-Code gelesen: Kopplungscode %1$s für %2$s. Drücke Speichern, um die Kopplung abzuschließen.</string>
     <string name="qr_use_pair_code">Verwende stattdessen die Methode „Kopplungscode“ und gib den Code ein, den RomM anzeigt.</string>
     <string name="quick_menu">Schnellmenü</string>
+    <string name="recommended">%s (empfohlen)</string>
     <string name="reset_app">App Zurücksetzen</string>
     <string name="reset_app_confirm">Alles, was die App gespeichert hat, wird entfernt und die Einrichtung beginnt neu. Heruntergeladene Spiele bleiben in deinem ROM-Ordner.</string>
     <string name="reset_app_detail">Entfernt Quellen, Regale, Favoriten und Einstellungen.</string>
@@ -410,6 +411,14 @@
     <string name="text_size_largest">Sehr groß</string>
     <string name="text_size_normal">Normal</string>
     <string name="text_size_small">Klein</string>
+    <string name="unzip_ask_later">Dieses Spiel kommt gepackt. Deine Wahl gilt für diese Konsole und lässt sich unter Einstellungen > Konsolen ändern.</string>
+    <string name="unzip_ask_title">%s-Spiele entpacken?</string>
+    <string name="unzip_reason_arcade">Arcade-Spiele funktionieren nur gepackt.</string>
+    <string name="unzip_reason_console_needs">Emulatoren für diese Konsole brauchen das Spiel entpackt.</string>
+    <string name="unzip_reason_console_opens">Emulatoren für diese Konsole öffnen gepackte Spiele direkt, das spart Platz.</string>
+    <string name="unzip_reason_emulator_needs">%s ist installiert und kann gepackte Spiele nicht öffnen.</string>
+    <string name="unzip_reason_emulator_opens">%s ist installiert und öffnet gepackte Spiele direkt, das spart Platz.</string>
+    <string name="unzip_reason_rar">Emulatoren können keine .rar-Dateien öffnen.</string>
     <string name="vibration">Vibration</string>
     <string name="vibration_detail">Kurzes Vibrieren beim Auswählen und Zurückgehen.</string>
     <string name="view_app_log">App-Protokoll Anzeigen</string>

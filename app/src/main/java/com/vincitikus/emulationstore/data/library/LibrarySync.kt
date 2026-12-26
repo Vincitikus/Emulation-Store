@@ -76,14 +76,24 @@ class LibrarySync(
         job = scope.launch { run(onlySystem, onlySource) }
     }
 
+    private var lastOpenAt = 0L
+
     /**
-     * Syncs when the app comes to the front, unless automatic sync is off. Coming back from a
-     * file picker or the camera within a few minutes is not a new opening.
+     * Counts the app coming to the front and syncs at every third opening, unless automatic sync
+     * is off. A library that was never synced is synced at once. Coming back from a file picker
+     * or the camera within a few minutes is not a new opening.
      */
     fun startOnOpen(now: Long = System.currentTimeMillis()) {
         val prefs = settings.current.prefs
         if (prefs.autoSyncMinutes <= 0 || settings.current.enabledSources.isEmpty()) return
-        if (now - prefs.lastSyncAt >= ReopenGapMs) start()
+        if (now - lastOpenAt < ReopenGapMs) return
+        lastOpenAt = now
+        val opens = prefs.opensSinceSync + 1
+        val due = opens >= OpensPerSync || prefs.lastSyncAt == 0L
+        scope.launch {
+            settings.updatePrefs { it.copy(opensSinceSync = if (due) 0 else opens) }
+            if (due) start()
+        }
     }
 
     suspend fun run(onlySystem: String? = null, onlySource: String? = null) = lock.withLock {
@@ -244,6 +254,7 @@ class LibrarySync(
     companion object {
         /** Coming back to the app sooner than this after a sync does not sync again. */
         const val ReopenGapMs = 5 * 60_000L
+        const val OpensPerSync = 3
 
         fun systemOf(platform: Platform): String =
             SystemCatalog.find(platform.slug, platform.fsSlug)?.slug ?: platform.slug.lowercase().ifBlank { platform.fsSlug.lowercase() }

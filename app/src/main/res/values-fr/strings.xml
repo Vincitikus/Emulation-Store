@@ -15,6 +15,7 @@
     <string name="action_download">Télécharger</string>
     <string name="action_exit">Quitter</string>
     <string name="action_favorite">Favori</string>
+    <string name="action_keep_packed">Garder compressé</string>
     <string name="action_next">Suivant</string>
     <string name="action_not_now">Pas maintenant</string>
     <string name="action_pause">Pause</string>
@@ -27,6 +28,7 @@
     <string name="action_shelves">Étagères</string>
     <string name="action_skip">Passer</string>
     <string name="action_unfavorite">Retirer des favoris</string>
+    <string name="action_unpack">Décompresser</string>
     <string name="add_ftp_detail">Un serveur FTP ou FTPS, avec un dossier par console.</string>
     <string name="add_local_detail">Affiche les jeux déjà présents dans un dossier de cet appareil.</string>
     <string name="add_local_only">Jeux locaux uniquement</string>
@@ -40,7 +42,7 @@
     <string name="app_log">Journal de l\'App</string>
     <string name="app_log_cleared">Le journal de l\'app a été effacé.</string>
     <string name="auto_sync">Synchronisation automatique</string>
-    <string name="auto_sync_detail">À chaque ouverture de l\'app et une fois par semaine</string>
+    <string name="auto_sync_detail">À chaque troisième ouverture de l\'app et une fois par semaine</string>
     <string name="bios_files">Fichiers BIOS</string>
     <string name="bios_folder">Dossier BIOS</string>
     <string name="bios_missing">Manquant</string>
@@ -82,10 +84,8 @@
     <string name="console_extras_default">Revenir à côté du dossier des jeux</string>
     <string name="console_extras_folder">Dossier des mises à jour et DLC</string>
     <string name="console_folder">Nom du dossier</string>
-    <string name="console_folder_hint">Dans %1$s</string>
     <string name="console_games_default">Revenir dans le dossier des ROM</string>
     <string name="console_games_folder">Dossier des jeux</string>
-    <string name="console_games_folder_default">Dans le dossier des ROM. Choisissez n\'importe quel dossier, même sur un autre stockage.</string>
     <string name="consoles">Consoles</string>
     <string name="consoles_subtitle">Dossier et options de décompression par console</string>
     <string name="controller_buttons">Boutons de la manette</string>
@@ -233,6 +233,7 @@
     <string name="qr_scanned">QR code lu : code d\'association %1$s pour %2$s. Appuyez sur Enregistrer pour terminer.</string>
     <string name="qr_use_pair_code">Utilisez plutôt la méthode Code d\'association et saisissez le code affiché par RomM.</string>
     <string name="quick_menu">Menu rapide</string>
+    <string name="recommended">%s (recommandé)</string>
     <string name="reset_app">Réinitialiser l\'Application</string>
     <string name="reset_app_confirm">Tout ce que l\'application a enregistré sera supprimé et la configuration recommencera. Les jeux téléchargés restent dans votre dossier de ROM.</string>
     <string name="reset_app_detail">Supprime les sources, étagères, favoris et paramètres.</string>
@@ -410,6 +411,14 @@
     <string name="text_size_largest">Très grand</string>
     <string name="text_size_normal">Normal</string>
     <string name="text_size_small">Petit</string>
+    <string name="unzip_ask_later">Ce jeu arrive compressé. Votre choix est gardé pour cette console et peut être changé dans Réglages > Consoles.</string>
+    <string name="unzip_ask_title">Décompresser les jeux %s ?</string>
+    <string name="unzip_reason_arcade">Les jeux d\'arcade ne fonctionnent que compressés.</string>
+    <string name="unzip_reason_console_needs">Les émulateurs de cette console ont besoin du jeu décompressé.</string>
+    <string name="unzip_reason_console_opens">Les émulateurs de cette console ouvrent les jeux compressés tels quels, ce qui économise de la place.</string>
+    <string name="unzip_reason_emulator_needs">%s est installé et ne peut pas ouvrir les jeux compressés.</string>
+    <string name="unzip_reason_emulator_opens">%s est installé et ouvre les jeux compressés tels quels, ce qui économise de la place.</string>
+    <string name="unzip_reason_rar">Les émulateurs ne peuvent pas ouvrir les fichiers .rar.</string>
     <string name="vibration">Vibration</string>
     <string name="vibration_detail">Une courte vibration à la sélection et au retour.</string>
     <string name="view_app_log">Afficher le Journal de l\'App</string>

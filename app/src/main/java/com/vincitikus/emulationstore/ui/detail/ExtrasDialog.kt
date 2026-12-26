@@ -55,7 +55,7 @@ import com.vincitikus.emulationstore.ui.theme.Neon
 
 /** The emulator that finds updates and DLC by itself once their folder is added to it, by console. */
 private fun scanningEmulator(system: String): String? = when (system) {
-    "switch", "switch2" -> "Eden"
+    "switch", "switch-2" -> "Eden"
     "wiiu" -> "Cemu"
     else -> null
 }

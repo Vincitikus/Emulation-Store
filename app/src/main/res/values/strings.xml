@@ -16,6 +16,7 @@
     <string name="action_download">Download</string>
     <string name="action_exit">Exit</string>
     <string name="action_favorite">Favorite</string>
+    <string name="action_keep_packed">Keep Packed</string>
     <string name="action_next">Next</string>
     <string name="action_not_now">Not Now</string>
     <string name="action_pause">Pause</string>
@@ -28,6 +29,7 @@
     <string name="action_shelves">Shelves</string>
     <string name="action_skip">Skip</string>
     <string name="action_unfavorite">Unfavorite</string>
+    <string name="action_unpack">Unpack</string>
     <string name="add_ftp_detail">An FTP or FTPS server, with one folder per console.</string>
     <string name="add_local_detail">Show games that are already in a folder on this device.</string>
     <string name="add_local_only">Local games only</string>
@@ -41,7 +43,7 @@
     <string name="app_log">App Log</string>
     <string name="app_log_cleared">The app log was cleared.</string>
     <string name="auto_sync">Automatic sync</string>
-    <string name="auto_sync_detail">Every time the app opens, and once a week</string>
+    <string name="auto_sync_detail">Every third time the app opens, and once a week</string>
     <string name="bios_files">BIOS Files</string>
     <string name="bios_folder">BIOS Folder</string>
     <string name="bios_missing">Missing</string>
@@ -83,10 +85,8 @@
     <string name="console_extras_default">Back Beside The Games Folder</string>
     <string name="console_extras_folder">Updates And DLC Folder</string>
     <string name="console_folder">Folder name</string>
-    <string name="console_folder_hint">Inside %1$s</string>
     <string name="console_games_default">Back Inside The ROM Folder</string>
     <string name="console_games_folder">Games Folder</string>
-    <string name="console_games_folder_default">Inside the ROM folder. Pick any folder, also on another storage.</string>
     <string name="consoles">Consoles</string>
     <string name="consoles_subtitle">Folder and unzip options for each console</string>
     <string name="controller_buttons">Controller Buttons</string>
@@ -234,6 +234,7 @@
     <string name="qr_scanned">QR code read: pairing code %1$s for %2$s. Press Save to finish pairing.</string>
     <string name="qr_use_pair_code">Use the Pairing Code method instead and type the code RomM shows.</string>
     <string name="quick_menu">Quick Menu</string>
+    <string name="recommended">%s (Recommended)</string>
     <string name="reset_app">Reset App</string>
     <string name="reset_app_confirm">Everything the app stored will be removed and setup starts again. Games you downloaded stay in your ROM folder.</string>
     <string name="reset_app_detail">Removes sources, shelves, favorites and settings.</string>
@@ -411,6 +412,14 @@
     <string name="text_size_largest">Largest</string>
     <string name="text_size_normal">Normal</string>
     <string name="text_size_small">Small</string>
+    <string name="unzip_ask_later">This game comes packed. Your choice is kept for this console and can be changed in Settings > Consoles.</string>
+    <string name="unzip_ask_title">Unpack %s Games?</string>
+    <string name="unzip_reason_arcade">Arcade games only work packed.</string>
+    <string name="unzip_reason_console_needs">Emulators for this console need the game unpacked.</string>
+    <string name="unzip_reason_console_opens">Emulators for this console open packed games as they are, which saves space.</string>
+    <string name="unzip_reason_emulator_needs">%s is installed and cannot open packed games.</string>
+    <string name="unzip_reason_emulator_opens">%s is installed and opens packed games as they are, which saves space.</string>
+    <string name="unzip_reason_rar">Emulators cannot open .rar files.</string>
     <string name="vibration">Vibration</string>
     <string name="vibration_detail">A short buzz when you select or go back.</string>
     <string name="view_app_log">View App Log</string>

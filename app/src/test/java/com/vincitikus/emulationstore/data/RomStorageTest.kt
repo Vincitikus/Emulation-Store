@@ -58,6 +58,16 @@ class RomStorageTest {
         assertEquals(File(root, "Xbox/Game.staging"), RomStorage.onDisk(File(RomStorage.onDisk(File(root, "xbox")), "Game.staging")))
     }
 
+    @Test fun zipsAreUnpackedWhereEmulatorsNeedItUnlessTheUserSaysOtherwise() {
+        val plain = AppSettings(UserPrefs(), emptyList())
+        listOf("ngc", "wiiu", "xbox", "xbox360", "dc", "ps2", "psp", "3ds", "switch-2").forEach { assertTrue(it, plain.unzips(it)) }
+        // Cartridge and arcade emulators read zips; Vita3K installs a game from its zip.
+        listOf("snes", "gba", "n64", "arcade", "psvita", "unknown-system").forEach { assertFalse(it, plain.unzips(it)) }
+        val chosen = AppSettings(UserPrefs(systems = mapOf("ngc" to SystemOptions(autoExtract = false), "snes" to SystemOptions(autoExtract = true))), emptyList())
+        assertFalse(chosen.unzips("ngc"))
+        assertTrue(chosen.unzips("snes"))
+    }
+
     @Test fun findsInstalledGamesUnderAnotherExtension() {
         val root = tmp.newFolder("ROMs2")
         val settings = AppSettings(UserPrefs(romRoot = root.path), emptyList())

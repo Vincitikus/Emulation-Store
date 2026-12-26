@@ -47,6 +47,10 @@ import androidx.compose.foundation.layout.size
 import com.vincitikus.emulationstore.ui.components.NeonPopup
 import com.vincitikus.emulationstore.data.ra.GameAchievements
 import com.vincitikus.emulationstore.data.ra.Achievement
+import com.vincitikus.emulationstore.data.download.Archives
+import com.vincitikus.emulationstore.data.download.UnzipAdvice
+import com.vincitikus.emulationstore.data.model.SystemOptions
+import kotlinx.coroutines.flow.first
 import com.vincitikus.emulationstore.data.extras.ExtraFile
 import com.vincitikus.emulationstore.data.extras.ExtraKind
 import com.vincitikus.emulationstore.data.util.AppLog
@@ -69,6 +73,7 @@ import androidx.lifecycle.viewModelScope
 import com.vincitikus.emulationstore.ui.components.PadDialog
 import com.vincitikus.emulationstore.AppContainer
 import com.vincitikus.emulationstore.R
+import com.vincitikus.emulationstore.ui.components.PopupChoice
 import com.vincitikus.emulationstore.data.db.DownloadEntity
 import com.vincitikus.emulationstore.data.db.DownloadStatus
 import com.vincitikus.emulationstore.data.db.GameDetail
@@ -153,7 +158,36 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
     private fun otherVersions(game: LibraryGame, library: Library): List<LibraryGame> =
         library.games.filter { it.system == game.system && it.sortKey == game.sortKey && it.key != game.key }
 
+    /** The console's first packed game: asked once whether such games are unpacked, with what the app recommends. */
+    val unzipQuestion = MutableStateFlow<UnzipAdvice.Advice?>(null)
+
     fun download(notOffered: String) {
+        val game = ui.value.game ?: return
+        val current = container.settings.current
+        if (!game.isFolder && Archives.isArchive(game.fileName) && current.options(game.system).autoExtract == null && game.system !in current.prefs.unzipAsked) {
+            unzipQuestion.value = container.downloads.advice(game.system, game.fileName)
+            return
+        }
+        start(notOffered)
+    }
+
+    /** The answer to [unzipQuestion]: [unpack], or null to decide another time and go by the recommendation. */
+    fun answerUnzip(unpack: Boolean?, notOffered: String) {
+        val game = ui.value.game ?: return
+        unzipQuestion.value = null
+        viewModelScope.launch {
+            if (unpack != null) {
+                container.settings.updatePrefs {
+                    it.copy(systems = it.systems + (game.system to (it.systems[game.system] ?: SystemOptions()).copy(autoExtract = unpack)), unzipAsked = it.unzipAsked + game.system)
+                }
+                // The queue reads the choice from the settings, which hear of it a moment later.
+                container.settings.settings.first { it.options(game.system).autoExtract == unpack }
+            }
+            start(notOffered)
+        }
+    }
+
+    private fun start(notOffered: String) {
         val game = ui.value.game ?: return
         viewModelScope.launch {
             if (container.downloads.enqueue(game)) {
@@ -239,11 +273,12 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     val settings by LocalContainer.current.settings.settings.collectAsState()
     val retro = LocalContainer.current.retro
     val biosOffer by vm.biosOffer.offer.collectAsState()
+    val unzipQuestion by vm.unzipQuestion.collectAsState()
     val notOffered = str(R.string.detail_no_source)
     val shareTitle = str(R.string.action_share)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
-    PadHandler(enabled = !confirmDelete && !shelfPicker && biosOffer == null && achievement == null && extrasOpen == null) {
+    PadHandler(enabled = !confirmDelete && !shelfPicker && biosOffer == null && achievement == null && extrasOpen == null && unzipQuestion == null) {
         when (it) {
             PadButton.Select -> vm.toggleFavorite()
             PadButton.X -> onDownloads()
@@ -440,6 +475,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
         emptyText = str(R.string.shelves_none),
     )
     biosOffer?.let { BiosOfferDialog(it, vm.biosOffer::accept, vm.biosOffer::decline) }
+    unzipQuestion?.let { advice -> UnzipQuestionDialog(ui.game?.systemName.orEmpty(), advice) { answer -> vm.answerUnzip(answer, notOffered) } }
     achievement?.let { one ->
         NeonPopup(
             one.title, onDismiss = { achievement = null },
@@ -531,4 +567,31 @@ private fun ActionButton(icon: ImageVector, label: String, modifier: Modifier = 
         Icon(icon, null, tint = tint, modifier = Modifier.padding(end = 8.dp))
         Text(label, color = tint, style = MaterialTheme.typography.labelLarge)
     }
+}
+
+/**
+ * Asked at a console's first packed download: unpack such games, or keep them packed? The
+ * recommended answer is on the confirm button with the reason above it; Back decides another
+ * time and goes by the recommendation for this one game.
+ */
+@Composable
+fun UnzipQuestionDialog(systemName: String, advice: UnzipAdvice.Advice, onAnswer: (Boolean?) -> Unit) {
+    val reason = when (advice.reason) {
+        UnzipAdvice.Reason.ArcadeSet -> str(R.string.unzip_reason_arcade)
+        UnzipAdvice.Reason.RarNeedsUnpacking -> str(R.string.unzip_reason_rar)
+        UnzipAdvice.Reason.EmulatorNeedsFiles -> str(R.string.unzip_reason_emulator_needs, advice.emulator.orEmpty())
+        UnzipAdvice.Reason.ConsoleNeedsFiles -> str(R.string.unzip_reason_console_needs)
+        UnzipAdvice.Reason.EmulatorOpensPacked -> str(R.string.unzip_reason_emulator_opens, advice.emulator.orEmpty())
+        UnzipAdvice.Reason.ConsoleOpensPacked -> str(R.string.unzip_reason_console_opens)
+    }
+    val unpack = str(R.string.action_unpack)
+    val keep = str(R.string.action_keep_packed)
+    NeonPopup(
+        str(R.string.unzip_ask_title, systemName), onDismiss = { onAnswer(null) },
+        confirm = PopupChoice(PadButton.A, str(R.string.recommended, if (advice.unpack) unpack else keep)) { onAnswer(advice.unpack) },
+        extras = listOf(PopupChoice(PadButton.X, if (advice.unpack) keep else unpack) { onAnswer(!advice.unpack) }),
+        backLabel = str(R.string.action_not_now),
+        text = reason + "\n" + str(R.string.unzip_ask_later),
+        maxWidth = 600.dp,
+    )
 }

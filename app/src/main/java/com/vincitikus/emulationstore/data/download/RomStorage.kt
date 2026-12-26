@@ -144,7 +144,8 @@ object RomStorage {
         matchKeyToDisc(root)
         val children = root.listFiles().orEmpty()
         if (children.isEmpty()) throw IOException("The archive is empty.")
-        val single = children.singleOrNull()
+        // A readme packed beside a game does not make it a game of several files.
+        val single = children.singleOrNull() ?: children.filterNot(::isNote).singleOrNull()?.takeIf(File::isFile)
         val from = single ?: root
         val name = if (single != null && single.extension.isNotEmpty()) "$baseName.${single.extension}" else baseName
         val target = File(systemDir, safeName(name))
@@ -168,6 +169,9 @@ object RomStorage {
         key.renameTo(File(folder, disc.nameWithoutExtension + "." + key.extension))
     }
 
+    private fun isNote(file: File): Boolean = file.isFile && file.extension.lowercase() in NoteExtensions
+
+    private val NoteExtensions = setOf("txt", "nfo", "diz", "url")
     private val KeyExtensions = setOf("key", "dkey")
     const val PartSuffix = ".part"
     const val StagingSuffix = ".staging"

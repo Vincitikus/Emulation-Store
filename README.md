@@ -22,7 +22,7 @@ A controller-first Android store front for your game collection. Connect a self-
 - **Game lists:** All / Installed / Favorites tabs plus your own shelves, search, sort, five cover sizes, and filters for region, language and source in All Games.
 - **Shelves:** your own collections, filled by rules ("title contains mario", "everything on GBA") and by hand, in the order you choose.
 - **Game pages:** cover, description, genres, release date, developer, regions, size, screenshots, other versions, and which sources have the game.
-- **Downloads:** a background queue with several downloads at once, speed and progress, pause and resume, automatic retries, free-space check, and optional unpacking of zip, 7z and rar per console. Downloads slow down when the device gets hot.
+- **Downloads:** a background queue with several downloads at once, speed and progress, pause and resume, automatic retries, free-space check, and unpacking of zip, 7z and rar per console: on by default where emulators need it, with a recommendation at the first packed download. Downloads slow down when the device gets hot.
 - **Collections:** the collections on a RomM server show up as shelves, and Download All on a shelf gets the whole collection.
 - **RetroAchievements:** add your account to see each game's achievement badges on its page.
 - **Private HTTPS:** add your server's own certificate, or a certificate that identifies your device, in Settings.

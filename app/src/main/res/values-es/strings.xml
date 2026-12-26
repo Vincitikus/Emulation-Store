@@ -15,6 +15,7 @@
     <string name="action_download">Descargar</string>
     <string name="action_exit">Salir</string>
     <string name="action_favorite">Favorito</string>
+    <string name="action_keep_packed">Dejar comprimido</string>
     <string name="action_next">Siguiente</string>
     <string name="action_not_now">Ahora no</string>
     <string name="action_pause">Pausar</string>
@@ -27,6 +28,7 @@
     <string name="action_shelves">Estantes</string>
     <string name="action_skip">Omitir</string>
     <string name="action_unfavorite">Quitar favorito</string>
+    <string name="action_unpack">Descomprimir</string>
     <string name="add_ftp_detail">Un servidor FTP o FTPS, con una carpeta por consola.</string>
     <string name="add_local_detail">Muestra juegos que ya están en una carpeta de este dispositivo.</string>
     <string name="add_local_only">Solo juegos locales</string>
@@ -40,7 +42,7 @@
     <string name="app_log">Registro de la App</string>
     <string name="app_log_cleared">Se borró el registro de la app.</string>
     <string name="auto_sync">Sincronización automática</string>
-    <string name="auto_sync_detail">Cada vez que se abre la app y una vez por semana</string>
+    <string name="auto_sync_detail">Cada tercera vez que se abre la app y una vez por semana</string>
     <string name="bios_files">Archivos BIOS</string>
     <string name="bios_folder">Carpeta de BIOS</string>
     <string name="bios_missing">Falta</string>
@@ -82,10 +84,8 @@
     <string name="console_extras_default">Volver junto a la carpeta de juegos</string>
     <string name="console_extras_folder">Carpeta de actualizaciones y DLC</string>
     <string name="console_folder">Nombre de la carpeta</string>
-    <string name="console_folder_hint">Dentro de %1$s</string>
     <string name="console_games_default">Volver a la carpeta de ROM</string>
     <string name="console_games_folder">Carpeta de juegos</string>
-    <string name="console_games_folder_default">Dentro de la carpeta de ROM. Elige cualquier carpeta, también en otro almacenamiento.</string>
     <string name="consoles">Consolas</string>
     <string name="consoles_subtitle">Carpeta y opciones de descompresión por consola</string>
     <string name="controller_buttons">Botones del mando</string>
@@ -233,6 +233,7 @@
     <string name="qr_scanned">Código QR leído: código de emparejamiento %1$s para %2$s. Pulsa Guardar para terminar.</string>
     <string name="qr_use_pair_code">Usa el método Código de emparejamiento y escribe el código que muestra RomM.</string>
     <string name="quick_menu">Menú rápido</string>
+    <string name="recommended">%s (recomendado)</string>
     <string name="reset_app">Restablecer App</string>
     <string name="reset_app_confirm">Se eliminará todo lo que la app guardó y la configuración empezará de nuevo. Los juegos descargados se quedan en tu carpeta de ROM.</string>
     <string name="reset_app_detail">Elimina fuentes, estantes, favoritos y ajustes.</string>
@@ -410,6 +411,14 @@
     <string name="text_size_largest">Muy grande</string>
     <string name="text_size_normal">Normal</string>
     <string name="text_size_small">Pequeño</string>
+    <string name="unzip_ask_later">Este juego viene comprimido. Tu elección se guarda para esta consola y se puede cambiar en Ajustes > Consolas.</string>
+    <string name="unzip_ask_title">¿Descomprimir los juegos de %s?</string>
+    <string name="unzip_reason_arcade">Los juegos arcade solo funcionan comprimidos.</string>
+    <string name="unzip_reason_console_needs">Los emuladores de esta consola necesitan el juego descomprimido.</string>
+    <string name="unzip_reason_console_opens">Los emuladores de esta consola abren los juegos comprimidos tal cual, lo que ahorra espacio.</string>
+    <string name="unzip_reason_emulator_needs">%s está instalado y no puede abrir juegos comprimidos.</string>
+    <string name="unzip_reason_emulator_opens">%s está instalado y abre los juegos comprimidos tal cual, lo que ahorra espacio.</string>
+    <string name="unzip_reason_rar">Los emuladores no pueden abrir archivos .rar.</string>
     <string name="vibration">Vibración</string>
     <string name="vibration_detail">Una vibración corta al seleccionar o volver.</string>
     <string name="view_app_log">Ver Registro de la App</string>

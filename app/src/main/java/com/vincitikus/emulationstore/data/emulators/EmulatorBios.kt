@@ -135,7 +135,7 @@ object EmulatorBios {
     private const val WiiU = "wiiu"
     private const val CemuPackage = "info.cemu.cemu"
     private const val SwitchSuffix = ".user"
-    private val Switch = setOf("switch", "switch2")
+    private val Switch = setOf("switch", "switch-2")
     private val RetroArchPackages = listOf("com.retroarch", "com.retroarch.aarch64", "com.retroarch.ra32")
-    private val NotInRetroArch = setOf("switch", "switch2", "wiiu", "ps3", "psvita", "vita", "xbox", "xbox360", "ps4", "3ds", "n3ds", "wii", "gamecube", "ngc", "gc")
+    private val NotInRetroArch = setOf("switch", "switch-2", "wiiu", "ps3", "psvita", "vita", "xbox", "xbox360", "ps4", "3ds", "n3ds", "wii", "gamecube", "ngc", "gc")
 }

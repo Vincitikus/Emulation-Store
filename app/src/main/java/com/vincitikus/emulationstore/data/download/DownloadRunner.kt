@@ -321,7 +321,7 @@ class DownloadRunner(
      * should be kept as it came.
      */
     private suspend fun unzipInside(item: DownloadEntity, staging: File, target: File, parent: File, progress: Progress): Boolean {
-        if (!container.settings.current.options(item.system).autoExtract) return false
+        if (!container.downloads.unpacks(item.system, "game.zip")) return false
         val zip = staging.listFiles()?.singleOrNull()?.takeIf { it.isFile && Archives.isArchive(it.name) } ?: return false
         dao.setStatus(item.gameKey, DownloadStatus.Extracting)
         val unpacked = File(target.path + ".unzip" + RomStorage.StagingSuffix)

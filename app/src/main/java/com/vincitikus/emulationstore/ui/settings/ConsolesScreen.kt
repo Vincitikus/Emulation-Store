@@ -106,7 +106,7 @@ fun ConsolesScreen(onBack: () -> Unit) {
                             color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    if (options.autoExtract) Pill(str(R.string.console_auto_extract_short), Neon.Magenta)
+                    if (container.downloads.unpacks(system.slug, "game.zip")) Pill(str(R.string.console_auto_extract_short), Neon.Magenta)
                 }
             }
         }
@@ -115,7 +115,7 @@ fun ConsolesScreen(onBack: () -> Unit) {
     editing?.let { system ->
         val options = settings.options(system.slug)
         var folder by remember(system.slug) { mutableStateOf(RomStorage.folderName(settings, system.slug)) }
-        var extract by remember(system.slug) { mutableStateOf(options.autoExtract) }
+        var extract by remember(system.slug) { mutableStateOf(container.downloads.unpacks(system.slug, "game.zip")) }
         var biosFolder by remember(system.slug) { mutableStateOf(options.biosFolder) }
         var gamesFolder by remember(system.slug) { mutableStateOf(options.gamesFolder) }
         var extrasFolder by remember(system.slug) { mutableStateOf(options.extrasFolder) }
@@ -134,7 +134,8 @@ fun ConsolesScreen(onBack: () -> Unit) {
             val name = folder.trim().trim('/')
             scope.launch {
                 container.settings.setSystemOptions(system.slug) {
-                    it.copy(folder = name.ifEmpty { null }, autoExtract = extract, biosFolder = biosFolder, gamesFolder = gamesFolder, extrasFolder = extrasFolder)
+                    it.copy(folder = name.ifEmpty { null }, // Left open while it is what the app would do anyway, so a newly installed emulator can still change it.
+                    autoExtract = extract.takeIf { on -> on != container.downloads.advice(system.slug, "game.zip").unpack }, biosFolder = biosFolder, gamesFolder = gamesFolder, extrasFolder = extrasFolder)
                 }
             }
             editing = null
