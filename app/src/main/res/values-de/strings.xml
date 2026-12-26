@@ -17,6 +17,7 @@
     <string name="action_favorite">Favorit</string>
     <string name="action_install">Installieren</string>
     <string name="action_keep_packed">Gepackt lassen</string>
+    <string name="action_manual">Handbuch</string>
     <string name="action_next">Weiter</string>
     <string name="action_not_now">Nicht jetzt</string>
     <string name="action_pause">Pausieren</string>
@@ -110,10 +111,12 @@
     <string name="detail_modes">Spielmodi</string>
     <string name="detail_no_source">Keine deiner Quellen bietet dieses Spiel gerade an.</string>
     <string name="detail_other_versions">Andere Versionen</string>
+    <string name="detail_play_calendar">Spielkalender</string>
     <string name="detail_players">Spieler</string>
     <string name="detail_publisher">Publisher</string>
     <string name="detail_rating">Bewertung</string>
     <string name="detail_released">Erschienen</string>
+    <string name="detail_reviews">Bewertungen</string>
     <string name="detail_screenshots">Screenshots</string>
     <string name="download_all">Alle herunterladen</string>
     <string name="download_covers">Alle Cover herunterladen</string>
@@ -226,6 +229,7 @@
     <string name="layout_carousel">Karussell</string>
     <string name="layout_grid">Raster</string>
     <string name="library">Alle Spiele</string>
+    <string name="manual_failed">Das Handbuch konnte nicht geöffnet werden. Ein PDF-Betrachter wird benötigt.</string>
     <string name="move_down">Nach unten</string>
     <string name="move_up">Nach oben</string>
     <string name="music">Hintergrundmusik</string>

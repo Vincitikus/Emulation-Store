@@ -17,6 +17,7 @@
     <string name="action_favorite">お気に入り</string>
     <string name="action_install">インストール</string>
     <string name="action_keep_packed">圧縮のまま</string>
+    <string name="action_manual">説明書</string>
     <string name="action_next">次へ</string>
     <string name="action_not_now">今はしない</string>
     <string name="action_pause">一時停止</string>
@@ -110,10 +111,12 @@
     <string name="detail_modes">ゲームモード</string>
     <string name="detail_no_source">現在このゲームを提供しているソースがありません。</string>
     <string name="detail_other_versions">他のバージョン</string>
+    <string name="detail_play_calendar">プレイカレンダー</string>
     <string name="detail_players">プレイ人数</string>
     <string name="detail_publisher">販売</string>
     <string name="detail_rating">評価</string>
     <string name="detail_released">発売日</string>
+    <string name="detail_reviews">レビュー</string>
     <string name="detail_screenshots">スクリーンショット</string>
     <string name="download_all">すべてダウンロード</string>
     <string name="download_covers">すべてのカバーをダウンロード</string>
@@ -226,6 +229,7 @@
     <string name="layout_carousel">カルーセル</string>
     <string name="layout_grid">グリッド</string>
     <string name="library">すべてのゲーム</string>
+    <string name="manual_failed">説明書を開けませんでした。PDFビューアが必要です。</string>
     <string name="move_down">下へ</string>
     <string name="move_up">上へ</string>
     <string name="music">BGM</string>

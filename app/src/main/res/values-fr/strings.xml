@@ -17,6 +17,7 @@
     <string name="action_favorite">Favori</string>
     <string name="action_install">Installer</string>
     <string name="action_keep_packed">Garder compressé</string>
+    <string name="action_manual">Manuel</string>
     <string name="action_next">Suivant</string>
     <string name="action_not_now">Pas maintenant</string>
     <string name="action_pause">Pause</string>
@@ -110,10 +111,12 @@
     <string name="detail_modes">Modes de jeu</string>
     <string name="detail_no_source">Aucune de vos sources ne propose ce jeu pour le moment.</string>
     <string name="detail_other_versions">Autres versions</string>
+    <string name="detail_play_calendar">Calendrier De Jeu</string>
     <string name="detail_players">Joueurs</string>
     <string name="detail_publisher">Éditeur</string>
     <string name="detail_rating">Note</string>
     <string name="detail_released">Sortie</string>
+    <string name="detail_reviews">Avis</string>
     <string name="detail_screenshots">Captures d\'écran</string>
     <string name="download_all">Tout télécharger</string>
     <string name="download_covers">Télécharger toutes les jaquettes</string>
@@ -226,6 +229,7 @@
     <string name="layout_carousel">Carrousel</string>
     <string name="layout_grid">Grille</string>
     <string name="library">Tous les jeux</string>
+    <string name="manual_failed">Le manuel n\'a pas pu être ouvert. Un lecteur PDF est nécessaire.</string>
     <string name="move_down">Descendre</string>
     <string name="move_up">Monter</string>
     <string name="music">Musique de fond</string>

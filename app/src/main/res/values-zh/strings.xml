@@ -17,6 +17,7 @@
     <string name="action_favorite">收藏</string>
     <string name="action_install">安装</string>
     <string name="action_keep_packed">保持压缩</string>
+    <string name="action_manual">说明书</string>
     <string name="action_next">下一步</string>
     <string name="action_not_now">暂不</string>
     <string name="action_pause">暂停</string>
@@ -110,10 +111,12 @@
     <string name="detail_modes">游戏模式</string>
     <string name="detail_no_source">目前没有来源提供该游戏。</string>
     <string name="detail_other_versions">其他版本</string>
+    <string name="detail_play_calendar">游玩日历</string>
     <string name="detail_players">玩家人数</string>
     <string name="detail_publisher">发行商</string>
     <string name="detail_rating">评分</string>
     <string name="detail_released">发行日期</string>
+    <string name="detail_reviews">评价</string>
     <string name="detail_screenshots">截图</string>
     <string name="download_all">全部下载</string>
     <string name="download_covers">下载全部封面</string>
@@ -226,6 +229,7 @@
     <string name="layout_carousel">轮播</string>
     <string name="layout_grid">网格</string>
     <string name="library">全部游戏</string>
+    <string name="manual_failed">无法打开说明书。需要 PDF 阅读器。</string>
     <string name="move_down">下移</string>
     <string name="move_up">上移</string>
     <string name="music">背景音乐</string>

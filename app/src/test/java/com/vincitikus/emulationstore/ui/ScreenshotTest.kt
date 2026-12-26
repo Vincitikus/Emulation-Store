@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -413,7 +415,24 @@ class ScreenshotTest {
         val hour = 3_600_000L
         container.playTimes.started(game.key, now = 1_798_250_000_000 - 3 * hour)
         container.playTimes.returned(now = 1_798_250_000_000 - hour / 3)
+        listOf(2 to 1, 3 to 3, 9 to 1, 10 to 2, 16 to 1, 30 to 4, 31 to 1, 44 to 2).forEach { (daysAgo, hours) ->
+            container.playTimes.started(game.key, now = System.currentTimeMillis() - daysAgo * 24 * hour)
+            container.playTimes.returned(now = System.currentTimeMillis() - daysAgo * 24 * hour + hours * hour / 2)
+        }
         shoot("07-game-play", "Play") { GameDetailScreen(game.key, {}, {}, {}) }
+    }
+
+    @Test fun playCalendar() {
+        val hour = 3_600_000L
+        val now = 1_798_200_000_000L
+        val sittings = listOf(0 to 1, 1 to 3, 2 to 1, 6 to 5, 7 to 2, 9 to 1, 14 to 4, 15 to 1, 21 to 2, 30 to 6, 31 to 1, 37 to 3, 44 to 2, 58 to 1, 59 to 5, 72 to 2, 90 to 1)
+            .map { (daysAgo, halves) -> com.vincitikus.emulationstore.data.library.PlaySession(now - daysAgo * 24 * hour, halves * hour / 2) }
+        shoot("07-play-calendar", "Play Calendar") {
+            androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
+                androidx.compose.material3.Text("Play Calendar")
+                com.vincitikus.emulationstore.ui.detail.PlayCalendar(sittings, Modifier.padding(top = 8.dp), now = now)
+            }
+        }
     }
 
     @Test fun downloads() = shoot("08-downloads", "Advance Wars") { DownloadsScreen({}, {}) }

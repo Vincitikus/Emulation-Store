@@ -487,7 +487,7 @@ class BiosDownloadTest {
         assertEquals(setOf("Kart 8.nsp", "extra"), target.list()!!.toSet())
 
         val source = container.settings.current.source("romm")!!
-        val listed = com.vincitikus.emulationstore.data.extras.RommExtras.fetch(container.httpClient, container.gateway.rommConfig(source), "9")
+        val listed = com.vincitikus.emulationstore.data.extras.RommExtras.fetch(container.httpClient, container.gateway.rommConfig(source), "9").extras
         assertEquals(listOf("Update:Kart 8 [v65536].nsp", "Dlc:Kart 8 Booster.nsp"), listed.map { "${it.kind}:${it.name}" })
 
         val extras = listed.map { com.vincitikus.emulationstore.data.extras.ExtraFile(it.kind, "romm", it.id, it.name, it.size, "switch", name, "Kart 8", null) }

@@ -10,6 +10,7 @@ import com.vincitikus.emulationstore.data.settings.AppSettings
 import com.vincitikus.emulationstore.data.settings.UserPrefs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -43,6 +44,48 @@ class ExtrasTest {
         ],"full_path":"roms/switch/Game"}"""
         val listed = RommExtras.parse(answer.reader())
         assertEquals(listOf("Update 3 a.nsp 30", "Update 2 b.nsp 20", "Dlc 4 pack.nsp 40"), listed.map { "${it.kind} ${it.id} ${it.name} ${it.size}" })
+    }
+
+    @Test fun theManualAndTheServersNotesAreReadWithTheGame() {
+        val answer = """{"id":5,"fs_name":"Game.sfc","fs_path":"roms/snes","path_manual":"roms/7/5/manual/5.pdf","files":[
+            {"id":1,"file_name":"Game.sfc","file_path":"roms/snes","file_size_bytes":10,"category":"game"},
+            {"id":6,"file_name":"Guide.pdf","file_path":"roms/snes/Game/manual","file_size_bytes":5,"category":"manual"},
+            {"id":8,"file_name":"scan.jpg","file_path":"roms/snes/Game/manual","file_size_bytes":5,"category":"manual"}
+        ],"all_user_notes":[
+            {"id":1,"title":"Still Great","content":"Holds up well.","is_public":true,"username":"player","tags":null},
+            {"id":2,"title":"","content":"  ","is_public":true,"username":"other"}
+        ],"rom_user":{"rating":9}}"""
+        val details = RommExtras.details(answer.reader())
+        assertEquals("roms/7/5/manual/5.pdf", details.manualPath)
+        assertEquals("Guide.pdf", details.manualFile?.name)
+        assertEquals(listOf("Still Great|player|Holds up well."), details.notes.map { "${it.title}|${it.author}|${it.text}" })
+        assertTrue(details.extras.isEmpty())
+        // A server that sends none of this is fine too.
+        val bare = RommExtras.details("""{"id":5,"path_manual":"","files":[]}""".reader())
+        assertNull(bare.manualPath)
+        assertNull(bare.manualFile)
+        assertTrue(bare.notes.isEmpty())
+    }
+
+    @Test fun theCalendarAddsUpEachDaysSittingsInWholeWeeks() {
+        val zone = java.util.TimeZone.getTimeZone("UTC")
+        val hour = 3_600_000L
+        // Friday 2026-12-25 12:00 UTC.
+        val now = 1_798_200_000_000L
+        val days = com.vincitikus.emulationstore.ui.detail.playDays(
+            listOf(
+                com.vincitikus.emulationstore.data.library.PlaySession(now - 2 * hour, hour),
+                com.vincitikus.emulationstore.data.library.PlaySession(now - hour / 2, hour / 4),
+                com.vincitikus.emulationstore.data.library.PlaySession(now - 24 * hour, 2 * hour),
+                com.vincitikus.emulationstore.data.library.PlaySession(now - 400 * 24 * hour, hour),
+            ),
+            now, weeks = 4, zone = zone,
+        )
+        assertEquals(28, days.size)
+        val played = days.filter { it.second > 0 }.map { java.time.Instant.ofEpochMilli(it.first).toString().take(10) to it.second }
+        assertEquals(listOf("2026-12-24" to 120, "2026-12-25" to 75), played)
+        // The last week shown is the one today is in.
+        assertTrue(days.last().first > now - 7 * 24 * hour && days.takeLast(7).first().first <= now)
     }
 
     private fun settings(vararg systems: Pair<String, SystemOptions>) =

@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
@@ -51,7 +53,7 @@ import com.vincitikus.emulationstore.data.download.Archives
 import com.vincitikus.emulationstore.data.download.UnzipAdvice
 import com.vincitikus.emulationstore.data.model.SystemOptions
 import kotlinx.coroutines.flow.first
-import com.vincitikus.emulationstore.data.extras.ExtraFile
+import com.vincitikus.emulationstore.data.extras.GamePage
 import com.vincitikus.emulationstore.data.extras.ExtraKind
 import com.vincitikus.emulationstore.data.util.AppLog
 import androidx.compose.material.icons.filled.Extension
@@ -315,6 +317,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     var playWith by remember { mutableStateOf<List<InstalledEmulator>?>(null) }
     val played by LocalContainer.current.playTimes.played.collectAsState()
     val noEmulator = str(R.string.play_no_emulator)
+    val manualFailed = str(R.string.manual_failed)
     val playFailed = context.getString(R.string.play_failed)
     val extras = LocalContainer.current.extras
     val settings by LocalContainer.current.settings.settings.collectAsState()
@@ -348,9 +351,10 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                     val detail = (ui.copies.firstOrNull { it.detail != GameDetail() } ?: ui.copies.firstOrNull())?.detail
                     val primary = remember { FocusRequester() }
                     // Asked once per visit; a source without updates or DLC simply has none to show.
-                    val extraFiles by produceState(emptyList<ExtraFile>(), game.key) {
-                        value = runCatching { extras.list(game) }.onFailure { AppLog.warn("Extras", "Updates and DLC could not be listed", it) }.getOrDefault(emptyList())
+                    val page by produceState(GamePage(), game.key) {
+                        value = runCatching { extras.page(game) }.onFailure { AppLog.warn("Extras", "The game's page on the server could not be read", it) }.getOrDefault(GamePage())
                     }
+                    val extraFiles = page.extras
                     val extraStates by remember(extraFiles) { extras.observe(extraFiles) }.collectAsState(emptyList())
                     LaunchedEffect(Unit) { runCatching { primary.requestFocus() } }
                     Row(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
@@ -432,6 +436,21 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                         str(R.string.extras_count, str(if (kind == ExtraKind.Update) R.string.extras_updates else R.string.extras_dlc), count),
                                     ) { extrasOpen = kind }
                                 }
+                                page.manualUrl?.let { url ->
+                                    ActionButton(Icons.AutoMirrored.Filled.MenuBook, str(R.string.action_manual)) {
+                                        scope.launch {
+                                            val opened = runCatching {
+                                                val file = extras.manual(game, url, java.io.File(context.cacheDir, "manuals"))
+                                                val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file)
+                                                context.startActivity(
+                                                    android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf")
+                                                        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                                                )
+                                            }.onFailure { AppLog.warn("Manual", "The manual could not be opened", it) }
+                                            if (opened.isFailure) vm.say(manualFailed)
+                                        }
+                                    }
+                                }
                                 if (installed && !game.isFolder) ActionButton(Icons.Filled.Share, shareTitle) {
                                     scope.launch { vm.installedFile()?.let { runCatching { shareFile(context, it, shareTitle) } } }
                                 }
@@ -469,6 +488,20 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                         Text(label, color = Neon.TextDim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(130.dp))
                                         Text(value, style = MaterialTheme.typography.bodyMedium)
                                     }
+                                }
+                            }
+                            played[game.key]?.sessions?.takeIf { it.isNotEmpty() }?.let { sittings ->
+                                SectionTitle(str(R.string.detail_play_calendar))
+                                PlayCalendar(sittings, Modifier.padding(top = 8.dp))
+                            }
+                            if (page.notes.isNotEmpty()) {
+                                SectionTitle(str(R.string.detail_reviews))
+                                page.notes.take(5).forEach { note ->
+                                    Text(
+                                        listOf(note.title, note.author).filter { it.isNotBlank() }.joinToString(" · "),
+                                        color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp),
+                                    )
+                                    if (note.text.isNotBlank()) Text(note.text, style = MaterialTheme.typography.bodyMedium, maxLines = 6, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                             if (ui.screenshots.isNotEmpty()) {
