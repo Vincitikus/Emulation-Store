@@ -45,6 +45,17 @@
     <string name="bios_folder">BIOSフォルダー</string>
     <string name="bios_missing">未取得</string>
     <string name="bios_offer_title">BIOSファイルもダウンロードしますか？</string>
+    <string name="bios_place">配置する</string>
+    <string name="bios_place_confirm_folder">%s にコピー · 次の画面で「このフォルダを使用」を押してください</string>
+    <string name="bios_place_copy">%s にコピー</string>
+    <string name="bios_place_done">%1$d 個のファイルを %2$s にコピーしました</string>
+    <string name="bios_place_explained">この本体のBIOSファイルをこのデバイスからエミュレーターへコピーします。エミュレーターのフォルダーの他のものには触れません。</string>
+    <string name="bios_place_failed">そこには書き込めませんでした。</string>
+    <string name="bios_place_import">%1$s: エミュレーター内でファイルをインポートしてください(場所: %2$s)</string>
+    <string name="bios_place_none">この本体のBIOSファイルはまだこのデバイスにありません。</string>
+    <string name="bios_place_pick_ours">%1$s: BIOSフォルダーとしてこれを選んでください: %2$s</string>
+    <string name="bios_place_up_to_date">%s にはすでにこれらのファイルがあります</string>
+    <string name="bios_place_wrong_folder">それはこのエミュレーターのフォルダーではありません。</string>
     <string name="bytes_of">%1$s / %2$s</string>
     <string name="certificate_add_device">デバイスを設定</string>
     <string name="certificate_add_server">サーバーを追加</string>

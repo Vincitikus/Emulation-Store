@@ -45,6 +45,17 @@
     <string name="bios_folder">Carpeta de BIOS</string>
     <string name="bios_missing">Falta</string>
     <string name="bios_offer_title">¿Descargar también los archivos BIOS?</string>
+    <string name="bios_place">Colocar</string>
+    <string name="bios_place_confirm_folder">Copiar a %s · pulsa Usar esta carpeta en la página siguiente</string>
+    <string name="bios_place_copy">Copiar a %s</string>
+    <string name="bios_place_done">%1$d archivos copiados a %2$s</string>
+    <string name="bios_place_explained">Copia los archivos BIOS de esta consola desde este dispositivo a un emulador. No se toca nada más en la carpeta del emulador.</string>
+    <string name="bios_place_failed">No se pudo escribir allí.</string>
+    <string name="bios_place_import">%1$s: importa los archivos dentro del emulador, desde %2$s</string>
+    <string name="bios_place_none">Aún no hay archivos BIOS de esta consola en este dispositivo.</string>
+    <string name="bios_place_pick_ours">%1$s: elige esta carpeta como su carpeta de BIOS: %2$s</string>
+    <string name="bios_place_up_to_date">%s ya tiene estos archivos</string>
+    <string name="bios_place_wrong_folder">Esa no es la carpeta de este emulador.</string>
     <string name="bytes_of">%1$s de %2$s</string>
     <string name="certificate_add_device">Definir dispositivo</string>
     <string name="certificate_add_server">Añadir servidor</string>

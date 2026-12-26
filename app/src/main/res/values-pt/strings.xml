@@ -45,6 +45,17 @@
     <string name="bios_folder">Pasta de BIOS</string>
     <string name="bios_missing">Ausente</string>
     <string name="bios_offer_title">Baixar também os arquivos de BIOS?</string>
+    <string name="bios_place">Colocar no lugar</string>
+    <string name="bios_place_confirm_folder">Copiar para %s · pressione Usar esta pasta na próxima página</string>
+    <string name="bios_place_copy">Copiar para %s</string>
+    <string name="bios_place_done">%1$d arquivos copiados para %2$s</string>
+    <string name="bios_place_explained">Copia os arquivos de BIOS deste console deste dispositivo para um emulador. Nada mais na pasta do emulador é alterado.</string>
+    <string name="bios_place_failed">Não foi possível gravar lá.</string>
+    <string name="bios_place_import">%1$s: importe os arquivos dentro do emulador, de %2$s</string>
+    <string name="bios_place_none">Ainda não há arquivos de BIOS deste console neste dispositivo.</string>
+    <string name="bios_place_pick_ours">%1$s: escolha esta como a pasta de BIOS: %2$s</string>
+    <string name="bios_place_up_to_date">%s já tem esses arquivos</string>
+    <string name="bios_place_wrong_folder">Essa não é a pasta deste emulador.</string>
     <string name="bytes_of">%1$s de %2$s</string>
     <string name="certificate_add_device">Definir dispositivo</string>
     <string name="certificate_add_server">Adicionar servidor</string>

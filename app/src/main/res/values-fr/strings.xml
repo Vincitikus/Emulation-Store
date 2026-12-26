@@ -45,6 +45,17 @@
     <string name="bios_folder">Dossier BIOS</string>
     <string name="bios_missing">Manquant</string>
     <string name="bios_offer_title">Télécharger aussi les fichiers BIOS ?</string>
+    <string name="bios_place">Mettre en place</string>
+    <string name="bios_place_confirm_folder">Copier vers %s · appuyez sur Utiliser ce dossier à la page suivante</string>
+    <string name="bios_place_copy">Copier vers %s</string>
+    <string name="bios_place_done">%1$d fichiers copiés vers %2$s</string>
+    <string name="bios_place_explained">Copie les fichiers BIOS de cette console depuis cet appareil vers un émulateur. Rien d\'autre n\'est touché dans le dossier de l\'émulateur.</string>
+    <string name="bios_place_failed">Écriture impossible à cet endroit.</string>
+    <string name="bios_place_import">%1$s : importez les fichiers dans l\'émulateur, depuis %2$s</string>
+    <string name="bios_place_none">Aucun fichier BIOS de cette console n\'est encore sur cet appareil.</string>
+    <string name="bios_place_pick_ours">%1$s : choisissez ce dossier comme dossier BIOS : %2$s</string>
+    <string name="bios_place_up_to_date">%s a déjà ces fichiers</string>
+    <string name="bios_place_wrong_folder">Ce n\'est pas le dossier de cet émulateur.</string>
     <string name="bytes_of">%1$s sur %2$s</string>
     <string name="certificate_add_device">Définir appareil</string>
     <string name="certificate_add_server">Ajouter serveur</string>

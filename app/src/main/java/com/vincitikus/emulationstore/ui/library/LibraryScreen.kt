@@ -67,6 +67,7 @@ import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.data.settings.LibrarySort
 import com.vincitikus.emulationstore.ui.appViewModel
 import com.vincitikus.emulationstore.ui.bios.BiosFilesDialog
+import com.vincitikus.emulationstore.ui.bios.BiosPlaceDialog
 import com.vincitikus.emulationstore.ui.bios.BiosOfferDialog
 import com.vincitikus.emulationstore.ui.components.ChoiceDialog
 import com.vincitikus.emulationstore.ui.components.ConfirmDialog
@@ -122,6 +123,7 @@ fun LibraryScreen(
     val bios by vm.bios.collectAsState()
     val biosOffer by vm.biosOffer.offer.collectAsState()
     var biosOpen by remember { mutableStateOf(false) }
+    var biosPlace by remember { mutableStateOf(false) }
     // Picking several games to download together: A ticks, X downloads what is ticked, B leaves.
     var picking by rememberSaveable { mutableStateOf(false) }
     var picked by remember { mutableStateOf(emptySet<String>()) }
@@ -295,7 +297,8 @@ fun LibraryScreen(
             onDismiss = { downloadAll = false },
         )
     }
-    if (biosOpen) BiosFilesDialog(bios, vm::downloadBios) { biosOpen = false }
+    if (biosPlace && system != null) BiosPlaceDialog(system) { biosPlace = false }
+    else if (biosOpen) BiosFilesDialog(bios, vm::downloadBios, onPlace = { biosPlace = true }) { biosOpen = false }
     biosOffer?.let { BiosOfferDialog(it, vm.biosOffer::accept, vm.biosOffer::decline) }
 }
 

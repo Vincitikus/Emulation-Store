@@ -47,17 +47,20 @@ import com.vincitikus.emulationstore.ui.theme.Neon
 /**
  * A console's BIOS files in a popup, each with its size and whether it is on this device. One
  * press on a missing file calls [onDownload] with it; "Download All" on the X button passes every
- * missing one.
+ * missing one, and "Put In Place" on the Y button opens the emulators the files can be handed to.
  * The popup stays open so the states can be watched changing.
  */
 @Composable
-fun BiosFilesDialog(files: List<BiosStatus>, onDownload: (List<BiosFile>) -> Unit, onDismiss: () -> Unit) {
+fun BiosFilesDialog(files: List<BiosStatus>, onDownload: (List<BiosFile>) -> Unit, onPlace: (() -> Unit)? = null, onDismiss: () -> Unit) {
     val first = remember { FocusRequester() }
     val missing = files.filter { it.state == BiosState.Missing }.map { it.file }
     NeonPopup(
         str(R.string.bios_files), onDismiss,
         confirm = PopupChoice(PadButton.A, str(R.string.action_download)),
-        extras = if (missing.isEmpty()) emptyList() else listOf(PopupChoice(PadButton.X, str(R.string.download_all), Neon.Cyan) { onDownload(missing) }),
+        extras = listOfNotNull(
+            if (missing.isEmpty()) null else PopupChoice(PadButton.X, str(R.string.download_all), Neon.Cyan) { onDownload(missing) },
+            onPlace?.let { PopupChoice(PadButton.Y, str(R.string.bios_place), onClick = it) },
+        ),
         text = if (missing.isEmpty()) null else pluralStringResource(R.plurals.bios_missing_count, missing.size, missing.size),
         maxWidth = 560.dp,
     ) {

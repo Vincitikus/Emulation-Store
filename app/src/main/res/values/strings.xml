@@ -46,6 +46,17 @@
     <string name="bios_folder">BIOS Folder</string>
     <string name="bios_missing">Missing</string>
     <string name="bios_offer_title">Download BIOS Files Too?</string>
+    <string name="bios_place">Put In Place</string>
+    <string name="bios_place_confirm_folder">Copy To %s · Press Use This Folder On The Next Page</string>
+    <string name="bios_place_copy">Copy To %s</string>
+    <string name="bios_place_done">%1$d files copied to %2$s</string>
+    <string name="bios_place_explained">Copies this console\'s BIOS files from this device into an emulator. Nothing else in the emulator\'s folder is touched.</string>
+    <string name="bios_place_failed">Could not write there.</string>
+    <string name="bios_place_import">%1$s: import the files inside the emulator, from %2$s</string>
+    <string name="bios_place_none">No BIOS files for this console are on this device yet.</string>
+    <string name="bios_place_pick_ours">%1$s: choose this as its BIOS folder: %2$s</string>
+    <string name="bios_place_up_to_date">%s already has these files</string>
+    <string name="bios_place_wrong_folder">That is not this emulator\'s folder.</string>
     <string name="bytes_of">%1$s of %2$s</string>
     <string name="certificate_add_device">Set Device</string>
     <string name="certificate_add_server">Add Server</string>

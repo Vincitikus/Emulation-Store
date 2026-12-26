@@ -45,6 +45,17 @@
     <string name="bios_folder">BIOS-Ordner</string>
     <string name="bios_missing">Fehlt</string>
     <string name="bios_offer_title">BIOS-Dateien auch herunterladen?</string>
+    <string name="bios_place">Einsetzen</string>
+    <string name="bios_place_confirm_folder">Nach %s kopieren · auf der nächsten Seite „Diesen Ordner verwenden“ drücken</string>
+    <string name="bios_place_copy">Nach %s kopieren</string>
+    <string name="bios_place_done">%1$d Dateien nach %2$s kopiert</string>
+    <string name="bios_place_explained">Kopiert die BIOS-Dateien dieser Konsole von diesem Gerät in einen Emulator. Sonst wird im Ordner des Emulators nichts angefasst.</string>
+    <string name="bios_place_failed">Dort konnte nicht geschrieben werden.</string>
+    <string name="bios_place_import">%1$s: die Dateien im Emulator importieren, aus %2$s</string>
+    <string name="bios_place_none">Für diese Konsole sind noch keine BIOS-Dateien auf diesem Gerät.</string>
+    <string name="bios_place_pick_ours">%1$s: diesen Ordner als BIOS-Ordner wählen: %2$s</string>
+    <string name="bios_place_up_to_date">%s hat diese Dateien bereits</string>
+    <string name="bios_place_wrong_folder">Das ist nicht der Ordner dieses Emulators.</string>
     <string name="bytes_of">%1$s von %2$s</string>
     <string name="certificate_add_device">Gerät festlegen</string>
     <string name="certificate_add_server">Server hinzufügen</string>

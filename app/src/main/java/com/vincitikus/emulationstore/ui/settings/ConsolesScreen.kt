@@ -147,9 +147,9 @@ fun ConsolesScreen(onBack: () -> Unit) {
                     gamesFolder ?: str(R.string.console_games_folder_default),
                 ) { runCatching { gamesPicker.launch(null) } }
                 if (gamesFolder != null) SettingRow(Icons.Filled.SettingsBackupRestore, str(R.string.console_games_default), RomStorage.defaultDir(settings, system.slug).path) { gamesFolder = null }
-                SwitchRow(Icons.Filled.Unarchive, str(R.string.console_auto_extract), str(R.string.console_auto_extract_detail), extract) { extract = it }
                 SettingRow(Icons.Filled.Memory, str(R.string.bios_folder), biosFolder ?: defaultBiosFolder) { runCatching { biosPicker.launch(null) } }
                 if (biosFolder != null) SettingRow(Icons.Filled.SettingsBackupRestore, str(R.string.console_bios_default), defaultBiosFolder) { biosFolder = null }
+                SwitchRow(Icons.Filled.Unarchive, str(R.string.console_auto_extract), str(R.string.console_auto_extract_detail), extract) { extract = it }
             }
         }
     }

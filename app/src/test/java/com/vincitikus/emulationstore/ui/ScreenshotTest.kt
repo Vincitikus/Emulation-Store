@@ -505,6 +505,14 @@ class ScreenshotTest {
         save("14-console-folder")
     }
 
+    @Test fun biosPutInPlace() {
+        val shared = java.io.File(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().cacheDir, "shared")
+        java.io.File(shared, "RetroArch/system").mkdirs()
+        shootPopup("15-bios-put-in-place", "Copy To RetroArch") {
+            com.vincitikus.emulationstore.ui.bios.BiosPlaceDialog("ps2", shared) {}
+        }
+    }
+
     @Test fun largeText() {
         compose.setContent {
             EmulationStoreTheme(textPercent = 130) {
