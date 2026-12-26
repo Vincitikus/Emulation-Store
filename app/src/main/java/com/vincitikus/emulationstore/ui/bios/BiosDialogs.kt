@@ -59,7 +59,7 @@ fun BiosFilesDialog(files: List<BiosStatus>, onDownload: (List<BiosFile>) -> Uni
         confirm = PopupChoice(PadButton.A, str(R.string.action_download)),
         extras = listOfNotNull(
             if (missing.isEmpty()) null else PopupChoice(PadButton.X, str(R.string.download_all), Neon.Cyan) { onDownload(missing) },
-            onPlace?.let { PopupChoice(PadButton.Y, str(R.string.bios_place), onClick = it) },
+            onPlace?.let { PopupChoice(PadButton.Y, str(R.string.extras_install), onClick = it) },
         ),
         text = if (missing.isEmpty()) null else pluralStringResource(R.plurals.bios_missing_count, missing.size, missing.size),
         maxWidth = 560.dp,

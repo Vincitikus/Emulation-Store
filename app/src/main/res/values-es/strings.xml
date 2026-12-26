@@ -19,6 +19,7 @@
     <string name="action_next">Siguiente</string>
     <string name="action_not_now">Ahora no</string>
     <string name="action_pause">Pausar</string>
+    <string name="action_play">Jugar</string>
     <string name="action_remove">Quitar</string>
     <string name="action_resume">Reanudar</string>
     <string name="action_retry">Reintentar</string>
@@ -47,9 +48,9 @@
     <string name="bios_folder">Carpeta de BIOS</string>
     <string name="bios_missing">Falta</string>
     <string name="bios_offer_title">¿Descargar también los archivos BIOS?</string>
-    <string name="bios_place">Colocar</string>
+    <string name="bios_place">Instalar BIOS</string>
     <string name="bios_place_confirm_folder">Copiar a %s · pulsa Usar esta carpeta en la página siguiente</string>
-    <string name="bios_place_copy">Copiar a %s</string>
+    <string name="bios_place_copy">Instalar en %s</string>
     <string name="bios_place_done">%1$d archivos copiados a %2$s</string>
     <string name="bios_place_explained">Copia los archivos BIOS de esta consola desde este dispositivo a un emulador. No se toca nada más en la carpeta del emulador.</string>
     <string name="bios_place_failed">No se pudo escribir allí.</string>
@@ -81,6 +82,7 @@
     <string name="console_auto_extract_detail">Descomprime los .zip, .7z y .rar tras la descarga y borra el archivo.</string>
     <string name="console_auto_extract_short">Descomprimir</string>
     <string name="console_bios_default">Usar la carpeta de BIOS predeterminada</string>
+    <string name="console_emulator">Emulador</string>
     <string name="console_extras_default">Volver junto a la carpeta de juegos</string>
     <string name="console_extras_folder">Carpeta de actualizaciones y DLC</string>
     <string name="console_folder">Nombre de la carpeta</string>
@@ -125,12 +127,15 @@
     <string name="duplicates_change">Cambiar ganador</string>
     <string name="duplicates_hint">%1$d juegos están en más de una fuente. Elige un juego para cambiar qué copia se usa.</string>
     <string name="duplicates_none">Ningún juego está en más de una fuente</string>
+    <string name="duration_hours">%1$d h %2$d min</string>
+    <string name="duration_minutes">%d min</string>
     <string name="effects_volume">Volumen de efectos</string>
     <string name="empty_favorites">Aún no hay favoritos.</string>
     <string name="empty_filter">Ningún juego coincide con estos filtros.</string>
     <string name="empty_games">Aún no hay juegos aquí.</string>
     <string name="empty_installed">Nada instalado todavía. Los juegos descargados aparecen aquí.</string>
     <string name="empty_shelf">Este estante está vacío. Añade reglas o juegos desde sus páginas.</string>
+    <string name="emulator_ask">Preguntar al jugar</string>
     <string name="error_bios_checksum">El archivo BIOS %1$s llegó dañado: su suma de comprobación no coincide con la que indica la fuente. Se ha eliminado. Intenta descargarlo de nuevo.</string>
     <string name="error_cant_create_folder">No se pudo crear la carpeta %1$s. Revisa el acceso a archivos en Ajustes.</string>
     <string name="error_cant_save">La descarga terminó pero no se pudo mover a su lugar.</string>
@@ -224,6 +229,11 @@
     <string name="pad_fn_zoom_in">Ampliar</string>
     <string name="pad_fn_zoom_out">Reducir</string>
     <string name="pad_main_menu">Menú principal</string>
+    <string name="play_failed">No se pudo iniciar %s.</string>
+    <string name="play_no_emulator">No hay ningún emulador instalado para esta consola.</string>
+    <string name="play_with">Jugar con</string>
+    <string name="play_with_hint">Tu elección se guarda para esta consola y se puede cambiar en Ajustes > Consolas.</string>
+    <string name="played_line">Jugado: %1$s · Última vez: %2$s</string>
     <string name="qr_camera_failed">No se pudo iniciar la cámara. Usa un código de emparejamiento.</string>
     <string name="qr_no_camera_title">Este Dispositivo No Tiene Cámara</string>
     <string name="qr_not_pairing">Este no es un código QR de emparejamiento de RomM.</string>

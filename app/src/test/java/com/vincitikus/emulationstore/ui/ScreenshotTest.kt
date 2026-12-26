@@ -406,6 +406,16 @@ class ScreenshotTest {
 
     @Test fun detail() = shoot("07-game", "OTHER VERSIONS") { GameDetailScreen(marioKey, {}, {}, {}) }
 
+    @Test fun detailPlay() {
+        val game = runBlocking { container.library.library.first { it?.games?.isNotEmpty() == true }!!.games.first { it.title == "Chrono Trigger" } }
+        com.vincitikus.emulationstore.data.download.RomStorage.target(container.settings.current, game.system, game.fileName).apply { parentFile!!.mkdirs(); writeText("rom") }
+        runBlocking { container.installed.refreshNow() }
+        val hour = 3_600_000L
+        container.playTimes.started(game.key, now = 1_798_250_000_000 - 3 * hour)
+        container.playTimes.returned(now = 1_798_250_000_000 - hour / 3)
+        shoot("07-game-play", "Play") { GameDetailScreen(game.key, {}, {}, {}) }
+    }
+
     @Test fun downloads() = shoot("08-downloads", "Advance Wars") { DownloadsScreen({}, {}) }
 
     @Test fun downloadsPaused() {
@@ -516,7 +526,11 @@ class ScreenshotTest {
     @Test fun biosPutInPlace() {
         val shared = java.io.File(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().cacheDir, "shared")
         java.io.File(shared, "RetroArch/system").mkdirs()
-        shootPopup("15-bios-put-in-place", "Copy To RetroArch") {
+        runBlocking {
+            container.settings.updatePrefs { it.copy(biosRoot = "/storage/emulated/0/Emulation/bios") }
+            container.settings.settings.first { it.prefs.biosRoot != null }
+        }
+        shootPopup("15-bios-install", "Install In RetroArch") {
             com.vincitikus.emulationstore.ui.bios.BiosPlaceDialog("ps2", shared) {}
         }
     }

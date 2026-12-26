@@ -47,6 +47,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vincitikus.emulationstore.R
+import androidx.compose.material.icons.filled.SportsEsports
+import com.vincitikus.emulationstore.data.emulators.EmulatorCatalog
+import androidx.compose.ui.platform.LocalContext
 import java.io.File
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.size
@@ -119,6 +122,9 @@ fun ConsolesScreen(onBack: () -> Unit) {
         var biosFolder by remember(system.slug) { mutableStateOf(options.biosFolder) }
         var gamesFolder by remember(system.slug) { mutableStateOf(options.gamesFolder) }
         var extrasFolder by remember(system.slug) { mutableStateOf(options.extrasFolder) }
+        val context = LocalContext.current
+        val emulators = remember(system.slug) { EmulatorCatalog.installed(context, system.slug) }
+        var emulator by remember(system.slug) { mutableStateOf(settings.prefs.emulators[system.slug]) }
         val extrasPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
             uri?.let(StorageAccess::treeUriToFile)?.let { extrasFolder = it.absolutePath }
         }
@@ -133,10 +139,12 @@ fun ConsolesScreen(onBack: () -> Unit) {
         fun save() {
             val name = folder.trim().trim('/')
             scope.launch {
+                // Unpacking is left open while it is what the app would do anyway, so a newly installed emulator can still change it.
+                val unpack = extract.takeIf { on -> on != container.downloads.advice(system.slug, "game.zip").unpack }
                 container.settings.setSystemOptions(system.slug) {
-                    it.copy(folder = name.ifEmpty { null }, // Left open while it is what the app would do anyway, so a newly installed emulator can still change it.
-                    autoExtract = extract.takeIf { on -> on != container.downloads.advice(system.slug, "game.zip").unpack }, biosFolder = biosFolder, gamesFolder = gamesFolder, extrasFolder = extrasFolder)
+                    it.copy(folder = name.ifEmpty { null }, autoExtract = unpack, biosFolder = biosFolder, gamesFolder = gamesFolder, extrasFolder = extrasFolder)
                 }
+                container.settings.updatePrefs { prefs -> prefs.copy(emulators = emulator?.let { prefs.emulators + (system.slug to it) } ?: (prefs.emulators - system.slug)) }
             }
             editing = null
         }
@@ -158,6 +166,12 @@ fun ConsolesScreen(onBack: () -> Unit) {
                 FolderRow(Icons.Filled.FolderOpen, str(R.string.console_games_folder), gamesFolder, File(settings.romRoot, RomStorage.safeName(folder.trim().ifEmpty { system.slug })).path, str(R.string.console_games_default), { runCatching { gamesPicker.launch(null) } }) { gamesFolder = null }
                 FolderRow(Icons.Filled.Memory, str(R.string.bios_folder), biosFolder, defaultBiosFolder, str(R.string.console_bios_default), { runCatching { biosPicker.launch(null) } }) { biosFolder = null }
                 FolderRow(Icons.Filled.Extension, str(R.string.console_extras_folder), extrasFolder, extrasDefault, str(R.string.console_extras_default), { runCatching { extrasPicker.launch(null) } }) { extrasFolder = null }
+                if (emulators.isNotEmpty()) FolderRow(
+                    Icons.Filled.SportsEsports, str(R.string.console_emulator), emulators.firstOrNull { it.emulator.id == emulator }?.emulator?.name,
+                    str(R.string.emulator_ask), str(R.string.emulator_ask),
+                    // Each press moves on to the next installed emulator.
+                    { emulator = emulators[(emulators.indexOfFirst { it.emulator.id == emulator } + 1) % emulators.size].emulator.id },
+                ) { emulator = null }
                 SwitchRow(Icons.Filled.Unarchive, str(R.string.console_auto_extract), str(R.string.console_auto_extract_detail), extract) { extract = it }
             }
         }

@@ -20,6 +20,7 @@
     <string name="action_next">Next</string>
     <string name="action_not_now">Not Now</string>
     <string name="action_pause">Pause</string>
+    <string name="action_play">Play</string>
     <string name="action_remove">Remove</string>
     <string name="action_resume">Resume</string>
     <string name="action_retry">Retry</string>
@@ -48,9 +49,9 @@
     <string name="bios_folder">BIOS Folder</string>
     <string name="bios_missing">Missing</string>
     <string name="bios_offer_title">Download BIOS Files Too?</string>
-    <string name="bios_place">Put In Place</string>
-    <string name="bios_place_confirm_folder">Copy To %s · Press Use This Folder On The Next Page</string>
-    <string name="bios_place_copy">Copy To %s</string>
+    <string name="bios_place">BIOS Install</string>
+    <string name="bios_place_confirm_folder">Install In %s · Press Use This Folder On The Next Page</string>
+    <string name="bios_place_copy">Install In %s</string>
     <string name="bios_place_done">%1$d files copied to %2$s</string>
     <string name="bios_place_explained">Copies this console\'s BIOS files from this device into an emulator. Nothing else in the emulator\'s folder is touched.</string>
     <string name="bios_place_failed">Could not write there.</string>
@@ -82,6 +83,7 @@
     <string name="console_auto_extract_detail">Unpack .zip, .7z and .rar files after download and delete the archive.</string>
     <string name="console_auto_extract_short">Unzip</string>
     <string name="console_bios_default">Use Default BIOS Folder</string>
+    <string name="console_emulator">Emulator</string>
     <string name="console_extras_default">Back Beside The Games Folder</string>
     <string name="console_extras_folder">Updates And DLC Folder</string>
     <string name="console_folder">Folder name</string>
@@ -126,12 +128,15 @@
     <string name="duplicates_change">Change Winner</string>
     <string name="duplicates_hint">%1$d games are on more than one source. Pick a game to change whose copy is used.</string>
     <string name="duplicates_none">No game is on more than one source</string>
+    <string name="duration_hours">%1$d h %2$d min</string>
+    <string name="duration_minutes">%d min</string>
     <string name="effects_volume">Effects volume</string>
     <string name="empty_favorites">No favorites yet.</string>
     <string name="empty_filter">No games match these filters.</string>
     <string name="empty_games">No games here yet.</string>
     <string name="empty_installed">Nothing installed yet. Downloaded games show up here.</string>
     <string name="empty_shelf">This shelf is empty. Add rules, or add games from their pages.</string>
+    <string name="emulator_ask">Ask When Playing</string>
     <string name="error_bios_checksum">The BIOS file %1$s arrived damaged: its checksum does not match the one the source lists. It was deleted. Try downloading it again.</string>
     <string name="error_cant_create_folder">Could not create the folder %1$s. Check file access in Settings.</string>
     <string name="error_cant_save">The download finished but could not be moved into place.</string>
@@ -225,6 +230,11 @@
     <string name="pad_fn_zoom_in">Zoom In</string>
     <string name="pad_fn_zoom_out">Zoom Out</string>
     <string name="pad_main_menu">Main Menu</string>
+    <string name="play_failed">%s could not be started.</string>
+    <string name="play_no_emulator">No emulator for this console is installed.</string>
+    <string name="play_with">Play With</string>
+    <string name="play_with_hint">Your pick is kept for this console and can be changed in Settings > Consoles.</string>
+    <string name="played_line">Played %1$s · Last played %2$s</string>
     <string name="qr_camera_failed">The camera could not start. Use a pairing code instead.</string>
     <string name="qr_no_camera_title">This Device Has No Camera</string>
     <string name="qr_not_pairing">This is not a RomM pairing QR code.</string>

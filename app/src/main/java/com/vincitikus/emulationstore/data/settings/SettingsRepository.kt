@@ -90,6 +90,8 @@ data class UserPrefs(
     val biosOfferDeclined: Set<String> = emptySet(),
     /** Consoles for which the user was asked, and answered, whether packed games are unpacked. */
     val unzipAsked: Set<String> = emptySet(),
+    /** The emulator each console's games are started in, by console id and emulator id. */
+    val emulators: Map<String, String> = emptyMap(),
 )
 
 data class AppSettings(

@@ -19,6 +19,7 @@
     <string name="action_next">Weiter</string>
     <string name="action_not_now">Nicht jetzt</string>
     <string name="action_pause">Pausieren</string>
+    <string name="action_play">Spielen</string>
     <string name="action_remove">Entfernen</string>
     <string name="action_resume">Fortsetzen</string>
     <string name="action_retry">Erneut versuchen</string>
@@ -47,9 +48,9 @@
     <string name="bios_folder">BIOS-Ordner</string>
     <string name="bios_missing">Fehlt</string>
     <string name="bios_offer_title">BIOS-Dateien auch herunterladen?</string>
-    <string name="bios_place">Einsetzen</string>
+    <string name="bios_place">BIOS installieren</string>
     <string name="bios_place_confirm_folder">Nach %s kopieren · auf der nächsten Seite „Diesen Ordner verwenden“ drücken</string>
-    <string name="bios_place_copy">Nach %s kopieren</string>
+    <string name="bios_place_copy">In %s installieren</string>
     <string name="bios_place_done">%1$d Dateien nach %2$s kopiert</string>
     <string name="bios_place_explained">Kopiert die BIOS-Dateien dieser Konsole von diesem Gerät in einen Emulator. Sonst wird im Ordner des Emulators nichts angefasst.</string>
     <string name="bios_place_failed">Dort konnte nicht geschrieben werden.</string>
@@ -81,6 +82,7 @@
     <string name="console_auto_extract_detail">Entpackt .zip-, .7z- und .rar-Dateien nach dem Download und löscht das Archiv.</string>
     <string name="console_auto_extract_short">Entpacken</string>
     <string name="console_bios_default">Standard-BIOS-Ordner verwenden</string>
+    <string name="console_emulator">Emulator</string>
     <string name="console_extras_default">Zurück neben den Spieleordner</string>
     <string name="console_extras_folder">Ordner für Updates und DLC</string>
     <string name="console_folder">Ordnername</string>
@@ -125,12 +127,15 @@
     <string name="duplicates_change">Gewinner ändern</string>
     <string name="duplicates_hint">%1$d Spiele sind in mehr als einer Quelle. Wähle ein Spiel, um zu ändern, wessen Kopie benutzt wird.</string>
     <string name="duplicates_none">Kein Spiel ist in mehr als einer Quelle</string>
+    <string name="duration_hours">%1$d Std. %2$d Min.</string>
+    <string name="duration_minutes">%d Min.</string>
     <string name="effects_volume">Effektlautstärke</string>
     <string name="empty_favorites">Noch keine Favoriten.</string>
     <string name="empty_filter">Keine Spiele passen zu diesen Filtern.</string>
     <string name="empty_games">Hier gibt es noch keine Spiele.</string>
     <string name="empty_installed">Noch nichts installiert. Heruntergeladene Spiele erscheinen hier.</string>
     <string name="empty_shelf">Dieses Regal ist leer. Füge Regeln hinzu oder Spiele über ihre Seiten.</string>
+    <string name="emulator_ask">Beim Spielen fragen</string>
     <string name="error_bios_checksum">Die BIOS-Datei %1$s kam beschädigt an: Ihre Prüfsumme stimmt nicht mit der Angabe der Quelle überein. Sie wurde gelöscht. Versuche den Download erneut.</string>
     <string name="error_cant_create_folder">Der Ordner %1$s konnte nicht erstellt werden. Prüfe den Dateizugriff in den Einstellungen.</string>
     <string name="error_cant_save">Der Download ist fertig, konnte aber nicht an seinen Platz verschoben werden.</string>
@@ -224,6 +229,11 @@
     <string name="pad_fn_zoom_in">Vergrößern</string>
     <string name="pad_fn_zoom_out">Verkleinern</string>
     <string name="pad_main_menu">Hauptmenü</string>
+    <string name="play_failed">%s konnte nicht gestartet werden.</string>
+    <string name="play_no_emulator">Für diese Konsole ist kein Emulator installiert.</string>
+    <string name="play_with">Spielen mit</string>
+    <string name="play_with_hint">Deine Wahl gilt für diese Konsole und lässt sich unter Einstellungen > Konsolen ändern.</string>
+    <string name="played_line">Gespielt: %1$s · Zuletzt: %2$s</string>
     <string name="qr_camera_failed">Die Kamera konnte nicht gestartet werden. Verwende stattdessen einen Kopplungscode.</string>
     <string name="qr_no_camera_title">Dieses Gerät Hat Keine Kamera</string>
     <string name="qr_not_pairing">Das ist kein RomM-Kopplungs-QR-Code.</string>

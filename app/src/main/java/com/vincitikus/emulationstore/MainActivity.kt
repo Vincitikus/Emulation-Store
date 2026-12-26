@@ -129,6 +129,7 @@ class MainActivity : ComponentActivity() {
         container.feedback.setForeground(true)
         container.installed.refresh()
         container.sync.startOnOpen()
+        container.playTimes.returned()
     }
 
     override fun onStop() {

@@ -102,7 +102,7 @@ fun ExtrasDialog(kind: ExtraKind, all: List<ExtraStatus>, settings: AppSettings,
         confirm = if (missing.isEmpty()) null else PopupChoice(PadButton.A, str(R.string.action_select)),
         extras = listOfNotNull(
             if (missing.isEmpty()) null
-            else PopupChoice(PadButton.X, if (picked.isEmpty()) str(R.string.download_all) else str(R.string.select_download), Neon.Cyan) {
+            else PopupChoice(PadButton.X, if (picked.isEmpty()) str(R.string.download_all) else str(R.string.select_download)) {
                 onDownload(picked.ifEmpty { missing })
                 ticked = emptySet()
             },

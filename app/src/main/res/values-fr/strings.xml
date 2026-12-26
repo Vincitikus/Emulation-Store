@@ -19,6 +19,7 @@
     <string name="action_next">Suivant</string>
     <string name="action_not_now">Pas maintenant</string>
     <string name="action_pause">Pause</string>
+    <string name="action_play">Jouer</string>
     <string name="action_remove">Retirer</string>
     <string name="action_resume">Reprendre</string>
     <string name="action_retry">Réessayer</string>
@@ -47,9 +48,9 @@
     <string name="bios_folder">Dossier BIOS</string>
     <string name="bios_missing">Manquant</string>
     <string name="bios_offer_title">Télécharger aussi les fichiers BIOS ?</string>
-    <string name="bios_place">Mettre en place</string>
+    <string name="bios_place">Installer le BIOS</string>
     <string name="bios_place_confirm_folder">Copier vers %s · appuyez sur Utiliser ce dossier à la page suivante</string>
-    <string name="bios_place_copy">Copier vers %s</string>
+    <string name="bios_place_copy">Installer dans %s</string>
     <string name="bios_place_done">%1$d fichiers copiés vers %2$s</string>
     <string name="bios_place_explained">Copie les fichiers BIOS de cette console depuis cet appareil vers un émulateur. Rien d\'autre n\'est touché dans le dossier de l\'émulateur.</string>
     <string name="bios_place_failed">Écriture impossible à cet endroit.</string>
@@ -81,6 +82,7 @@
     <string name="console_auto_extract_detail">Décompresse les .zip, .7z et .rar après le téléchargement et supprime l\'archive.</string>
     <string name="console_auto_extract_short">Décompresser</string>
     <string name="console_bios_default">Utiliser le dossier BIOS par défaut</string>
+    <string name="console_emulator">Émulateur</string>
     <string name="console_extras_default">Revenir à côté du dossier des jeux</string>
     <string name="console_extras_folder">Dossier des mises à jour et DLC</string>
     <string name="console_folder">Nom du dossier</string>
@@ -125,12 +127,15 @@
     <string name="duplicates_change">Changer le gagnant</string>
     <string name="duplicates_hint">%1$d jeux sont sur plusieurs sources. Choisissez un jeu pour changer la copie utilisée.</string>
     <string name="duplicates_none">Aucun jeu n\'est sur plusieurs sources</string>
+    <string name="duration_hours">%1$d h %2$d min</string>
+    <string name="duration_minutes">%d min</string>
     <string name="effects_volume">Volume des effets</string>
     <string name="empty_favorites">Aucun favori pour l\'instant.</string>
     <string name="empty_filter">Aucun jeu ne correspond à ces filtres.</string>
     <string name="empty_games">Aucun jeu ici pour l\'instant.</string>
     <string name="empty_installed">Rien d\'installé pour l\'instant. Les jeux téléchargés apparaissent ici.</string>
     <string name="empty_shelf">Cette étagère est vide. Ajoutez des règles ou des jeux depuis leurs pages.</string>
+    <string name="emulator_ask">Demander au lancement</string>
     <string name="error_bios_checksum">Le fichier BIOS %1$s est arrivé endommagé : sa somme de contrôle ne correspond pas à celle indiquée par la source. Il a été supprimé. Réessayez le téléchargement.</string>
     <string name="error_cant_create_folder">Impossible de créer le dossier %1$s. Vérifiez l\'accès aux fichiers dans les Paramètres.</string>
     <string name="error_cant_save">Le téléchargement est terminé mais n\'a pas pu être déplacé.</string>
@@ -224,6 +229,11 @@
     <string name="pad_fn_zoom_in">Agrandir</string>
     <string name="pad_fn_zoom_out">Réduire</string>
     <string name="pad_main_menu">Menu principal</string>
+    <string name="play_failed">Impossible de démarrer %s.</string>
+    <string name="play_no_emulator">Aucun émulateur n\'est installé pour cette console.</string>
+    <string name="play_with">Jouer avec</string>
+    <string name="play_with_hint">Votre choix est gardé pour cette console et peut être changé dans Réglages > Consoles.</string>
+    <string name="played_line">Joué : %1$s · Dernière fois : %2$s</string>
     <string name="qr_camera_failed">La caméra n\'a pas pu démarrer. Utilisez plutôt un code d\'association.</string>
     <string name="qr_no_camera_title">Cet Appareil N\'a Pas De Caméra</string>
     <string name="qr_not_pairing">Ce n\'est pas un QR code d\'association RomM.</string>

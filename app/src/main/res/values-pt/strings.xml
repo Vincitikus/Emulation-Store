@@ -19,6 +19,7 @@
     <string name="action_next">Avançar</string>
     <string name="action_not_now">Agora não</string>
     <string name="action_pause">Pausar</string>
+    <string name="action_play">Jogar</string>
     <string name="action_remove">Remover</string>
     <string name="action_resume">Retomar</string>
     <string name="action_retry">Tentar de novo</string>
@@ -47,9 +48,9 @@
     <string name="bios_folder">Pasta de BIOS</string>
     <string name="bios_missing">Ausente</string>
     <string name="bios_offer_title">Baixar também os arquivos de BIOS?</string>
-    <string name="bios_place">Colocar no lugar</string>
+    <string name="bios_place">Instalar BIOS</string>
     <string name="bios_place_confirm_folder">Copiar para %s · pressione Usar esta pasta na próxima página</string>
-    <string name="bios_place_copy">Copiar para %s</string>
+    <string name="bios_place_copy">Instalar no %s</string>
     <string name="bios_place_done">%1$d arquivos copiados para %2$s</string>
     <string name="bios_place_explained">Copia os arquivos de BIOS deste console deste dispositivo para um emulador. Nada mais na pasta do emulador é alterado.</string>
     <string name="bios_place_failed">Não foi possível gravar lá.</string>
@@ -81,6 +82,7 @@
     <string name="console_auto_extract_detail">Descompacta os .zip, .7z e .rar após o download e apaga o arquivo.</string>
     <string name="console_auto_extract_short">Descompactar</string>
     <string name="console_bios_default">Usar a pasta de BIOS padrão</string>
+    <string name="console_emulator">Emulador</string>
     <string name="console_extras_default">Voltar para ao lado da pasta de jogos</string>
     <string name="console_extras_folder">Pasta de atualizações e DLC</string>
     <string name="console_folder">Nome da pasta</string>
@@ -125,12 +127,15 @@
     <string name="duplicates_change">Mudar vencedor</string>
     <string name="duplicates_hint">%1$d jogos estão em mais de uma fonte. Escolhe um jogo para mudar a cópia usada.</string>
     <string name="duplicates_none">Nenhum jogo está em mais de uma fonte</string>
+    <string name="duration_hours">%1$d h %2$d min</string>
+    <string name="duration_minutes">%d min</string>
     <string name="effects_volume">Volume dos efeitos</string>
     <string name="empty_favorites">Nenhum favorito ainda.</string>
     <string name="empty_filter">Nenhum jogo corresponde a estes filtros.</string>
     <string name="empty_games">Nenhum jogo aqui ainda.</string>
     <string name="empty_installed">Nada instalado ainda. Os jogos baixados aparecem aqui.</string>
     <string name="empty_shelf">Esta prateleira está vazia. Adicione regras ou jogos pelas páginas deles.</string>
+    <string name="emulator_ask">Perguntar ao jogar</string>
     <string name="error_bios_checksum">O arquivo de BIOS %1$s chegou corrompido: a soma de verificação não corresponde à informada pela fonte. Ele foi excluído. Tente baixar novamente.</string>
     <string name="error_cant_create_folder">Não foi possível criar a pasta %1$s. Verifique o acesso a arquivos nas Configurações.</string>
     <string name="error_cant_save">O download terminou, mas não pôde ser movido para o lugar.</string>
@@ -224,6 +229,11 @@
     <string name="pad_fn_zoom_in">Ampliar</string>
     <string name="pad_fn_zoom_out">Reduzir</string>
     <string name="pad_main_menu">Menu principal</string>
+    <string name="play_failed">Não foi possível iniciar %s.</string>
+    <string name="play_no_emulator">Nenhum emulador deste console está instalado.</string>
+    <string name="play_with">Jogar com</string>
+    <string name="play_with_hint">Sua escolha vale para este console e pode ser mudada em Configurações > Consoles.</string>
+    <string name="played_line">Jogado: %1$s · Última vez: %2$s</string>
     <string name="qr_camera_failed">Não foi possível iniciar a câmera. Use um código de pareamento.</string>
     <string name="qr_no_camera_title">Este Dispositivo Não Tem Câmera</string>
     <string name="qr_not_pairing">Este não é um QR code de pareamento do RomM.</string>

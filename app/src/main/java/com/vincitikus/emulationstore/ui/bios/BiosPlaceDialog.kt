@@ -116,7 +116,7 @@ fun BiosPlaceDialog(system: String, shared: File = Environment.getExternalStorag
 
     NeonPopup(
         str(R.string.bios_place), onDismiss,
-        confirm = if (rows.isEmpty()) null else PopupChoice(PadButton.A, str(R.string.bios_place)),
+        confirm = if (rows.isEmpty()) null else PopupChoice(PadButton.A, str(R.string.extras_install)),
         text = str(R.string.bios_place_explained),
         maxWidth = 600.dp,
     ) {

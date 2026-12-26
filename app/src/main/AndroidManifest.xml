@@ -26,21 +26,28 @@
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
 
-    <!-- Emulators the app hands files to or asks about before it recommends unpacking a game. -->
+    <!-- Emulators the app starts games in, hands files to, or asks about before it recommends unpacking a game. -->
     <queries>
         <package android:name="com.retroarch" />
         <package android:name="com.retroarch.aarch64" />
         <package android:name="com.retroarch.ra32" />
-        <package android:name="org.dolphinemu.dolphinemu" />
         <package android:name="com.github.stenzek.duckstation" />
         <package android:name="xyz.aethersx2.android" />
         <package android:name="org.ppsspp.ppsspp" />
         <package android:name="org.ppsspp.ppssppgold" />
+        <package android:name="org.dolphinemu.dolphinemu" />
         <package android:name="dev.eden.eden_emulator" />
         <package android:name="dev.legacy.eden_emulator" />
+        <package android:name="me.magnum.melonds" />
+        <package android:name="org.mupen64plusae.v3.fzurita" />
+        <package android:name="org.mupen64plusae.v3.fzurita.pro" />
+        <package android:name="com.flycast.emulator" />
+        <package android:name="io.github.azahar_emu.azahar" />
+        <package android:name="org.azahar_emu.azahar" />
         <package android:name="info.cemu.cemu" />
         <package android:name="com.armsx3" />
         <package android:name="com.armsx3.play" />
+        <package android:name="org.vita3k.emulator" />
         <intent>
             <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
         </intent>

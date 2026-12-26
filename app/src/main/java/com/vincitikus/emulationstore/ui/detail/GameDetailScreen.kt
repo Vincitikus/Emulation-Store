@@ -73,6 +73,10 @@ import androidx.lifecycle.viewModelScope
 import com.vincitikus.emulationstore.ui.components.PadDialog
 import com.vincitikus.emulationstore.AppContainer
 import com.vincitikus.emulationstore.R
+import com.vincitikus.emulationstore.ui.components.PopupOption
+import com.vincitikus.emulationstore.ui.components.PopupFocus
+import com.vincitikus.emulationstore.data.emulators.InstalledEmulator
+import com.vincitikus.emulationstore.data.emulators.EmulatorCatalog
 import com.vincitikus.emulationstore.ui.components.PopupChoice
 import com.vincitikus.emulationstore.data.db.DownloadEntity
 import com.vincitikus.emulationstore.data.db.DownloadStatus
@@ -240,9 +244,47 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
     }
 
     /** The game's file on this device, when it is a single file that can be shared. */
+    /** The emulators on this device that play this game's console. */
+    fun emulators(context: android.content.Context): List<InstalledEmulator> =
+        ui.value.game?.let { EmulatorCatalog.installed(context, it.system) }.orEmpty()
+
+    /** The console's chosen emulator when it is still installed, else the only one there is. */
+    fun defaultEmulator(found: List<InstalledEmulator>): InstalledEmulator? {
+        val chosen = ui.value.game?.let { container.settings.current.prefs.emulators[it.system] }
+        return found.firstOrNull { it.emulator.id == chosen } ?: found.singleOrNull()
+    }
+
+    /**
+     * Starts the game in [with] and remembers it as the console's emulator. Nothing here waits
+     * for a server. [failed] is shown when the emulator does not take the request.
+     */
+    fun play(context: android.content.Context, with: InstalledEmulator, failed: String) {
+        val game = ui.value.game ?: return
+        viewModelScope.launch {
+            val file = withContext(Dispatchers.IO) {
+                RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.let(EmulatorCatalog::playFile)
+            }
+            val started = file != null && runCatching { context.startActivity(with.emulator.intent(context, with.packageName, file, game.system)) }
+                .onFailure { AppLog.warn("Play", "${with.emulator.name} did not start ${game.fileName}", it) }.isSuccess
+            if (started) {
+                AppLog.info("Play", "Started ${game.fileName} in ${with.emulator.name} (${with.packageName})")
+                container.playTimes.started(game.key)
+                container.settings.updatePrefs { it.copy(emulators = it.emulators + (game.system to with.emulator.id)) }
+            } else {
+                message.value = failed
+                container.feedback.play(Effect.Error)
+            }
+        }
+    }
+
     suspend fun installedFile(): File? = withContext(Dispatchers.IO) {
         val game = ui.value.game ?: return@withContext null
         RomStorage.findInstalled(container.settings.current, game.system, game.fileName)?.takeIf { it.isFile }
+    }
+
+    fun say(text: String) {
+        message.value = text
+        container.feedback.play(Effect.Error)
     }
 
     fun clearMessage() {
@@ -270,6 +312,10 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     var fullScreenshot by remember { mutableStateOf<String?>(null) }
     var achievement by remember { mutableStateOf<Achievement?>(null) }
     var extrasOpen by remember { mutableStateOf<ExtraKind?>(null) }
+    var playWith by remember { mutableStateOf<List<InstalledEmulator>?>(null) }
+    val played by LocalContainer.current.playTimes.played.collectAsState()
+    val noEmulator = str(R.string.play_no_emulator)
+    val playFailed = context.getString(R.string.play_failed)
     val extras = LocalContainer.current.extras
     val settings by LocalContainer.current.settings.settings.collectAsState()
     val retro = LocalContainer.current.retro
@@ -279,7 +325,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     val shareTitle = str(R.string.action_share)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
-    PadHandler(enabled = !confirmDelete && !shelfPicker && biosOffer == null && achievement == null && extrasOpen == null && unzipQuestion == null) {
+    PadHandler(enabled = !confirmDelete && !shelfPicker && biosOffer == null && achievement == null && extrasOpen == null && unzipQuestion == null && playWith == null) {
         when (it) {
             PadButton.Select -> vm.toggleFavorite()
             PadButton.X -> onDownloads()
@@ -333,6 +379,12 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                 ).joinToString(" · "),
                                 color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp),
                             )
+                            played[game.key]?.takeIf { it.lastPlayedAt > 0 }?.let { times ->
+                                Text(
+                                    str(R.string.played_line, playedFor(times.totalMs), DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(times.lastPlayedAt))),
+                                    color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
                             if (download != null && (download.status.isActive || download.status == DownloadStatus.Failed || download.status == DownloadStatus.Paused)) {
                                 DownloadProgress(download)
                             }
@@ -349,8 +401,18 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                         ActionButton(Icons.Filled.PlayArrow, str(R.string.action_resume), Modifier.focusRequester(primary), filled = true) { vm.resume() }
                                         ActionButton(Icons.Filled.Close, str(R.string.action_cancel)) { vm.remove() }
                                     }
-                                    installed ->
-                                        ActionButton(Icons.Filled.Delete, str(R.string.action_delete), Modifier.focusRequester(primary)) { confirmDelete = true }
+                                    installed -> {
+                                        ActionButton(Icons.Filled.PlayArrow, str(R.string.action_play), Modifier.focusRequester(primary), filled = true) {
+                                            val found = vm.emulators(context)
+                                            val one = vm.defaultEmulator(found)
+                                            when {
+                                                found.isEmpty() -> vm.say(noEmulator)
+                                                one != null -> vm.play(context, one, playFailed.format(one.emulator.name))
+                                                else -> playWith = found
+                                            }
+                                        }
+                                        ActionButton(Icons.Filled.Delete, str(R.string.action_delete)) { confirmDelete = true }
+                                    }
                                     game.downloadable -> ActionButton(
                                         if (download?.status == DownloadStatus.Failed) Icons.Filled.Refresh else Icons.Filled.Download,
                                         str(if (download?.status == DownloadStatus.Failed) R.string.action_retry else R.string.action_download),
@@ -476,6 +538,20 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
         emptyText = str(R.string.shelves_none),
     )
     biosOffer?.let { BiosOfferDialog(it, vm.biosOffer::accept, vm.biosOffer::decline) }
+    playWith?.let { found ->
+        val focus = remember { FocusRequester() }
+        NeonPopup(str(R.string.play_with), onDismiss = { playWith = null }, confirm = PopupChoice(PadButton.A, str(R.string.action_play)), text = str(R.string.play_with_hint)) {
+            PopupFocus(focus, found.size)
+            Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                found.forEachIndexed { index, one ->
+                    PopupOption(one.emulator.name, false, if (index == 0) Modifier.focusRequester(focus) else Modifier) {
+                        playWith = null
+                        vm.play(context, one, playFailed.format(one.emulator.name))
+                    }
+                }
+            }
+        }
+    }
     unzipQuestion?.let { advice -> UnzipQuestionDialog(ui.game?.systemName.orEmpty(), advice) { answer -> vm.answerUnzip(answer, notOffered) } }
     achievement?.let { one ->
         NeonPopup(
@@ -596,4 +672,11 @@ fun UnzipQuestionDialog(systemName: String, advice: UnzipAdvice.Advice, onAnswer
         text = reason + "\n" + str(R.string.unzip_ask_later),
         maxWidth = 600.dp,
     )
+}
+
+/** "3 h 20 min", or "45 min" under an hour. */
+@Composable
+private fun playedFor(ms: Long): String {
+    val minutes = (ms / 60_000).toInt()
+    return if (minutes >= 60) str(R.string.duration_hours, minutes / 60, minutes % 60) else str(R.string.duration_minutes, minutes)
 }

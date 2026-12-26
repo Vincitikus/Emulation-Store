@@ -19,6 +19,7 @@
     <string name="action_next">次へ</string>
     <string name="action_not_now">今はしない</string>
     <string name="action_pause">一時停止</string>
+    <string name="action_play">プレイ</string>
     <string name="action_remove">取り除く</string>
     <string name="action_resume">再開</string>
     <string name="action_retry">再試行</string>
@@ -47,9 +48,9 @@
     <string name="bios_folder">BIOSフォルダー</string>
     <string name="bios_missing">未取得</string>
     <string name="bios_offer_title">BIOSファイルもダウンロードしますか？</string>
-    <string name="bios_place">配置する</string>
+    <string name="bios_place">BIOSをインストール</string>
     <string name="bios_place_confirm_folder">%s にコピー · 次の画面で「このフォルダを使用」を押してください</string>
-    <string name="bios_place_copy">%s にコピー</string>
+    <string name="bios_place_copy">%s にインストール</string>
     <string name="bios_place_done">%1$d 個のファイルを %2$s にコピーしました</string>
     <string name="bios_place_explained">この本体のBIOSファイルをこのデバイスからエミュレーターへコピーします。エミュレーターのフォルダーの他のものには触れません。</string>
     <string name="bios_place_failed">そこには書き込めませんでした。</string>
@@ -81,6 +82,7 @@
     <string name="console_auto_extract_detail">ダウンロード後に .zip、.7z、.rar を展開し、アーカイブを削除します。</string>
     <string name="console_auto_extract_short">展開</string>
     <string name="console_bios_default">既定のBIOSフォルダーを使う</string>
+    <string name="console_emulator">エミュレーター</string>
     <string name="console_extras_default">ゲームフォルダーの隣に戻す</string>
     <string name="console_extras_folder">アップデートとDLCのフォルダー</string>
     <string name="console_folder">フォルダー名</string>
@@ -125,12 +127,15 @@
     <string name="duplicates_change">優先ソースを変更</string>
     <string name="duplicates_hint">%1$d 本のゲームが複数のソースにあります。ゲームを選ぶと使用するコピーを変更できます。</string>
     <string name="duplicates_none">複数のソースにあるゲームはありません</string>
+    <string name="duration_hours">%1$d時間%2$d分</string>
+    <string name="duration_minutes">%d分</string>
     <string name="effects_volume">効果音の音量</string>
     <string name="empty_favorites">お気に入りはまだありません。</string>
     <string name="empty_filter">このフィルターに合うゲームがありません。</string>
     <string name="empty_games">ここにはまだゲームがありません。</string>
     <string name="empty_installed">まだ何もインストールされていません。ダウンロードしたゲームがここに表示されます。</string>
     <string name="empty_shelf">このシェルフは空です。ルールを追加するか、ゲームのページから追加してください。</string>
+    <string name="emulator_ask">プレイ時に確認</string>
     <string name="error_bios_checksum">BIOSファイル %1$s は破損しています。チェックサムがソースの値と一致しません。ファイルは削除されました。もう一度ダウンロードしてください。</string>
     <string name="error_cant_create_folder">フォルダー %1$s を作成できませんでした。設定でファイルアクセスを確認してください。</string>
     <string name="error_cant_save">ダウンロードは完了しましたが、保存先へ移動できませんでした。</string>
@@ -224,6 +229,11 @@
     <string name="pad_fn_zoom_in">拡大</string>
     <string name="pad_fn_zoom_out">縮小</string>
     <string name="pad_main_menu">メインメニュー</string>
+    <string name="play_failed">%s を起動できませんでした。</string>
+    <string name="play_no_emulator">この本体のエミュレーターがインストールされていません。</string>
+    <string name="play_with">プレイに使うアプリ</string>
+    <string name="play_with_hint">選択はこの本体に保存され、設定 > 本体で変更できます。</string>
+    <string name="played_line">プレイ時間 %1$s · 最終プレイ %2$s</string>
     <string name="qr_camera_failed">カメラを起動できませんでした。代わりにペアリングコードを使ってください。</string>
     <string name="qr_no_camera_title">このデバイスにはカメラがありません</string>
     <string name="qr_not_pairing">これはRomMのペアリング用QRコードではありません。</string>
