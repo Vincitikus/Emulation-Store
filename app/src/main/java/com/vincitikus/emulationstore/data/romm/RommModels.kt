@@ -88,6 +88,8 @@ data class Rom(
     @SerialName("has_simple_single_file") val hasSimpleSingleFile: Boolean? = null,
     val files: List<RomFile> = emptyList(),
     val metadatum: RomMetadata? = null,
+    /** The game's id on RetroAchievements, when the server matched it. */
+    @SerialName("ra_id") val raId: Int? = null,
     val siblings: List<Sibling> = emptyList(),
 ) {
     val title: String get() = name?.takeIf { it.isNotBlank() } ?: fsNameNoExt.ifBlank { fsName }
@@ -133,3 +135,11 @@ data class ClientToken(
     @SerialName("raw_token") val rawToken: String,
 )
 
+
+/** A collection on the server, made by hand or by a saved filter ("smart"). */
+@Serializable
+data class RommCollection(
+    val id: Int,
+    val name: String = "",
+    @SerialName("rom_ids") val romIds: List<Int> = emptyList(),
+)

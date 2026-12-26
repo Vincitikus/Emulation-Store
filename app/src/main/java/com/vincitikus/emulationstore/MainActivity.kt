@@ -128,7 +128,7 @@ class MainActivity : ComponentActivity() {
         AppLog.info("Pad", "Device buttons: ${DeviceButtons.describe(this)}, swapped=$deviceSwapped, layout=${container.settings.current.prefs.controllerStyle}")
         container.feedback.setForeground(true)
         container.installed.refresh()
-        container.sync.startIfDue()
+        container.sync.startOnOpen()
     }
 
     override fun onStop() {

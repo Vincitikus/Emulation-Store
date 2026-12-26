@@ -90,6 +90,7 @@ import com.vincitikus.emulationstore.ui.downloads.DownloadsScreen
 import com.vincitikus.emulationstore.ui.home.HomeScreen
 import com.vincitikus.emulationstore.ui.library.LibraryScreen
 import com.vincitikus.emulationstore.ui.onboarding.OnboardingScreen
+import com.vincitikus.emulationstore.ui.onboarding.RetroSetupScreen
 import com.vincitikus.emulationstore.ui.search.SearchScreen
 import com.vincitikus.emulationstore.ui.settings.ConsolesScreen
 import com.vincitikus.emulationstore.ui.settings.SettingsScreen
@@ -102,6 +103,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable object OnboardingRoute
 @Serializable object HomeRoute
+@Serializable object RetroSetupRoute
 /** [system] null is the whole library; [tab] opens a tab other than All. */
 @Serializable data class LibraryRoute(val system: String? = null, val tab: String? = null)
 @Serializable data class DetailRoute(val gameKey: String)
@@ -121,8 +123,13 @@ fun AppNavHost(nav: NavHostController = rememberNavController()) {
     var quickMenu by remember { mutableStateOf(false) }
     val downloads by container.downloads.all.collectAsState()
 
-    fun finishSetup() {
+    fun openHome() {
         nav.navigate(HomeRoute) { popUpTo(0) { inclusive = true } }
+    }
+
+    /** Setup ends on the RetroAchievements page, once; every way out of setup comes through here. */
+    fun finishSetup() {
+        if (container.settings.current.prefs.raAsked) openHome() else nav.navigate(RetroSetupRoute) { popUpTo(0) { inclusive = true } }
     }
 
     PadHandler {
@@ -159,6 +166,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController()) {
                     onDone = ::finishSetup,
                 )
             }
+            composable<RetroSetupRoute> { RetroSetupScreen(onDone = ::openHome) }
             composable<HomeRoute> {
                 ExitOnBack()
                 HomeScreen(

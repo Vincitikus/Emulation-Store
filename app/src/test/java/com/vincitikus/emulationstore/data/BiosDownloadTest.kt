@@ -20,6 +20,9 @@ import com.vincitikus.emulationstore.data.model.SystemOptions
 import com.vincitikus.emulationstore.data.settings.AppSettings
 import com.vincitikus.emulationstore.data.settings.SecretCodec
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.async
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import mockwebserver3.Dispatcher
@@ -70,6 +73,9 @@ class BiosDownloadTest {
     /** What the test server holds: path -> body. Folder listings are HTML pages, the rest files or JSON. */
     private val pages = mutableMapOf<String, ByteArray>()
 
+    /** Paths the test server sends slowly, so a test can act while a download runs. */
+    private val slow = CopyOnWriteArrayList<String>()
+
     private fun page(path: String, body: String) { pages[path] = body.toByteArray() }
 
     private fun listing(path: String, vararg names: String) =
@@ -82,7 +88,9 @@ class BiosDownloadTest {
                 requests += path
                 if (request.headers["Range"] != null) requests += "asked to continue"
                 val body = pages[path] ?: return MockResponse.Builder().code(404).build()
-                return MockResponse.Builder().code(200).body(Buffer().write(body)).build()
+                val answer = MockResponse.Builder().code(200).body(Buffer().write(body))
+                if (path in slow) answer.throttleBody(2048, 100, java.util.concurrent.TimeUnit.MILLISECONDS)
+                return answer.build()
             }
         }
         server.start()
@@ -285,6 +293,94 @@ class BiosDownloadTest {
         for ((path, data) in files) assertArrayEquals(path, data, File(target, path).readBytes())
         assertFalse(staging.exists() || DownloadRepository.fileList(item).exists())
         assertEquals(70_013L, done.bytesDone)
+    }
+
+    @Test fun aPausedDownloadKeepsWhatItHasAndGoesOnFromThere() = runBlocking {
+        val name = "Paused Game"
+        val files = listOf("one.bin" to ByteArray(9) { 1 }, "two.bin" to ByteArray(200_000) { it.toByte() }, "three.bin" to ByteArray(9) { 3 })
+        detail(8, name, files)
+        val target = File(temp.root, "ROMs/switch-2/$name")
+        val item = DownloadEntity(
+            gameKey = "switch-2:$name", title = name, system = "switch-2", systemName = "Switch 2", cover = null,
+            sourceId = "romm", remoteKey = "8", fileName = name, targetPath = target.absolutePath, isFolder = true, extract = true,
+            status = DownloadStatus.Queued, bytesTotal = 200_018,
+        )
+        val dao = container.database.downloads()
+        dao.upsert(item)
+        slow += "/api/roms/101/files/content/two.bin"
+        val running = async(Dispatchers.IO) { runner.run(dao.claimNext()!!) }
+        val staging = DownloadRepository.stagingDir(item)
+        withTimeout(10_000) { while (!File(staging, "one.bin").exists()) delay(20) }
+        container.downloads.pause(item.gameKey)
+        withTimeout(10_000) { running.await() }
+        assertEquals(DownloadStatus.Paused, dao.get(item.gameKey)!!.status)
+        assertFalse(DownloadRunner.holds(item.gameKey))
+        // Nothing is thrown away, and the queue leaves a paused game alone.
+        assertTrue(File(staging, "one.bin").exists() && DownloadRepository.fileList(item).exists())
+        assertFalse(target.exists())
+        assertNull(dao.claimNext())
+
+        slow.clear()
+        requests.clear()
+        container.downloads.retry(item.gameKey)
+        runner.run(dao.claimNext()!!)
+        val done = dao.get(item.gameKey)!!
+        assertEquals(done.error, DownloadStatus.Completed, done.status)
+        for ((path, data) in files) assertArrayEquals(path, data, File(target, path).readBytes())
+        // The list of files and the file that was whole are not asked for again.
+        assertFalse("/api/roms/8" in requests || "/api/roms/100/files/content/one.bin" in requests)
+    }
+
+    @Test fun aServersCollectionsBecomeShelves() = runBlocking {
+        container.shelves.replaceAll(emptyList())
+        page("/api/collections", """[{"id":3,"name":"Couch Games","rom_ids":[1,999],"is_public":false},{"id":4,"name":"Empty","rom_ids":[]}]""")
+        page("/api/collections/smart", """[{"id":3,"name":"Short Ones","rom_ids":[1],"filter_criteria":{}}]""")
+        sync()
+        val library = container.library.library.first { it?.games?.isNotEmpty() == true }!!
+        val shelves = container.shelves.all().associateBy { it.name }
+        assertEquals(setOf("Couch Games", "Short Ones"), shelves.keys)
+        // A game the server lists but the library does not have is left out.
+        assertEquals(listOf("Game"), shelves.getValue("Couch Games").resolve(library).map { it.title })
+        assertTrue(shelves.values.all { com.vincitikus.emulationstore.data.library.ShelfRepository.isMirror(it.id) })
+
+        // What the user did to the shelf stays; a collection deleted on the server goes.
+        val mine = container.shelves.create("Mine")
+        container.shelves.save(shelves.getValue("Couch Games").copy(position = 9, sort = com.vincitikus.emulationstore.data.db.ShelfSort.BySystem))
+        page("/api/collections/smart", "[]")
+        sync()
+        val after = container.shelves.all().associateBy { it.name }
+        assertEquals(setOf("Couch Games", "Mine"), after.keys)
+        assertEquals(9, after.getValue("Couch Games").position)
+        assertEquals(com.vincitikus.emulationstore.data.db.ShelfSort.BySystem, after.getValue("Couch Games").sort)
+
+        // Switched off in Settings: the mirrored shelves go, the user's own stay.
+        container.settings.updatePrefs { it.copy(rommCollections = false) }
+        awaitSettings { !it.prefs.rommCollections }
+        sync()
+        assertEquals(listOf(mine.id), container.shelves.all().map { it.id })
+        container.settings.updatePrefs { it.copy(rommCollections = true) }
+        awaitSettings { it.prefs.rommCollections }
+        container.shelves.replaceAll(emptyList())
+    }
+
+    @Test fun pauseAllAndResumeAllMoveTheWholeQueue() = runBlocking {
+        val dao = container.database.downloads()
+        fun entry(key: String, status: DownloadStatus) = DownloadEntity(
+            gameKey = key, title = key, system = "psx", systemName = "PlayStation", cover = null, sourceId = "romm", remoteKey = "1",
+            fileName = "$key.chd", targetPath = File(temp.root, "ROMs/psx/$key.chd").absolutePath, isFolder = false, extract = false, status = status,
+        )
+        dao.upsert(entry("psx:a", DownloadStatus.Queued))
+        dao.upsert(entry("psx:b", DownloadStatus.Failed))
+        container.downloads.pauseAll()
+        assertEquals(DownloadStatus.Paused, dao.status("psx:a"))
+        assertEquals(DownloadStatus.Failed, dao.status("psx:b"))
+        // A restart of the app does not wake a paused download.
+        dao.requeueInterrupted()
+        assertEquals(DownloadStatus.Paused, dao.status("psx:a"))
+        container.downloads.resumeAll()
+        assertEquals(DownloadStatus.Queued, dao.status("psx:a"))
+        assertEquals(DownloadStatus.Failed, dao.status("psx:b"))
+        dao.delete("psx:a"); dao.delete("psx:b")
     }
 
     @Test fun aZipAloneInAGameFolderIsUnpackedWhenUnzipIsOn() = runBlocking {

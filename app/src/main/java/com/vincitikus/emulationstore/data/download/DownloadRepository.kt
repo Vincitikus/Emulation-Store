@@ -44,7 +44,7 @@ class DownloadRepository(
         val current = settings.current
         if (dao.get(game.key)?.status?.isActive == true) return true
         val copy = library.copies(game.key).firstOrNull { it.source.type.isRemote } ?: return false
-        val isZip = game.fileName.endsWith(".zip", ignoreCase = true)
+        val isArchive = Archives.isArchive(game.fileName)
         // RomM serves a multi-file game as one zip that becomes a folder again here.
         val rommFolder = copy.source.type == SourceType.RomM && copy.row.isFolder
         dao.upsert(
@@ -59,7 +59,7 @@ class DownloadRepository(
                 fileName = copy.row.fileName,
                 targetPath = RomStorage.target(current, game.system, copy.row.fileName).absolutePath,
                 isFolder = copy.row.isFolder,
-                extract = rommFolder || (!copy.row.isFolder && isZip && current.options(game.system).autoExtract),
+                extract = rommFolder || (!copy.row.isFolder && isArchive && current.options(game.system).autoExtract),
                 status = DownloadStatus.Queued,
                 bytesTotal = copy.row.sizeBytes,
             ),
@@ -99,14 +99,30 @@ class DownloadRepository(
         if (item.status == DownloadStatus.Queued) deletePartials(item)
     }
 
+    /** Stops a download and keeps what it has, so [retry] goes on from there. */
+    suspend fun pause(gameKey: String) {
+        val item = dao.get(gameKey) ?: return
+        // The worker sees the new status at its next progress check and lets go of this item.
+        if (item.status.isActive) dao.setStatus(gameKey, DownloadStatus.Paused)
+    }
+
+    suspend fun pauseAll() = dao.pauseAll()
+
+    suspend fun resumeAll() {
+        dao.paused().forEach { retry(it) }
+    }
+
     suspend fun retry(gameKey: String) {
         val item = dao.get(gameKey) ?: return
-        dao.upsert(item.copy(status = DownloadStatus.Queued, error = null, bytesPerSecond = 0, updatedAt = System.currentTimeMillis()))
+        // A download that has not noticed its pause yet simply carries on; queueing it would start it twice.
+        val status = if (item.status == DownloadStatus.Paused && DownloadRunner.holds(gameKey)) DownloadStatus.Downloading else DownloadStatus.Queued
+        dao.upsert(item.copy(status = status, error = null, bytesPerSecond = 0, updatedAt = System.currentTimeMillis()))
         startWorker()
     }
 
     suspend fun remove(gameKey: String) {
         cancel(gameKey)
+        // A worker that still holds the item sees it gone and cleans up after itself too.
         dao.get(gameKey)?.let { if (it.status != DownloadStatus.Completed) deletePartials(it) }
         dao.delete(gameKey)
     }

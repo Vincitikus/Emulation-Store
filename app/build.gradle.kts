@@ -22,8 +22,10 @@ android {
         applicationId = "com.vincitikus.emulationstore"
         minSdk = 26
         targetSdk = 37
-        versionCode = 15
-        versionName = "0.3.6"
+        versionCode = 16
+        versionName = "0.4.0"
+        // The processors of phones, handhelds and Android TV boxes; the rar library is native code.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
     signingConfigs {
@@ -92,6 +94,10 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.work.runtime)
+    // Unpacking: 7z in plain Java, rar through libarchive.
+    implementation(libs.commons.compress)
+    implementation(libs.xz)
+    implementation(libs.libarchive)
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
@@ -114,6 +120,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.okhttp.tls)
     testImplementation(libs.robolectric)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)

@@ -12,6 +12,7 @@ import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
+import com.vincitikus.emulationstore.data.library.LibrarySyncWorker
 import com.vincitikus.emulationstore.data.util.AppLog
 import com.vincitikus.emulationstore.data.util.CrashLog
 
@@ -30,6 +31,7 @@ class EmulationStoreApp : Application(), SingletonImageLoader.Factory {
         )
         // Pick up a queue that was interrupted when the app was last closed.
         container.downloads.startWorker()
+        LibrarySyncWorker.schedule(this)
         AppLog.info("App", "App ready")
     }
 

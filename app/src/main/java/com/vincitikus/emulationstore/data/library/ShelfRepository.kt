@@ -72,6 +72,30 @@ class ShelfRepository(private val dao: ShelfDao, scope: CoroutineScope) {
         shelves.forEach { save(it) }
     }
 
+    /**
+     * Makes the shelves that mirror one server's collections match [collections] (name to game
+     * keys, by the collection's id on the server). What the user changed on such a shelf, its
+     * place, its order and the games taken out by hand, is kept. Mirrors of collections that are
+     * gone from the server are removed.
+     */
+    suspend fun mirrorCollections(sourceId: String, collections: Map<String, Pair<String, List<String>>>) {
+        val prefix = mirrorPrefix(sourceId)
+        val existing = dao.all().map { it.toShelf() }
+        var next = (existing.maxOfOrNull { it.position } ?: -1) + 1
+        existing.filter { it.id.startsWith(prefix) && it.id.removePrefix(prefix) !in collections }.forEach { dao.delete(it.id) }
+        for ((remoteId, collection) in collections) {
+            val (name, keys) = collection
+            val old = existing.firstOrNull { it.id == prefix + remoteId }
+            save(old?.copy(name = name, manual = keys) ?: Shelf(prefix + remoteId, name, position = next++, manual = keys))
+        }
+    }
+
+    /** Removes the mirrored shelves of every server that is not in [sourceIds]. */
+    suspend fun retainMirrors(sourceIds: List<String>) {
+        val keep = sourceIds.map(::mirrorPrefix)
+        dao.all().filter { it.id.startsWith(MirrorTag) && keep.none(it.id::startsWith) }.forEach { dao.delete(it.id) }
+    }
+
     /** Adds a game by hand, or takes it out again (also when a rule put it there). */
     suspend fun toggle(shelfId: String, gameKey: String, library: Library) {
         val shelf = get(shelfId) ?: return
@@ -110,8 +134,15 @@ class ShelfRepository(private val dao: ShelfDao, scope: CoroutineScope) {
     private fun <T> decode(json: String, serializer: kotlinx.serialization.KSerializer<List<T>>): List<T> =
         runCatching { Json.decodeFromString(serializer, json) }.getOrDefault(emptyList())
 
-    private companion object {
-        val Rules = ListSerializer(ShelfRule.serializer())
-        val Keys = ListSerializer(String.serializer())
+    companion object {
+        private const val MirrorTag = "romm:"
+
+        private fun mirrorPrefix(sourceId: String) = "$MirrorTag$sourceId:"
+
+        /** True for a shelf that follows a collection on a server. */
+        fun isMirror(shelfId: String): Boolean = shelfId.startsWith(MirrorTag)
+
+        private val Rules = ListSerializer(ShelfRule.serializer())
+        private val Keys = ListSerializer(String.serializer())
     }
 }

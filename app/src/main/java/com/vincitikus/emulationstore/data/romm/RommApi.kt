@@ -29,6 +29,13 @@ class RommApi(private val client: OkHttpClient, private val json: Json = Default
             .filter { it.romCount > 0 }
             .sortedBy { it.displayName.lowercase() }
 
+    /** The collections this user can see: the hand-made ones, or the ones a saved filter fills ([smart]). */
+    suspend fun collections(config: ServerConfig, smart: Boolean = false): List<RommCollection> =
+        get(
+            (if (smart) config.baseUrl.api("collections", "smart") else config.baseUrl.api("collections")).build(),
+            kotlinx.serialization.builtins.ListSerializer(RommCollection.serializer()), config.auth,
+        )
+
     /** Every rom of one platform, fetched page by page. */
     suspend fun romsForPlatform(config: ServerConfig, platformId: Int): List<Rom> =
         fetchAllPages(config) { offset ->

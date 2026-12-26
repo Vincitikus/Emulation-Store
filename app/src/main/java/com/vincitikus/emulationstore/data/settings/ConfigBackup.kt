@@ -42,7 +42,8 @@ class ConfigBackup(
     suspend fun export(withSecrets: Boolean): String {
         val current = settings.current
         val document = ConfigDocument(
-            prefs = current.prefs.copy(lastSyncAt = 0),
+            // The RetroAchievements key is sealed for this device only, so it never travels.
+            prefs = current.prefs.copy(lastSyncAt = 0, raKeySealed = ""),
             sources = current.sources.map { if (withSecrets) it else it.copy(auth = SourceAuth(username = it.auth.username, domain = it.auth.domain)) },
             favorites = database.favorites().keys(),
             shelves = shelves.all().map { ShelfDocument(it.id, it.name, it.position, it.sort, it.rules, it.manual, it.excluded.toList()) },
@@ -54,7 +55,7 @@ class ConfigBackup(
     suspend fun import(json: String) {
         val document = Codec.decodeFromString(ConfigDocument.serializer(), json)
         require(document.app == "emulation-store") { "Not an Emulation Store config file." }
-        settings.updatePrefs { document.prefs.copy(onboarded = true, lastSyncAt = 0) }
+        settings.updatePrefs { document.prefs.copy(onboarded = true, lastSyncAt = 0, raKeySealed = "") }
         settings.updateSources { document.sources }
         database.favorites().clear()
         document.favorites.forEach { database.favorites().add(FavoriteEntity(it)) }

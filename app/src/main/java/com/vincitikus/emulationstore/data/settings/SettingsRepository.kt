@@ -55,11 +55,21 @@ data class UserPrefs(
     val effectsVolume: Int = 60,
     val musicVolume: Int = 30,
     val simultaneousDownloads: Int = 2,
+    /** Hold downloads back while the device is hot. */
+    val slowWhenHot: Boolean = true,
     val syncTimeoutSeconds: Int = 30,
-    /** Minutes between automatic syncs; 0 turns automatic sync off. */
+    /** 0 turns automatic sync off; anything else means on. Older versions kept an interval in minutes here. */
     val autoSyncMinutes: Int = 60,
     val lastSyncAt: Long = 0,
     val allowHttp: Boolean = true,
+    /** RetroAchievements user name; empty when no account was added. */
+    val raUser: String = "",
+    /** The account's web API key, sealed so it is not readable in a backup of the app. */
+    val raKeySealed: String = "",
+    /** The setup page that offers a RetroAchievements account was answered. */
+    val raAsked: Boolean = false,
+    /** Show a RomM server's collections as shelves. */
+    val rommCollections: Boolean = true,
     /** BCP-47 tag, or empty for the system language. */
     val language: String = "",
     val librarySort: LibrarySort = LibrarySort.NameAsc,
@@ -119,6 +129,14 @@ class SettingsRepository(context: Context, scope: CoroutineScope, private val se
 
     suspend fun setSystemOptions(system: String, transform: (SystemOptions) -> SystemOptions) = updatePrefs { p ->
         p.copy(systems = p.systems + (system to transform(p.systems[system] ?: SystemOptions())))
+    }
+
+    /** The RetroAchievements web API key, or null without an account. */
+    val retroKey: String? get() = current.prefs.raKeySealed.takeIf { it.isNotEmpty() }?.let(secrets::decrypt)?.takeIf { it.isNotEmpty() }
+
+    /** Saves the RetroAchievements account; blank values remove it. */
+    suspend fun setRetroAccount(user: String, key: String) = updatePrefs {
+        it.copy(raUser = user, raKeySealed = if (key.isEmpty()) "" else secrets.encrypt(key), raAsked = true)
     }
 
     /** Wipes every preference and source. */

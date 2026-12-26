@@ -75,6 +75,8 @@ data class GameDetail(
     val revision: String? = null,
     val screenshots: List<String> = emptyList(),
     val tags: List<String> = emptyList(),
+    /** The game's id on RetroAchievements, when a server knows it. */
+    val raId: Int? = null,
 )
 
 @Entity(tableName = "favorites")
@@ -102,7 +104,10 @@ data class ShelfEntity(
 )
 
 enum class DownloadStatus {
-    Queued, Downloading, Extracting, Completed, Failed, Cancelled;
+    Queued, Downloading, Extracting, Completed, Failed, Cancelled,
+
+    /** Stopped by the user; what was downloaded is kept and the download goes on from there. */
+    Paused;
 
     val isActive get() = this == Queued || this == Downloading || this == Extracting
 }

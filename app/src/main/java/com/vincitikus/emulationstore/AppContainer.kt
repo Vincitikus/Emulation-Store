@@ -6,6 +6,9 @@ import com.vincitikus.emulationstore.data.bios.BiosInstaller
 import com.vincitikus.emulationstore.data.bios.BiosRepository
 import com.vincitikus.emulationstore.data.db.AppDatabase
 import com.vincitikus.emulationstore.data.download.DownloadRepository
+import com.vincitikus.emulationstore.data.download.ThermalGuard
+import com.vincitikus.emulationstore.data.net.CertificateStore
+import com.vincitikus.emulationstore.data.ra.RetroAchievements
 import com.vincitikus.emulationstore.data.library.CoverPreloader
 import com.vincitikus.emulationstore.data.library.InstalledIndex
 import com.vincitikus.emulationstore.data.library.LibraryRepository
@@ -31,12 +34,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import com.vincitikus.emulationstore.data.library.GameBadges
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import java.io.File
 import java.util.concurrent.TimeUnit
 
 /** Builds the app's long-lived objects once. Screens get what they need from here. */
-class AppContainer(val context: Context, secrets: SecretCodec = SecretBox()) {
+class AppContainer(
+    val context: Context,
+    secrets: SecretCodec = SecretBox(),
+    /** Where RetroAchievements is reached; tests point this at a server of their own. */
+    retroSite: String = RetroAchievements.Site,
+    retroMedia: String = RetroAchievements.Media,
+) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val settings = SettingsRepository(context, appScope, secrets)
@@ -53,7 +63,9 @@ class AppContainer(val context: Context, secrets: SecretCodec = SecretBox()) {
         return serverCache.second
     }
 
-    val httpClient: OkHttpClient = OkHttpClient.Builder()
+    val certificates = CertificateStore(File(context.filesDir, "certificates"), secrets)
+
+    val httpClient: OkHttpClient = certificates.applyTo(OkHttpClient.Builder())
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .addInterceptor(ServerAuthInterceptor(::servers) { settings.current.prefs.allowHttp })
@@ -77,9 +89,13 @@ class AppContainer(val context: Context, secrets: SecretCodec = SecretBox()) {
 
     val bios = BiosRepository(File(context.filesDir, "bios.json"), settings)
 
-    val sync = LibrarySync(context, database, settings, gateway, installed, bios, appScope)
+    val sync = LibrarySync(context, database, settings, gateway, installed, bios, shelves, appScope)
 
     val downloads = DownloadRepository(context, database.downloads(), library, settings, appScope)
+
+    val retro = RetroAchievements(httpClient, settings, retroSite.toHttpUrl(), retroMedia)
+
+    val thermal = ThermalGuard.of(context) { settings.current.prefs.slowWhenHot }
 
     val biosInstaller = BiosInstaller(bios, downloads, settings)
 

@@ -51,10 +51,29 @@ class DownloadRunner(
 ) {
     private val dao = container.database.downloads()
 
-    /** Thrown inside a transfer when the user cancelled that item. */
+    /** Thrown inside a transfer when the user cancelled or paused that item. */
     private class Cancelled : IOException()
+    private class Paused : IOException()
+
+    /** Cancelled or Paused when the user stopped this item, also when the item is gone from the list. */
+    private suspend fun stoppedAs(item: DownloadEntity): DownloadStatus? = when (dao.status(item.gameKey)) {
+        DownloadStatus.Paused -> DownloadStatus.Paused
+        DownloadStatus.Cancelled, null -> DownloadStatus.Cancelled
+        else -> null
+    }
 
     suspend fun run(queued: DownloadEntity) {
+        running += queued.gameKey
+        try {
+            download(queued)
+        } finally {
+            running -= queued.gameKey
+        }
+        // Resumed in the moment this download let go of it: back to the queue instead of waiting for nobody.
+        if (dao.status(queued.gameKey) == DownloadStatus.Downloading) dao.setStatus(queued.gameKey, DownloadStatus.Queued)
+    }
+
+    private suspend fun download(queued: DownloadEntity) {
         // The console's folder under its real name: a path in other capitals reaches the same
         // folder, but Android will not rename the finished download through it.
         val asked = File(queued.targetPath)
@@ -81,11 +100,21 @@ class DownloadRunner(
                 AppLog.info(Tag, "Download cancelled by the user: $what")
                 DownloadRepository.deletePartials(item)
                 return
+            } catch (e: Paused) {
+                AppLog.info(Tag, "Download paused by the user: $what")
+                return
             } catch (e: Throwable) {
-                if (dao.status(item.gameKey) == DownloadStatus.Cancelled) {
-                    AppLog.info(Tag, "Download cancelled by the user: $what")
-                    DownloadRepository.deletePartials(item)
-                    return
+                when (stoppedAs(item)) {
+                    DownloadStatus.Cancelled -> {
+                        AppLog.info(Tag, "Download cancelled by the user: $what")
+                        DownloadRepository.deletePartials(item)
+                        return
+                    }
+                    DownloadStatus.Paused -> {
+                        AppLog.info(Tag, "Download paused by the user: $what")
+                        return
+                    }
+                    else -> Unit
                 }
                 if (retries >= RetryPolicy.MaxRetries || !RetryPolicy.isRetryable(e)) {
                     AppLog.error(Tag, "Download failed: $what after $retries retries", e)
@@ -100,25 +129,32 @@ class DownloadRunner(
                     item.gameKey, DownloadStatus.Downloading,
                     applicationContext.getString(R.string.download_retrying, retries, RetryPolicy.MaxRetries),
                 )
-                if (!waitOrCancelled(item, retryDelayMs(retries))) {
-                    AppLog.info(Tag, "Download cancelled by the user while waiting to retry: $what")
-                    DownloadRepository.deletePartials(item)
-                    return
+                when (waitOrStopped(item, retryDelayMs(retries))) {
+                    DownloadStatus.Cancelled -> {
+                        AppLog.info(Tag, "Download cancelled by the user while waiting to retry: $what")
+                        DownloadRepository.deletePartials(item)
+                        return
+                    }
+                    DownloadStatus.Paused -> {
+                        AppLog.info(Tag, "Download paused by the user while waiting to retry: $what")
+                        return
+                    }
+                    else -> Unit
                 }
                 dao.setStatus(item.gameKey, DownloadStatus.Downloading)
             }
         }
     }
 
-    /** Waits [millis], returning false as soon as the user cancels the item. */
-    private suspend fun waitOrCancelled(item: DownloadEntity, millis: Long): Boolean {
+    /** Waits [millis], returning how the user stopped the item as soon as they do, or null. */
+    private suspend fun waitOrStopped(item: DownloadEntity, millis: Long): DownloadStatus? {
         var left = millis
         while (left > 0) {
             delay(minOf(left, 500))
             left -= 500
-            if (dao.status(item.gameKey) == DownloadStatus.Cancelled) return false
+            stoppedAs(item)?.let { return it }
         }
-        return true
+        return null
     }
 
     private suspend fun transfer(item: DownloadEntity) = withContext(Dispatchers.IO) {
@@ -184,7 +220,8 @@ class DownloadRunner(
         val staging = DownloadRepository.stagingDir(item)
         staging.deleteRecursively()
         try {
-            RomStorage.extractZip(part, staging) { progress.checkCancelled() }
+            // What RomM zipped on its own is a zip whatever the game is called.
+            Archives.extract(part, staging, name = if (item.isFolder || surpriseZip) "a.zip" else item.fileName) { progress.checkCancelled() }
         } catch (e: ArchiveTooBigException) {
             staging.deleteRecursively()
             if (item.isFolder || surpriseZip) throw e
@@ -194,7 +231,7 @@ class DownloadRunner(
             return@withContext
         } catch (e: Throwable) {
             staging.deleteRecursively()
-            if (e !is Cancelled) part.delete() // a broken archive is not worth resuming
+            if (e !is Cancelled && e !is Paused) part.delete() // a broken archive is not worth resuming
             throw e
         }
         if (item.isFolder) {
@@ -284,12 +321,12 @@ class DownloadRunner(
      */
     private suspend fun unzipInside(item: DownloadEntity, staging: File, target: File, parent: File, progress: Progress): Boolean {
         if (!container.settings.current.options(item.system).autoExtract) return false
-        val zip = staging.listFiles()?.singleOrNull()?.takeIf { it.isFile && it.name.endsWith(".zip", ignoreCase = true) } ?: return false
+        val zip = staging.listFiles()?.singleOrNull()?.takeIf { it.isFile && Archives.isArchive(it.name) } ?: return false
         dao.setStatus(item.gameKey, DownloadStatus.Extracting)
         val unpacked = File(target.path + ".unzip" + RomStorage.StagingSuffix)
         unpacked.deleteRecursively()
         try {
-            RomStorage.extractZip(zip, unpacked) { progress.checkCancelled() }
+            Archives.extract(zip, unpacked) { progress.checkCancelled() }
         } catch (e: ArchiveTooBigException) {
             unpacked.deleteRecursively()
             keptPacked(item, e)
@@ -306,7 +343,7 @@ class DownloadRunner(
 
     /** Remembers that [item]'s zip stays packed for lack of room, to show in place of a plain "Completed". */
     private fun keptPacked(item: DownloadEntity, e: ArchiveTooBigException) {
-        AppLog.warn(Tag, "\"${item.fileName}\" is kept as a zip: unpacking needs ${e.needed} bytes of free space")
+        AppLog.warn(Tag, "\"${item.fileName}\" is kept packed: unpacking needs ${e.needed} bytes of free space")
         notes[item.gameKey] = applicationContext.getString(R.string.status_kept_zipped, formatBytes(e.needed))
     }
 
@@ -484,12 +521,18 @@ class DownloadRunner(
             checkCancelledNow()
             dao.setProgress(item.gameKey, done, maxOf(total, done), speed)
             runCatching { onProgress() }
+            // A hot device gets a rest between pieces; the user can still stop the item meanwhile.
+            container.thermal.rest { stoppedAs(item) != null }
+            checkCancelledNow()
         }
 
         suspend fun flush() = dao.setProgress(item.gameKey, done, maxOf(total, done), 0)
 
-        private suspend fun checkCancelledNow() {
-            if (dao.status(item.gameKey) == DownloadStatus.Cancelled) throw Cancelled()
+        private suspend fun checkCancelledNow() = stop(stoppedAs(item))
+
+        private fun stop(how: DownloadStatus?) {
+            if (how == DownloadStatus.Cancelled) throw Cancelled()
+            if (how == DownloadStatus.Paused) throw Paused()
         }
 
         /** For blocking callbacks (zip extraction): checks at most a few times a second. */
@@ -497,20 +540,25 @@ class DownloadRunner(
             val now = System.currentTimeMillis()
             if (now - lastTick < TickMs) return
             lastTick = now
-            if (kotlinx.coroutines.runBlocking { dao.status(item.gameKey) } == DownloadStatus.Cancelled) throw Cancelled()
+            stop(kotlinx.coroutines.runBlocking { stoppedAs(item) })
         }
     }
 
-    private companion object {
-        const val TickMs = 500L
-        const val Tag = "Download"
-        const val FolderGameWaitMinutes = 30L
+    companion object {
+        private const val TickMs = 500L
+        private const val Tag = "Download"
+        private const val FolderGameWaitMinutes = 30L
+
+        /** The downloads a runner is working on right now, in this process. */
+        private val running: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+        fun holds(gameKey: String): Boolean = gameKey in running
 
         /**
          * Every folder game is fetched file by file: only that can be continued after an
          * interruption, and RomM's zip fails outright on games of many thousands of files. What
          * the zip saves is about a fiftieth of a second per file, seconds for all but huge games.
          */
-        const val ZipUpToFiles = 0
+        private const val ZipUpToFiles = 0
     }
 }

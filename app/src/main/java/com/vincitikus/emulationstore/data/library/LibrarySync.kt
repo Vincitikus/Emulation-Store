@@ -13,6 +13,9 @@ import com.vincitikus.emulationstore.data.model.SourceType
 import com.vincitikus.emulationstore.data.romm.Firmware
 import com.vincitikus.emulationstore.data.romm.Platform
 import com.vincitikus.emulationstore.data.romm.Rom
+import com.vincitikus.emulationstore.data.romm.ServerConfig
+import com.vincitikus.emulationstore.data.romm.RommException
+import com.vincitikus.emulationstore.data.romm.RommApi
 import com.vincitikus.emulationstore.data.romm.friendlyMessage
 import com.vincitikus.emulationstore.data.settings.SettingsRepository
 import com.vincitikus.emulationstore.data.source.FileSource
@@ -58,6 +61,7 @@ class LibrarySync(
     private val gateway: SourceGateway,
     private val installed: InstalledIndex,
     private val bios: BiosRepository,
+    private val shelves: ShelfRepository,
     private val scope: CoroutineScope,
 ) {
     private val _state = MutableStateFlow(SyncState())
@@ -71,12 +75,14 @@ class LibrarySync(
         job = scope.launch { run(onlySystem, onlySource) }
     }
 
-    /** Syncs when the user's auto-sync interval has passed since the last sync. */
-    fun startIfDue() {
+    /**
+     * Syncs when the app comes to the front, unless automatic sync is off. Coming back from a
+     * file picker or the camera within a few minutes is not a new opening.
+     */
+    fun startOnOpen(now: Long = System.currentTimeMillis()) {
         val prefs = settings.current.prefs
-        val interval = prefs.autoSyncMinutes
-        if (interval <= 0 || settings.current.enabledSources.isEmpty()) return
-        if (System.currentTimeMillis() - prefs.lastSyncAt >= interval * 60_000L) start()
+        if (prefs.autoSyncMinutes <= 0 || settings.current.enabledSources.isEmpty()) return
+        if (now - prefs.lastSyncAt >= ReopenGapMs) start()
     }
 
     suspend fun run(onlySystem: String? = null, onlySource: String? = null) = lock.withLock {
@@ -94,6 +100,7 @@ class LibrarySync(
                 val existing = settings.current.sources.map { it.id }
                 database.games().deleteSourcesExcept(existing)
                 bios.retainSources(existing)
+                shelves.retainMirrors(if (settings.current.prefs.rommCollections) existing else emptyList())
             }
             sources.forEachIndexed { index, source ->
                 _state.update { it.copy(current = source.name, done = index) }
@@ -126,6 +133,7 @@ class LibrarySync(
             group.flatMap { it.firmware }.filterNot { it.missingFromFs }.map { it.toBiosFile(source.id, system) }
         }
         bios.replace(source.id, firmware, onlySystem)
+        val keyByRom = HashMap<String, String>()
         for ((system, group) in bySystem) {
             if (onlySystem != null && system != onlySystem) continue
             val name = SystemCatalog.get(system)?.name ?: group.first().displayName
@@ -133,9 +141,38 @@ class LibrarySync(
             val games = group.flatMap { platform -> api.romsForPlatform(config, platform.id) }
                 .map { it.toEntity(source.id, system, name) }
                 .distinctBy { it.gameKey }
+            games.forEach { keyByRom[it.remoteKey] = it.gameKey }
             database.games().replaceSystem(source.id, system, games)
         }
-        if (onlySystem == null) database.games().deleteSystemsExcept(source.id, bySystem.keys.toList())
+        if (onlySystem == null) {
+            database.games().deleteSystemsExcept(source.id, bySystem.keys.toList())
+            if (settings.current.prefs.rommCollections) syncCollections(source, api, config, keyByRom)
+        }
+    }
+
+    /**
+     * Turns the server's collections into shelves of the same name. Trouble here (a server too
+     * old to have collections, a token without the right to read them) never fails the sync.
+     */
+    private suspend fun syncCollections(source: Source, api: RommApi, config: ServerConfig, keyByRom: Map<String, String>) {
+        try {
+            val made = api.collections(config).map { "c${it.id}" to it }
+            val smart = try {
+                api.collections(config, smart = true).map { "s${it.id}" to it }
+            } catch (e: RommException) {
+                emptyList()
+            }
+            val mirrored = (made + smart).mapNotNull { (id, collection) ->
+                val keys = collection.romIds.mapNotNull { keyByRom[it.toString()] }.distinct()
+                if (keys.isEmpty() || collection.name.isBlank()) null else id to (collection.name to keys)
+            }.toMap()
+            shelves.mirrorCollections(source.id, mirrored)
+            AppLog.info("Sync", "Collections of \"${source.name}\": ${mirrored.size} shown as shelves")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            AppLog.warn("Sync", "Collections of \"${source.name}\" could not be read", e)
+        }
     }
 
     private suspend fun syncFolders(source: Source, onlySystem: String?) = withContext(Dispatchers.IO) {
@@ -191,6 +228,9 @@ class LibrarySync(
         settings.current.romRoot.listFiles()?.firstOrNull { it.isDirectory && SystemCatalog.find(it.name)?.slug == system }?.name
 
     companion object {
+        /** Coming back to the app sooner than this after a sync does not sync again. */
+        const val ReopenGapMs = 5 * 60_000L
+
         fun systemOf(platform: Platform): String =
             SystemCatalog.find(platform.slug, platform.fsSlug)?.slug ?: platform.slug.lowercase().ifBlank { platform.fsSlug.lowercase() }
 
@@ -208,6 +248,7 @@ class LibrarySync(
                 gameModes = meta?.gameModes.orEmpty(),
                 revision = revision?.takeIf { it.isNotBlank() },
                 screenshots = screenshots,
+                raId = raId?.takeIf { it > 0 },
             )
             return GameEntity(
                 sourceId = sourceId,

@@ -13,3 +13,15 @@
 -dontwarn com.sun.jna.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.apache.commons.net.**
+
+# The rar library is called from native code by name.
+-keep class me.zhanghai.android.libarchive.** { *; }
+# The 7z library refers to compressors and tools the app does not ship.
+-dontwarn org.apache.commons.compress.**
+-dontwarn org.apache.commons.io.**
+-dontwarn org.apache.commons.lang3.**
+-dontwarn org.apache.commons.codec.**
+-dontwarn org.tukaani.xz.**
+-dontwarn com.github.luben.zstd.**
+-dontwarn org.brotli.dec.**
+-dontwarn org.objectweb.asm.**

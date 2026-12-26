@@ -133,6 +133,12 @@ abstract class DownloadDao {
     @Query("UPDATE downloads SET status = 'Queued', bytesPerSecond = 0 WHERE status IN ('Downloading', 'Extracting')")
     abstract suspend fun requeueInterrupted()
 
+    @Query("UPDATE downloads SET status = 'Paused', bytesPerSecond = 0 WHERE status IN ('Queued', 'Downloading', 'Extracting')")
+    abstract suspend fun pauseAll()
+
+    @Query("SELECT gameKey FROM downloads WHERE status = 'Paused'")
+    abstract suspend fun paused(): List<String>
+
     @Query("DELETE FROM downloads WHERE gameKey = :gameKey")
     abstract suspend fun delete(gameKey: String)
 

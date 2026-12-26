@@ -53,8 +53,9 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
             AppLog.error("Worker", "Download worker failed", e)
             throw e
         }
+        container.thermal.idle()
         container.installed.refresh()
-        AppLog.info("Worker", "Download worker finished: the queue is empty")
+        AppLog.info("Worker", "Download worker finished: nothing is left in the queue")
         return Result.success()
     }
 

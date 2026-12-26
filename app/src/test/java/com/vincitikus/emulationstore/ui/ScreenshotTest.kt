@@ -43,6 +43,7 @@ import com.vincitikus.emulationstore.ui.downloads.DownloadsScreen
 import com.vincitikus.emulationstore.ui.home.HomeScreen
 import com.vincitikus.emulationstore.ui.library.LibraryScreen
 import com.vincitikus.emulationstore.ui.onboarding.OnboardingScreen
+import com.vincitikus.emulationstore.ui.onboarding.RetroSetupScreen
 import com.vincitikus.emulationstore.ui.search.SearchScreen
 import com.vincitikus.emulationstore.ui.settings.ConsolesScreen
 import com.vincitikus.emulationstore.ui.settings.SettingsScreen
@@ -75,6 +76,20 @@ class ScreenshotTest {
     private lateinit var container: AppContainer
     private val marioKey = GameEntity.keyOf("snes", "Super Mario World (USA).sfc")
 
+    private val retroSite = mockwebserver3.MockWebServer()
+
+    @org.junit.After fun stopRetroSite() = retroSite.close()
+
+    /** A stand-in badge picture: a coloured tile with a lighter middle, grey while locked. */
+    private fun badge(number: Int, locked: Boolean): ByteArray {
+        val bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        val hue = number * 47f % 360f
+        val outer = if (locked) 0xFF3A3A44.toInt() else android.graphics.Color.HSVToColor(floatArrayOf(hue, 0.75f, 0.85f))
+        val inner = if (locked) 0xFF5A5A66.toInt() else android.graphics.Color.HSVToColor(floatArrayOf(hue, 0.35f, 1f))
+        for (x in 0 until 64) for (y in 0 until 64) bitmap.setPixel(x, y, if (x in 18..45 && y in 18..45) inner else outer)
+        return java.io.ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    }
+
     private object PlainText : SecretCodec {
         override fun encrypt(plain: String) = plain
         override fun decrypt(encoded: String): String? = encoded
@@ -83,14 +98,34 @@ class ScreenshotTest {
     @Before fun seed() = runBlocking {
         // The default size is a 1920x1080 handheld at 369 dpi without its system bars. SCREEN renders another one, like "w890dp-h376dp".
         System.getenv("SCREEN")?.let { org.robolectric.RuntimeEnvironment.setQualifiers("+$it") }
-        container = AppContainer(ApplicationProvider.getApplicationContext(), PlainText)
+        retroSite.dispatcher = object : mockwebserver3.Dispatcher() {
+            override fun dispatch(request: mockwebserver3.RecordedRequest): mockwebserver3.MockResponse {
+                val path = request.url.encodedPath
+                val body = when {
+                    path.startsWith("/Badge/") -> okio.Buffer().write(badge(path.substringAfterLast('/').take(2).toInt(), locked = "_lock" in path))
+                    path.endsWith("API_GetUserProfile.php") -> okio.Buffer().writeUtf8("""{"User":"Player"}""")
+                    else -> okio.Buffer().writeUtf8(
+                        (1..14).joinToString(",", """{"Achievements":{""", "}}") { n ->
+                            """"$n":{"ID":$n,"Title":"Achievement $n","Description":"Do the thing number $n","Points":${n * 5},"BadgeName":"${"%02d".format(n)}000","DisplayOrder":$n""" +
+                                (if (n % 3 == 0 || n < 3) ""","DateEarned":"2026-01-02 10:00:00"""" else "") + "}"
+                        },
+                    )
+                }
+                return mockwebserver3.MockResponse.Builder().body(body).build()
+            }
+        }
+        retroSite.start()
+        container = AppContainer(
+            ApplicationProvider.getApplicationContext(), PlainText,
+            retroSite = retroSite.url("/").toString(), retroMedia = retroSite.url("/Badge/").toString(),
+        )
         container.settings.updateSources {
             listOf(
                 Source("romm", "Home RomM", SourceType.RomM, endpoints = listOf("http://192.168.1.20:8080", "https://romm.example.com"), auth = SourceAuth(token = "t")),
                 Source("nas", "NAS", SourceType.Smb, endpoints = listOf("nas.local"), share = "roms", priority = 1),
             )
         }
-        container.settings.updatePrefs { it.copy(onboarded = true, controllerStyle = ControllerStyle.Xbox, homeLayout = HomeLayout.Carousel) }
+        container.settings.updatePrefs { it.copy(onboarded = true, controllerStyle = ControllerStyle.Xbox, homeLayout = HomeLayout.Carousel, raUser = "", raKeySealed = "") }
         val files = mapOf(
             "snes" to listOf("Super Mario World (USA).sfc", "Super Mario World (Europe).sfc", "Chrono Trigger (USA).sfc", "Super Metroid (Japan, USA) (En,Ja).sfc", "Donkey Kong Country (USA) (Rev 2).sfc"),
             "n64" to listOf("Super Mario 64 (USA).z64", "Mario Kart 64 (Europe).z64"),
@@ -110,7 +145,7 @@ class ScreenshotTest {
                     detailJson = LibraryRepository.encodeDetail(
                         GameDetail(
                             summary = "A sample description that says what this game is about, long enough to wrap over a couple of lines on the detail page.",
-                            genres = listOf("Platform", "Adventure"), developer = "Nintendo EAD", publisher = "Nintendo", players = "1-2", rating = 92.0,
+                            genres = listOf("Platform", "Adventure"), developer = "Nintendo EAD", publisher = "Nintendo", players = "1-2", rating = 92.0, raId = 228,
                         ),
                     ),
                 )
@@ -355,6 +390,41 @@ class ScreenshotTest {
     @Test fun detail() = shoot("07-game", "OTHER VERSIONS") { GameDetailScreen(marioKey, {}, {}, {}) }
 
     @Test fun downloads() = shoot("08-downloads", "Advance Wars") { DownloadsScreen({}, {}) }
+
+    @Test fun downloadsPaused() {
+        runBlocking {
+            container.database.downloads().upsert(
+                DownloadEntity("n64/mario kart 64 (europe).z64", "Mario Kart 64", "n64", "Nintendo 64", null, "romm", "3", "Mario Kart 64 (Europe).z64", "/tmp/z", false, false,
+                    DownloadStatus.Paused, bytesDone = 4_100_000, bytesTotal = 7_000_000, createdAt = 3),
+            )
+        }
+        shoot("08-downloads-paused", "Paused") { DownloadsScreen({}, {}) }
+        compose.onNodeWithText("Pause All", useUnmergedTree = true).assertExists()
+    }
+
+    @Test fun retroSetup() = shoot("16-retro-setup", "Web API Key") { RetroSetupScreen {} }
+
+    @Test fun detailAchievements() {
+        runBlocking {
+            container.retro.signIn("player", "key")
+            withTimeout(10_000) { container.settings.settings.first { it.prefs.raUser == "Player" } }
+        }
+        shoot("07-game-achievements", "6 / 14") { GameDetailScreen(marioKey, {}, {}, {}) }
+        // Give the badge pictures a moment to arrive.
+        runCatching { compose.waitUntil(3_000) { false } }
+        save("07-game-achievements")
+    }
+
+    @Test fun settingsCertificates() {
+        shoot("10-settings-certificates", "ROM folder") { SettingsScreen({}, {}, {}, {}) }
+        compose.onNodeWithText("Advanced").performClick()
+        compose.waitForIdle()
+        save("10-settings-advanced-new")
+        compose.onNodeWithText("HTTPS Certificates").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Add Server", useUnmergedTree = true).assertExists()
+        save("10-settings-certificates")
+    }
 
     @Test fun search() = shoot("09-search", "Type a game") { SearchScreen({}, {}) }
 

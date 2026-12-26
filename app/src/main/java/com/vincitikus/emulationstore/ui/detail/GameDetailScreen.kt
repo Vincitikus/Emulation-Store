@@ -24,6 +24,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
@@ -40,6 +42,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import com.vincitikus.emulationstore.ui.LocalContainer
+import androidx.compose.foundation.layout.size
+import com.vincitikus.emulationstore.ui.components.NeonPopup
+import com.vincitikus.emulationstore.data.ra.GameAchievements
+import com.vincitikus.emulationstore.data.ra.Achievement
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -156,6 +164,19 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
         viewModelScope.launch { container.downloads.cancel(gameKey) }
     }
 
+    fun pause() {
+        viewModelScope.launch { container.downloads.pause(gameKey) }
+    }
+
+    fun resume() {
+        viewModelScope.launch { container.downloads.retry(gameKey) }
+    }
+
+    /** Gives up a paused download and deletes what it had. */
+    fun remove() {
+        viewModelScope.launch { container.downloads.remove(gameKey) }
+    }
+
     fun toggleFavorite() {
         viewModelScope.launch { container.library.toggleFavorite(gameKey) }
     }
@@ -206,12 +227,14 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     var confirmDelete by remember { mutableStateOf(false) }
     var shelfPicker by remember { mutableStateOf(false) }
     var fullScreenshot by remember { mutableStateOf<String?>(null) }
+    var achievement by remember { mutableStateOf<Achievement?>(null) }
+    val retro = LocalContainer.current.retro
     val biosOffer by vm.biosOffer.offer.collectAsState()
     val notOffered = str(R.string.detail_no_source)
     val shareTitle = str(R.string.action_share)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
-    PadHandler(enabled = !confirmDelete && !shelfPicker && biosOffer == null) {
+    PadHandler(enabled = !confirmDelete && !shelfPicker && biosOffer == null && achievement == null) {
         when (it) {
             PadButton.Select -> vm.toggleFavorite()
             PadButton.X -> onDownloads()
@@ -259,7 +282,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                 ).joinToString(" · "),
                                 color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp),
                             )
-                            if (download != null && (download.status.isActive || download.status == DownloadStatus.Failed)) {
+                            if (download != null && (download.status.isActive || download.status == DownloadStatus.Failed || download.status == DownloadStatus.Paused)) {
                                 DownloadProgress(download)
                             }
                             FlowRow(
@@ -267,8 +290,14 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 when {
-                                    download?.status?.isActive == true ->
-                                        ActionButton(Icons.Filled.Close, str(R.string.action_cancel), Modifier.focusRequester(primary), filled = true) { vm.cancel() }
+                                    download?.status?.isActive == true -> {
+                                        ActionButton(Icons.Filled.Pause, str(R.string.action_pause), Modifier.focusRequester(primary), filled = true) { vm.pause() }
+                                        ActionButton(Icons.Filled.Close, str(R.string.action_cancel)) { vm.cancel() }
+                                    }
+                                    download?.status == DownloadStatus.Paused -> {
+                                        ActionButton(Icons.Filled.PlayArrow, str(R.string.action_resume), Modifier.focusRequester(primary), filled = true) { vm.resume() }
+                                        ActionButton(Icons.Filled.Close, str(R.string.action_cancel)) { vm.remove() }
+                                    }
                                     installed ->
                                         ActionButton(Icons.Filled.Delete, str(R.string.action_delete), Modifier.focusRequester(primary)) { confirmDelete = true }
                                     game.downloadable -> ActionButton(
@@ -280,7 +309,7 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                 ActionButton(
                                     if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                                     str(if (favorite) R.string.action_unfavorite else R.string.action_favorite),
-                                    if (!installed && !game.downloadable && download?.status?.isActive != true) Modifier.focusRequester(primary) else Modifier,
+                                    if (!installed && !game.downloadable && download?.status?.isActive != true && download?.status != DownloadStatus.Paused) Modifier.focusRequester(primary) else Modifier,
                                 ) { vm.toggleFavorite() }
                                 ActionButton(Icons.Filled.Bookmarks, str(R.string.action_shelves)) { shelfPicker = true }
                                 if (installed && !game.isFolder) ActionButton(Icons.Filled.Share, shareTitle) {
@@ -288,6 +317,12 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                 }
                             }
                             ui.message?.let { Text(it, color = Neon.Error, modifier = Modifier.padding(top = 8.dp)) }
+
+                            val raId = ui.copies.firstNotNullOfOrNull { it.detail.raId }
+                            val achievements by produceState<GameAchievements?>(null, raId) {
+                                value = raId?.let { id -> runCatching { retro.achievements(id) }.getOrNull() }
+                            }
+                            achievements?.takeIf { it.total > 0 }?.let { AchievementRow(it) { shown -> achievement = shown } }
 
                             detail?.summary?.let {
                                 SectionTitle(str(R.string.detail_about))
@@ -380,12 +415,34 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
         emptyText = str(R.string.shelves_none),
     )
     biosOffer?.let { BiosOfferDialog(it, vm.biosOffer::accept, vm.biosOffer::decline) }
+    achievement?.let { one ->
+        NeonPopup(
+            one.title, onDismiss = { achievement = null },
+            text = listOf(one.description, str(R.string.retro_points, one.points), str(if (one.earned) R.string.retro_earned else R.string.retro_locked))
+                .filter { it.isNotBlank() }.joinToString("\n"),
+        )
+    }
     fullScreenshot?.let { url ->
         PadDialog(onDismissRequest = { fullScreenshot = null }) {
             CoverImage(
                 url, "",
                 Modifier.fillMaxWidth().aspectRatio(16f / 10f).neonClickable(RoundedCornerShape(12.dp)) { fullScreenshot = null }.clip(RoundedCornerShape(12.dp)),
                 contentScale = ContentScale.Fit,
+            )
+        }
+    }
+}
+
+/** "Achievements · 12 / 40" and the game's badges in a row: earned ones in colour first, the rest greyed. */
+@Composable
+private fun AchievementRow(achievements: GameAchievements, onOpen: (Achievement) -> Unit) {
+    SectionTitle(str(R.string.retro_achievements, achievements.earned, achievements.total))
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        achievements.achievements.forEach { one ->
+            val shape = RoundedCornerShape(8.dp)
+            CoverImage(
+                if (one.earned) one.badgeUrl else one.lockedBadgeUrl, "",
+                Modifier.size(46.dp).neonClickable(shape) { onOpen(one) }.clip(shape).background(Neon.Panel),
             )
         }
     }
@@ -400,7 +457,7 @@ private fun DownloadProgress(download: DownloadEntity) {
         }
         LinearProgressIndicator(
             progress = { download.progress },
-            color = if (download.status == DownloadStatus.Extracting) Neon.Magenta else Neon.Cyan, trackColor = Neon.PanelHigh,
+            color = when (download.status) { DownloadStatus.Extracting -> Neon.Magenta; DownloadStatus.Paused -> Neon.TextDim; else -> Neon.Cyan }, trackColor = Neon.PanelHigh,
             modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
         )
         Text(downloadLine(download), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
@@ -418,6 +475,7 @@ fun downloadLine(download: DownloadEntity): String {
             DownloadStatus.Completed -> R.string.status_completed
             DownloadStatus.Failed -> R.string.status_failed
             DownloadStatus.Cancelled -> R.string.status_cancelled
+            DownloadStatus.Paused -> R.string.status_paused
         },
     )
     // A finished download with something to tell (a zip kept packed) says that in place of "Completed".

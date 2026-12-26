@@ -90,7 +90,7 @@ data class Source(
 data class SystemOptions(
     /** Folder name inside the ROM folder; null uses the system's default. */
     val folder: String? = null,
-    /** Unpack downloaded .zip files and delete the archive. */
+    /** Unpack downloaded .zip, .7z and .rar files and delete the archive. */
     val autoExtract: Boolean = false,
     /** Absolute path of this system's BIOS folder; null uses its sub-folder of the BIOS folder. */
     val biosFolder: String? = null,

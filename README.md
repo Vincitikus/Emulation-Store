@@ -22,7 +22,10 @@ A controller-first Android store front for your game collection. Connect a self-
 - **Game lists:** All / Installed / Favorites tabs plus your own shelves, search, sort, five cover sizes, and filters for region, language and source in All Games.
 - **Shelves:** your own collections, filled by rules ("title contains mario", "everything on GBA") and by hand, in the order you choose.
 - **Game pages:** cover, description, genres, release date, developer, regions, size, screenshots, other versions, and which sources have the game.
-- **Downloads:** a background queue with several downloads at once, speed and progress, resume after interruptions, automatic retries, free-space check, and optional unzip per console.
+- **Downloads:** a background queue with several downloads at once, speed and progress, pause and resume, automatic retries, free-space check, and optional unpacking of zip, 7z and rar per console. Downloads slow down when the device gets hot.
+- **Collections:** the collections on a RomM server show up as shelves, and Download All on a shelf gets the whole collection.
+- **RetroAchievements:** add your account to see each game's achievement badges on its page.
+- **Private HTTPS:** add your server's own certificate, or a certificate that identifies your device, in Settings.
 - **BIOS files:** each console's BIOS files can be downloaded from your sources into a BIOS folder with a sub-folder per console, and missing ones are offered when you download a game.
 - **ROM folders:** pick a ROM folder; each console gets its own sub-folder that you can rename to match your emulator. Games already in those folders show as installed.
 - **Controller first:** everything works with a gamepad. On-screen button hints for Nintendo, Xbox or PlayStation layouts, shoulder buttons to switch tabs, triggers to change the cover size, one-press popups, a quick menu on Start, plus menu sounds, background music and vibration. Touch works everywhere too.
@@ -80,7 +83,7 @@ Check the signature of an APK with `apksigner verify --print-certs EmulationStor
 
 ## Credits
 
-Console logos are from [Monochrome Gaming Logos](https://github.com/HVR88/Monochrome-Gaming-Logos) by HVR88. Console names and logos are trademarks of their owners and are used only to identify systems. Box art for games without their own artwork comes from the [libretro thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails) project. Controller button pictures and controller shapes are from [Kenney Input Prompts](https://kenney.nl/assets/input-prompts) (CC0).
+Console logos are from [Monochrome Gaming Logos](https://github.com/HVR88/Monochrome-Gaming-Logos) by HVR88. Console names and logos are trademarks of their owners and are used only to identify systems. Box art for games without their own artwork comes from the [libretro thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails) project. Controller button pictures and controller shapes are from [Kenney Input Prompts](https://kenney.nl/assets/input-prompts) (CC0). Archives are unpacked with [Apache Commons Compress](https://commons.apache.org/proper/commons-compress/), [XZ for Java](https://tukaani.org/xz/java.html) and [libarchive](https://www.libarchive.org/) through [libarchive-android](https://github.com/zhanghai/libarchive-android). Achievement data comes from [RetroAchievements](https://retroachievements.org) with your own account.
 
 ## License
 

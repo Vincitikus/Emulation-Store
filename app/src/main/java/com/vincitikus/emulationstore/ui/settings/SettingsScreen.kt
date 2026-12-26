@@ -16,7 +16,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.automirrored.filled.Article
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Dns
@@ -33,7 +35,9 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.ViewCarousel
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -62,6 +66,7 @@ import com.vincitikus.emulationstore.data.settings.UserPrefs
 import com.vincitikus.emulationstore.data.util.AppLog
 import com.vincitikus.emulationstore.ui.AppLocale
 import com.vincitikus.emulationstore.ui.LocalContainer
+import com.vincitikus.emulationstore.ui.onboarding.RetroAccountDialog
 import com.vincitikus.emulationstore.ui.components.ChoiceDialog
 import com.vincitikus.emulationstore.ui.components.ConfirmBackLegend
 import com.vincitikus.emulationstore.ui.components.ConfirmDialog
@@ -92,6 +97,7 @@ suspend fun resetApp(container: AppContainer) {
         container.database.clearAllTables()
         AppLog.clear(container.context)
         container.context.cacheDir.resolve("covers").deleteRecursively()
+        container.certificates.clear()
     }
     container.settings.clear()
     container.installed.refresh()
@@ -109,6 +115,7 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
     val prefs = settings.prefs
     val sync by container.sync.state.collectAsState()
     val covers by container.covers.progress.collectAsState()
+    val certificates by container.certificates.state.collectAsState()
     var tab by rememberSaveable { mutableStateOf(0) }
     var dialog by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
@@ -227,19 +234,28 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
                     2 -> {
                         SectionTitle(str(R.string.downloads_title))
                         SettingRow(Icons.Filled.Download, str(R.string.simultaneous_downloads), prefs.simultaneousDownloads.toString()) { dialog = "lanes" }
+                        SwitchRow(Icons.Filled.Thermostat, str(R.string.slow_when_hot), str(R.string.slow_when_hot_detail), prefs.slowWhenHot) { v -> update { it.copy(slowWhenHot = v) } }
                         SectionTitle(str(R.string.settings_sync))
                         SettingRow(
                             Icons.Filled.CloudSync, str(R.string.sync_now),
                             if (sync.running) sync.current ?: str(R.string.syncing) else sync.errors.values.firstOrNull(),
                         ) { container.sync.start() }
-                        SettingRow(Icons.Filled.Schedule, str(R.string.auto_sync), autoSyncLabel(prefs.autoSyncMinutes)) { dialog = "autoSync" }
+                        SwitchRow(Icons.Filled.Schedule, str(R.string.auto_sync), str(R.string.auto_sync_detail), prefs.autoSyncMinutes > 0) { v -> update { it.copy(autoSyncMinutes = if (v) 60 else 0) } }
+                        SwitchRow(Icons.Filled.Bookmarks, str(R.string.romm_collections), str(R.string.romm_collections_detail), prefs.rommCollections) { v ->
+                            update { it.copy(rommCollections = v) }
+                        }
                         SettingRow(Icons.Filled.Timer, str(R.string.sync_timeout), str(R.string.seconds, prefs.syncTimeoutSeconds)) { dialog = "timeout" }
                         SwitchRow(Icons.Filled.LockOpen, str(R.string.allow_http), str(R.string.allow_http_detail), prefs.allowHttp) { v -> update { it.copy(allowHttp = v) } }
+                        SettingRow(
+                            Icons.Filled.VerifiedUser, str(R.string.certificates),
+                            if (certificates.count > 0) str(R.string.certificates_count, certificates.count) else str(R.string.certificates_detail),
+                        ) { dialog = "certificates" }
                         SettingRow(
                             Icons.Filled.Image, str(R.string.download_covers),
                             if (covers.running || covers.total > 0) str(R.string.download_covers_progress, covers.done + covers.failed, covers.total)
                             else str(R.string.download_covers_detail),
                         ) { if (covers.running) container.covers.cancel() else container.covers.start() }
+                        SettingRow(Icons.Filled.EmojiEvents, str(R.string.retro_title), prefs.raUser.ifBlank { str(R.string.retro_not_set) }) { dialog = "retro" }
                         SectionTitle(str(R.string.settings_backup))
                         SettingRow(Icons.Filled.FileUpload, str(R.string.export_config), str(R.string.export_config_detail)) { dialog = "export" }
                         SettingRow(Icons.Filled.FileDownload, str(R.string.import_config), str(R.string.import_config_detail)) {
@@ -289,10 +305,6 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
             str(R.string.simultaneous_downloads), (1..4).map { it to it.toString() }, prefs.simultaneousDownloads,
             { v -> close(); update { it.copy(simultaneousDownloads = v) } }, ::close,
         )
-        "autoSync" -> ChoiceDialog(
-            str(R.string.auto_sync), listOf(0, 15, 60, 360, 1440).map { it to autoSyncLabel(it) }, prefs.autoSyncMinutes,
-            { v -> close(); update { it.copy(autoSyncMinutes = v) } }, ::close,
-        )
         "timeout" -> ChoiceDialog(
             str(R.string.sync_timeout), listOf(15, 30, 60, 120, 300).map { it to str(R.string.seconds, it) }, prefs.syncTimeoutSeconds,
             { v -> close(); update { it.copy(syncTimeoutSeconds = v) } }, ::close,
@@ -302,6 +314,8 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
             listOf(false to str(R.string.export_without_passwords), true to str(R.string.export_with_passwords)), null,
             { v -> close(); exportSecrets = v; runCatching { exporter.launch("emulation-store-config.json") } }, ::close,
         )
+        "retro" -> RetroAccountDialog(::close)
+        "certificates" -> CertificatesDialog(container.certificates, ::close)
         "clearLog" -> ConfirmDialog(
             str(R.string.clear_app_log), str(R.string.clear_app_log_confirm), str(R.string.action_clear),
             onConfirm = { close(); clearLog() }, onDismiss = ::close, destructive = true,
@@ -316,11 +330,4 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
             onConfirm = { close(); scope.launch { resetApp(container); onReset() } }, onDismiss = ::close, destructive = true,
         )
     }
-}
-
-@Composable
-private fun autoSyncLabel(minutes: Int): String = when {
-    minutes <= 0 -> str(R.string.auto_sync_off)
-    minutes < 60 -> str(R.string.minutes, minutes)
-    else -> str(R.string.hours, minutes / 60)
 }
