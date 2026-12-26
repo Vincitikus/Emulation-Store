@@ -99,11 +99,20 @@ class ScreenshotTest {
     @Before fun seed() = runBlocking {
         // The default size is a 1920x1080 handheld at 369 dpi without its system bars. SCREEN renders another one, like "w890dp-h376dp".
         System.getenv("SCREEN")?.let { org.robolectric.RuntimeEnvironment.setQualifiers("+$it") }
+        // Pictures are decoded on the test's own thread: Robolectric's drawing code aborts the
+        // process when a background thread decodes one.
+        coil3.SingletonImageLoader.setUnsafe(
+            coil3.ImageLoader.Builder(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>())
+                .decoderCoroutineContext(kotlinx.coroutines.Dispatchers.Main.immediate)
+                .build(),
+        )
+        // Drawn here and not on the server's thread: the first drawing call has to come from the test's own thread.
+        val badges = (1..14).flatMap { n -> listOf(false, true).map { locked -> (n to locked) to badge(n, locked) } }.toMap()
         retroSite.dispatcher = object : mockwebserver3.Dispatcher() {
             override fun dispatch(request: mockwebserver3.RecordedRequest): mockwebserver3.MockResponse {
                 val path = request.url.encodedPath
                 val body = when {
-                    path.startsWith("/Badge/") -> okio.Buffer().write(badge(path.substringAfterLast('/').take(2).toInt(), locked = "_lock" in path))
+                    path.startsWith("/Badge/") -> okio.Buffer().write(badges[path.substringAfterLast('/').take(2).toInt() to ("_lock" in path)] ?: ByteArray(0))
                     path.endsWith("API_GetUserProfile.php") -> okio.Buffer().writeUtf8("""{"User":"Player"}""")
                     else -> okio.Buffer().writeUtf8(
                         (1..14).joinToString(",", """{"Achievements":{""", "}}") { n ->
