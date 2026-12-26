@@ -20,7 +20,7 @@ object BiosScanner {
         fun walk(path: String, prefix: String, depth: Int) {
             // The console's own folder must be readable; a broken sub-folder only loses its own files.
             val entries = if (depth == 0) files.list(path) else runCatching { files.list(path) }.getOrElse { return }
-            val visible = entries.filter { FolderScanner.isSafeName(it.name) && !it.name.startsWith(".") }
+            val visible = entries.filter { FolderScanner.isSafeName(it.name) && !it.name.startsWith(".") && !FolderScanner.isJunk(it.name) }
             visible.filterNot { it.isDirectory }.forEach { found += it.copy(name = prefix + it.name) }
             if (depth < MaxDepth) visible.filter { it.isDirectory }.forEach { walk(it.path, prefix + it.name + "/", depth + 1) }
         }

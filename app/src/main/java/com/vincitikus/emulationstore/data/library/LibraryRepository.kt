@@ -18,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
@@ -70,8 +71,8 @@ class LibraryRepository(
     /** Null until the first read of the cache finishes. */
     val library: StateFlow<Library?> = combine(
         database.games().observeRows(),
-        settings.settings.map { it.sources }.distinctUntilChanged(),
-    ) { rows, sources -> merge(rows, sources) }
+        settings.settings.map { it.sources to it.prefs.duplicateWinners }.distinctUntilChanged(),
+    ) { rows, (sources, winners) -> merge(rows, sources, winners) }
         .flowOn(Dispatchers.Default)
         .stateIn(scope, SharingStarted.Eagerly, null)
 
@@ -88,14 +89,41 @@ class LibraryRepository(
     fun observeCopies(gameKey: String): Flow<List<GameCopy>> =
         combine(database.games().observeByKey(gameKey), settings.settings) { rows, current ->
             rows.mapNotNull { row -> current.source(row.sourceId)?.takeIf { it.enabled }?.let { GameCopy(row, it, decodeDetail(row.detailJson)) } }
-                .sortedWith(compareBy({ rank(it.source) }, { it.source.priority }))
+                .sortedWith(copyOrder(current.prefs.duplicateWinners))
         }
 
     suspend fun copies(gameKey: String): List<GameCopy> {
         val current = settings.current
         return database.games().byKey(gameKey)
             .mapNotNull { row -> current.source(row.sourceId)?.takeIf { it.enabled }?.let { GameCopy(row, it, decodeDetail(row.detailJson)) } }
-            .sortedWith(compareBy({ rank(it.source) }, { it.source.priority }))
+            .sortedWith(copyOrder(current.prefs.duplicateWinners))
+    }
+
+    private fun copyOrder(winners: Map<String, String>) = compareBy<GameCopy>(
+        { if (winners[duplicateId(it.row.system, it.row.fileName)] == it.source.id) 0 else 1 }, { it.source.priority },
+    )
+
+    /**
+     * The games that more than one enabled source has, also under file names that differ only
+     * in capitals, spacing, punctuation or ending. Sorted by console and title.
+     */
+    suspend fun duplicates(): List<DuplicateGroup> = withContext(Dispatchers.Default) {
+        val current = settings.current
+        val byId = current.enabledSources.associateBy { it.id }
+        database.games().rows().filter { it.sourceId in byId }
+            .groupBy { duplicateId(it.system, it.fileName) }
+            .mapNotNull { (id, rows) ->
+                val sources = rows.map { it.sourceId }.distinct().map(byId::getValue).sortedBy { it.priority }
+                if (sources.size < 2) return@mapNotNull null
+                val first = rows.minBy { byId.getValue(it.sourceId).priority }
+                DuplicateGroup(id, first.title, first.systemName, rows.map { it.fileName }.distinct(), sources, current.prefs.duplicateWinners[id]?.takeIf { it in byId })
+            }
+            .sortedWith(compareBy({ it.systemName }, { it.title.lowercase() }))
+    }
+
+    /** Makes [sourceId] win the group [duplicateId]; null goes back to the order of the sources. */
+    suspend fun setDuplicateWinner(duplicateId: String, sourceId: String?) = settings.updatePrefs {
+        it.copy(duplicateWinners = if (sourceId == null) it.duplicateWinners - duplicateId else it.duplicateWinners + (duplicateId to sourceId))
     }
 
     /** Turns a stored cover or screenshot reference into a URL that can be loaded now. */
@@ -106,11 +134,13 @@ class LibraryRepository(
         return base + "/" + reference.trimStart('/')
     }
 
-    private fun merge(rows: List<GameRow>, sources: List<Source>): Library {
+    private fun merge(rows: List<GameRow>, sources: List<Source>, winners: Map<String, String>): Library {
         val byId = sources.filter { it.enabled }.associateBy { it.id }
-        val order = compareBy<GameRow>({ rank(byId.getValue(it.sourceId)) }, { byId.getValue(it.sourceId).priority })
-        val games = rows.asSequence()
-            .filter { it.sourceId in byId }
+        val order = compareBy<GameRow>(
+            { if (winners.isNotEmpty() && winners[duplicateId(it.system, it.fileName)] == it.sourceId) 0 else 1 },
+            { byId.getValue(it.sourceId).priority },
+        )
+        val games = withoutLosers(rows.filter { it.sourceId in byId }, winners).asSequence()
             .groupBy { it.gameKey }
             .map { (key, copies) ->
                 val sorted = copies.sortedWith(order)
@@ -149,11 +179,27 @@ class LibraryRepository(
         fun decodeDetail(json: String?): GameDetail =
             json?.let { runCatching { Codec.decodeFromString(GameDetail.serializer(), it) }.getOrNull() } ?: GameDetail()
 
-        /** RomM sources carry the richest metadata, so they lead; device-only copies come last. */
-        private fun rank(source: Source): Int = when (source.type) {
-            SourceType.RomM -> 0
-            SourceType.Local -> 2
-            else -> 1
+        /**
+         * What copies of one game on several sources have in common: the console and the file
+         * name without its ending, capitals, spaces and punctuation.
+         */
+        fun duplicateId(system: String, fileName: String): String =
+            system + "|" + FileNameTags.stripExtension(fileName).lowercase().filter { it.isLetterOrDigit() }
+
+        /**
+         * Where the user picked a winner, the same game under another file name on the other
+         * sources is left out, so it shows once. Copies under the winner's own file name stay
+         * and are merged behind it as usual.
+         */
+        private fun withoutLosers(rows: List<GameRow>, winners: Map<String, String>): List<GameRow> {
+            if (winners.isEmpty()) return rows
+            val winning = HashMap<String, MutableSet<String>>()
+            for (row in rows) {
+                val id = duplicateId(row.system, row.fileName)
+                if (winners[id] == row.sourceId) winning.getOrPut(id) { HashSet() } += row.gameKey
+            }
+            if (winning.isEmpty()) return rows
+            return rows.filter { row -> winning[duplicateId(row.system, row.fileName)]?.contains(row.gameKey) != false }
         }
 
         private fun split(text: String?): List<String> = text?.split(',')?.filter { it.isNotBlank() } ?: emptyList()
@@ -171,6 +217,18 @@ class LibraryRepository(
         }
     }
 }
+
+/** One game that several sources have, for the user to pick whose copy is used. */
+data class DuplicateGroup(
+    val id: String,
+    val title: String,
+    val systemName: String,
+    val fileNames: List<String>,
+    /** The sources that have it, in their order. */
+    val sources: List<Source>,
+    /** The picked source's id, or null while the order decides. */
+    val winner: String?,
+)
 
 /** One source's copy of a game. */
 data class GameCopy(val row: GameEntity, val source: Source, val detail: GameDetail)

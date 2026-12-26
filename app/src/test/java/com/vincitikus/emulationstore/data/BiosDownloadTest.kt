@@ -363,6 +363,47 @@ class BiosDownloadTest {
         container.shelves.replaceAll(emptyList())
     }
 
+    @Test fun theOrderOfTheSourcesDecidesAndAPickOverrulesIt() = runBlocking {
+        // The web folder has the PlayStation game under a slightly different file name, and the SNES one alone.
+        listing("/library/roms/psx/", "Game - (USA).chd")
+        sync()
+        suspend fun library() = container.library.library.first { it?.games?.any { game -> game.system == "psx" } == true }!!
+        val groups = container.library.duplicates()
+        assertEquals(listOf("Game"), groups.map { it.title })
+        assertEquals(listOf("RomM", "Web"), groups.single().sources.map { it.name })
+        assertEquals(2, library().games.count { it.system == "psx" })
+
+        // Picking the web folder shows the game once, from there.
+        container.library.setDuplicateWinner(groups.single().id, "web")
+        awaitSettings { it.prefs.duplicateWinners.isNotEmpty() }
+        val picked = withTimeout(10_000) { container.library.library.first { it?.games?.count { game -> game.system == "psx" } == 1 }!! }
+        assertEquals("Game - (USA).chd", picked.games.single { it.system == "psx" }.fileName)
+        assertEquals("web", container.library.duplicates().single().winner)
+
+        // Back to the order: RomM is number one, and with the web folder moved up it would be the other way round.
+        container.library.setDuplicateWinner(groups.single().id, null)
+        awaitSettings { it.prefs.duplicateWinners.isEmpty() }
+        withTimeout(10_000) { container.library.library.first { it?.games?.count { game -> game.system == "psx" } == 2 } }
+        Unit
+    }
+
+    @Test fun aConsoleCanKeepItsGamesOutsideTheRomFolder() = runBlocking {
+        val elsewhere = temp.newFolder("card", "PlayStation Games")
+        container.settings.setSystemOptions("psx") { it.copy(gamesFolder = elsewhere.absolutePath) }
+        awaitSettings { it.options("psx").gamesFolder != null }
+        val current = container.settings.current
+        assertEquals(File(elsewhere, "Game (USA).chd"), RomStorage.target(current, "psx", "Game (USA).chd"))
+        assertEquals(File(temp.root, "ROMs/snes"), RomStorage.systemDir(current, "snes"))
+        // A game that is already there counts as installed.
+        File(elsewhere, "Game (USA).chd").writeText("disc")
+        container.installed.refreshNow()
+        assertTrue(container.installed.snapshot.value.has("psx", "Game (USA).chd"))
+        assertFalse(container.installed.snapshot.value.has("snes", "Game (USA).chd"))
+        assertEquals(File(elsewhere, "Game (USA).chd"), RomStorage.findInstalled(current, "psx", "Game (USA).iso"))
+        container.settings.setSystemOptions("psx") { it.copy(gamesFolder = null) }
+        awaitSettings { it.options("psx").gamesFolder == null }
+    }
+
     @Test fun pauseAllAndResumeAllMoveTheWholeQueue() = runBlocking {
         val dao = container.database.downloads()
         fun entry(key: String, status: DownloadStatus) = DownloadEntity(

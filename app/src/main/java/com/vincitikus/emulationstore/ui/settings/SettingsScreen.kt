@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Dns
@@ -216,6 +217,7 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
                             Icons.Filled.Language, str(R.string.language),
                             AppLocale.Languages.firstOrNull { it.first == prefs.language }?.second ?: str(R.string.language_system),
                         ) { dialog = "language" }
+                        SettingRow(Icons.Filled.FormatSize, str(R.string.text_size), textSizeLabel(prefs.textPercent)) { dialog = "textSize" }
                         SectionTitle(str(R.string.settings_controller))
                         SettingRow(
                             Icons.Filled.Gamepad, str(R.string.controller_buttons),
@@ -314,6 +316,10 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
             listOf(false to str(R.string.export_without_passwords), true to str(R.string.export_with_passwords)), null,
             { v -> close(); exportSecrets = v; runCatching { exporter.launch("emulation-store-config.json") } }, ::close,
         )
+        "textSize" -> ChoiceDialog(
+            str(R.string.text_size), TextSizes.map { it to textSizeLabel(it) }, prefs.textPercent,
+            { v -> close(); update { it.copy(textPercent = v) } }, ::close,
+        )
         "retro" -> RetroAccountDialog(::close)
         "certificates" -> CertificatesDialog(container.certificates, ::close)
         "clearLog" -> ConfirmDialog(
@@ -330,4 +336,14 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
             onConfirm = { close(); scope.launch { resetApp(container); onReset() } }, onDismiss = ::close, destructive = true,
         )
     }
+}
+
+private val TextSizes = listOf(85, 100, 115, 130)
+
+@Composable
+private fun textSizeLabel(percent: Int): String = when (percent) {
+    85 -> str(R.string.text_size_small)
+    100 -> str(R.string.text_size_normal)
+    115 -> str(R.string.text_size_large)
+    else -> str(R.string.text_size_largest)
 }

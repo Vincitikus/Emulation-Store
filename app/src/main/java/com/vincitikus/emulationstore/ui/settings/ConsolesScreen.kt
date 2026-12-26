@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material.icons.filled.Unarchive
@@ -109,6 +110,10 @@ fun ConsolesScreen(onBack: () -> Unit) {
         var folder by remember(system.slug) { mutableStateOf(RomStorage.folderName(settings, system.slug)) }
         var extract by remember(system.slug) { mutableStateOf(options.autoExtract) }
         var biosFolder by remember(system.slug) { mutableStateOf(options.biosFolder) }
+        var gamesFolder by remember(system.slug) { mutableStateOf(options.gamesFolder) }
+        val gamesPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            uri?.let(StorageAccess::treeUriToFile)?.let { gamesFolder = it.absolutePath }
+        }
         val biosPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
             uri?.let(StorageAccess::treeUriToFile)?.let { biosFolder = it.absolutePath }
         }
@@ -118,7 +123,7 @@ fun ConsolesScreen(onBack: () -> Unit) {
             val name = folder.trim().trim('/')
             scope.launch {
                 container.settings.setSystemOptions(system.slug) {
-                    it.copy(folder = name.ifEmpty { null }, autoExtract = extract, biosFolder = biosFolder)
+                    it.copy(folder = name.ifEmpty { null }, autoExtract = extract, biosFolder = biosFolder, gamesFolder = gamesFolder)
                 }
             }
             editing = null
@@ -137,6 +142,11 @@ fun ConsolesScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
                 Text(str(R.string.console_folder_hint, settings.romRoot.path), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
+                SettingRow(
+                    Icons.Filled.FolderOpen, str(R.string.console_games_folder),
+                    gamesFolder ?: str(R.string.console_games_folder_default),
+                ) { runCatching { gamesPicker.launch(null) } }
+                if (gamesFolder != null) SettingRow(Icons.Filled.SettingsBackupRestore, str(R.string.console_games_default), RomStorage.defaultDir(settings, system.slug).path) { gamesFolder = null }
                 SwitchRow(Icons.Filled.Unarchive, str(R.string.console_auto_extract), str(R.string.console_auto_extract_detail), extract) { extract = it }
                 SettingRow(Icons.Filled.Memory, str(R.string.bios_folder), biosFolder ?: defaultBiosFolder) { runCatching { biosPicker.launch(null) } }
                 if (biosFolder != null) SettingRow(Icons.Filled.SettingsBackupRestore, str(R.string.console_bios_default), defaultBiosFolder) { biosFolder = null }

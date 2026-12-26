@@ -47,6 +47,8 @@ data class UserPrefs(
     val hideEmptySystems: Boolean = true,
     /** 0 (largest covers) to 4 (smallest). */
     val gridZoom: Int = 2,
+    /** Size of all text, in percent of the usual size. */
+    val textPercent: Int = 100,
     val controllerStyle: ControllerStyle = ControllerStyle.Xbox,
     val haptics: Boolean = true,
     val soundEffects: Boolean = true,
@@ -62,6 +64,12 @@ data class UserPrefs(
     val autoSyncMinutes: Int = 60,
     val lastSyncAt: Long = 0,
     val allowHttp: Boolean = true,
+    /**
+     * The user's pick for games that several sources have: a group of copies (see
+     * LibraryRepository.duplicateId) to the id of the source that wins it. Without a pick the
+     * order of the sources decides.
+     */
+    val duplicateWinners: Map<String, String> = emptyMap(),
     /** RetroAchievements user name; empty when no account was added. */
     val raUser: String = "",
     /** The account's web API key, sealed so it is not readable in a backup of the app. */

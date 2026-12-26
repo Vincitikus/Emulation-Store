@@ -20,6 +20,9 @@ abstract class GameDao {
     @Query("SELECT $RowColumns FROM games")
     abstract fun observeRows(): Flow<List<GameRow>>
 
+    @Query("SELECT $RowColumns FROM games")
+    abstract suspend fun rows(): List<GameRow>
+
     @Query("SELECT * FROM games WHERE gameKey = :gameKey")
     abstract fun observeByKey(gameKey: String): Flow<List<GameEntity>>
 

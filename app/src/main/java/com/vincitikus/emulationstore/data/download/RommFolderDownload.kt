@@ -1,5 +1,6 @@
 package com.vincitikus.emulationstore.data.download
 
+import com.vincitikus.emulationstore.data.library.FolderScanner
 import android.util.JsonReader
 import android.util.JsonToken
 import com.vincitikus.emulationstore.data.romm.RommApi.Companion.api
@@ -118,6 +119,8 @@ class RommFolderDownload(private val client: OkHttpClient, private val config: S
         json.endObject()
         val file = name?.takeIf { it.isNotBlank() && '\t' !in it && '\n' !in it } ?: return null
         if (missing || id <= 0) return null
+        // Housekeeping folders that an older server lists as part of the game are left on the server.
+        if (FolderScanner.isJunk(file) || folder?.split('/')?.any(FolderScanner::isJunk) == true) return null
         return Entry(id, size, listOfNotNull(folder?.trim('/')?.takeIf { it.isNotEmpty() }, file).joinToString("/"))
     }
 

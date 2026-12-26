@@ -70,6 +70,9 @@
     <string name="console_bios_default">Utiliser le dossier BIOS par défaut</string>
     <string name="console_folder">Nom du dossier</string>
     <string name="console_folder_hint">Dans %1$s</string>
+    <string name="console_games_default">Revenir dans le dossier des ROM</string>
+    <string name="console_games_folder">Dossier des jeux</string>
+    <string name="console_games_folder_default">Dans le dossier des ROM. Choisissez n\'importe quel dossier, même sur un autre stockage.</string>
     <string name="consoles">Consoles</string>
     <string name="consoles_subtitle">Dossier et options de décompression par console</string>
     <string name="controller_buttons">Boutons de la manette</string>
@@ -105,6 +108,10 @@
     <string name="downloads_resume_all">Tout reprendre</string>
     <string name="downloads_title">Téléchargements</string>
     <string name="downloads_too_hot">L\'appareil est très chaud : les téléchargements attendent qu\'il refroidisse</string>
+    <string name="duplicates_by_order">Selon l\'ordre : %1$s</string>
+    <string name="duplicates_change">Changer le gagnant</string>
+    <string name="duplicates_hint">%1$d jeux sont sur plusieurs sources. Choisissez un jeu pour changer la copie utilisée.</string>
+    <string name="duplicates_none">Aucun jeu n\'est sur plusieurs sources</string>
     <string name="effects_volume">Volume des effets</string>
     <string name="empty_favorites">Aucun favori pour l\'instant.</string>
     <string name="empty_filter">Aucun jeu ne correspond à ces filtres.</string>
@@ -151,6 +158,7 @@
     <string name="filter_nothing">Ces jeux n\'ont ni région ni langue à filtrer.</string>
     <string name="filter_region">Région</string>
     <string name="filter_source">Source</string>
+    <string name="find_duplicates">Trouver les doublons</string>
     <string name="hide_empty">Masquer les consoles vides</string>
     <string name="hide_empty_detail">Affiche seulement les consoles qui ont des jeux.</string>
     <string name="hint_favorite">Favori</string>
@@ -230,6 +238,10 @@
     <string name="search_none">Aucun résultat pour « %1$s ».</string>
     <string name="search_prompt">Saisissez le nom d\'un jeu pour chercher dans toute votre bibliothèque.</string>
     <string name="seconds">%1$d secondes</string>
+    <string name="select_all">Tout sélectionner</string>
+    <string name="select_count">%1$d sélectionnés</string>
+    <string name="select_download">Télécharger la sélection</string>
+    <string name="select_games">Sélectionner des jeux</string>
     <string name="settings">Paramètres</string>
     <string name="settings_about">À propos</string>
     <string name="settings_advanced">Avancé</string>
@@ -347,7 +359,7 @@
     <string name="source_username">Identifiant</string>
     <string name="source_username_optional">Identifiant (vide pour invité)</string>
     <string name="sources">Sources</string>
-    <string name="sources_order_hint">Quand un jeu est sur plusieurs sources, celle placée plus haut dans la liste est utilisée en premier.</string>
+    <string name="sources_order_hint">Le numéro 1 gagne : si plusieurs sources ont le même jeu, celle placée le plus haut est affichée et téléchargée. Trouver les doublons permet de choisir un autre gagnant pour certains jeux.</string>
     <string name="sources_subtitle">D\'où viennent vos jeux</string>
     <string name="status_cancelled">Annulé</string>
     <string name="status_completed">Terminé</string>
@@ -369,6 +381,11 @@
     <string name="tab_all">Tous</string>
     <string name="tab_favorites">Favoris</string>
     <string name="tab_installed">Installés</string>
+    <string name="text_size">Taille du texte</string>
+    <string name="text_size_large">Grand</string>
+    <string name="text_size_largest">Très grand</string>
+    <string name="text_size_normal">Normal</string>
+    <string name="text_size_small">Petit</string>
     <string name="vibration">Vibration</string>
     <string name="vibration_detail">Une courte vibration à la sélection et au retour.</string>
     <string name="view_app_log">Afficher le Journal de l\'App</string>

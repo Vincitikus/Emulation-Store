@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -467,6 +468,46 @@ class ScreenshotTest {
     }
 
     @Test fun sources() = shoot("11-sources", "Home RomM") { SourcesScreen({}, { _, _ -> }, {}) }
+
+    @Test fun sourcesDuplicates() {
+        shoot("11-sources-numbers", "Home RomM") { SourcesScreen({}, { _, _ -> }, {}) }
+        compose.onNodeWithContentDescription("Find Duplicates").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("By order", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
+        save("11-sources-duplicates")
+    }
+
+    @Test fun selectGames() {
+        shoot("06-console-select", "Chrono Trigger") { LibraryScreen("snes", null, {}, {}, {}, {}) }
+        compose.onNodeWithContentDescription("Select Games").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Chrono Trigger").performClick()
+        compose.onNodeWithText("Super Metroid").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("2 selected").assertExists()
+        save("06-console-select")
+    }
+
+    @Test fun consoleFolder() {
+        shoot("14-console-folder", "Super Nintendo") { ConsolesScreen {} }
+        compose.onNodeWithText("Super Nintendo").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Games Folder").assertExists()
+        save("14-console-folder")
+    }
+
+    @Test fun largeText() {
+        compose.setContent {
+            EmulationStoreTheme(textPercent = 130) {
+                CompositionLocalProvider(LocalContainer provides container, LocalControllerConnected provides true, LocalControllerStyle provides ControllerStyle.Xbox) {
+                    Box(Modifier.fillMaxSize().background(Neon.Night)) { SettingsScreen({}, {}, {}, {}) }
+                }
+            }
+        }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Text Size").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
+        save("10-settings-large-text")
+    }
 
     @Test fun sourceEdit() = shoot("12-add-smb", "Share name") { SourceEditScreen(null, SourceType.Smb, false, {}, {}) }
 

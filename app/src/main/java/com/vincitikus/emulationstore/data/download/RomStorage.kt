@@ -20,7 +20,19 @@ object RomStorage {
      * other capitals ("Xbox" for "xbox") is that folder, spelled the way it is on the storage.
      */
     fun systemDir(settings: AppSettings, system: String): File =
+        ownDir(settings, system) ?: defaultDir(settings, system)
+
+    /** The system's folder inside the ROM folder, where its games are unless the user picked another place. */
+    fun defaultDir(settings: AppSettings, system: String): File =
         onDisk(File(settings.romRoot, safeName(folderName(settings, system))))
+
+    /**
+     * The folder the user picked for this system's games, which may be on another storage than
+     * the ROM folder. Every path of a system (games here, BIOS in BiosStorage) is worked out from
+     * the settings in these two objects and nowhere else.
+     */
+    fun ownDir(settings: AppSettings, system: String): File? =
+        settings.options(system).gamesFolder?.takeIf { it.isNotBlank() }?.let(::File)
 
     /**
      * [file] under the name its folder really lists it by. An SD card finds "xbox" when the

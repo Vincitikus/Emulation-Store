@@ -70,6 +70,9 @@
     <string name="console_bios_default">Usar la carpeta de BIOS predeterminada</string>
     <string name="console_folder">Nombre de la carpeta</string>
     <string name="console_folder_hint">Dentro de %1$s</string>
+    <string name="console_games_default">Volver a la carpeta de ROM</string>
+    <string name="console_games_folder">Carpeta de juegos</string>
+    <string name="console_games_folder_default">Dentro de la carpeta de ROM. Elige cualquier carpeta, también en otro almacenamiento.</string>
     <string name="consoles">Consolas</string>
     <string name="consoles_subtitle">Carpeta y opciones de descompresión por consola</string>
     <string name="controller_buttons">Botones del mando</string>
@@ -105,6 +108,10 @@
     <string name="downloads_resume_all">Reanudar todo</string>
     <string name="downloads_title">Descargas</string>
     <string name="downloads_too_hot">El dispositivo está muy caliente: las descargas esperan a que se enfríe</string>
+    <string name="duplicates_by_order">Por orden: %1$s</string>
+    <string name="duplicates_change">Cambiar ganador</string>
+    <string name="duplicates_hint">%1$d juegos están en más de una fuente. Elige un juego para cambiar qué copia se usa.</string>
+    <string name="duplicates_none">Ningún juego está en más de una fuente</string>
     <string name="effects_volume">Volumen de efectos</string>
     <string name="empty_favorites">Aún no hay favoritos.</string>
     <string name="empty_filter">Ningún juego coincide con estos filtros.</string>
@@ -151,6 +158,7 @@
     <string name="filter_nothing">Estos juegos no tienen regiones ni idiomas para filtrar.</string>
     <string name="filter_region">Región</string>
     <string name="filter_source">Fuente</string>
+    <string name="find_duplicates">Buscar duplicados</string>
     <string name="hide_empty">Ocultar consolas vacías</string>
     <string name="hide_empty_detail">Muestra solo las consolas con juegos.</string>
     <string name="hint_favorite">Favorito</string>
@@ -230,6 +238,10 @@
     <string name="search_none">No se encontró nada para «%1$s».</string>
     <string name="search_prompt">Escribe el nombre de un juego para buscar en toda tu biblioteca.</string>
     <string name="seconds">%1$d segundos</string>
+    <string name="select_all">Seleccionar todo</string>
+    <string name="select_count">%1$d seleccionados</string>
+    <string name="select_download">Descargar selección</string>
+    <string name="select_games">Seleccionar juegos</string>
     <string name="settings">Ajustes</string>
     <string name="settings_about">Acerca de</string>
     <string name="settings_advanced">Avanzado</string>
@@ -347,7 +359,7 @@
     <string name="source_username">Usuario</string>
     <string name="source_username_optional">Usuario (vacío para invitado)</string>
     <string name="sources">Fuentes</string>
-    <string name="sources_order_hint">Si un juego está en varias fuentes, se usa primero la que está más arriba en esta lista.</string>
+    <string name="sources_order_hint">Gana el número 1: si varias fuentes tienen el mismo juego, se muestra y descarga el de la más alta en esta lista. Buscar duplicados permite elegir otro ganador para juegos sueltos.</string>
     <string name="sources_subtitle">De dónde vienen tus juegos</string>
     <string name="status_cancelled">Cancelado</string>
     <string name="status_completed">Completado</string>
@@ -369,6 +381,11 @@
     <string name="tab_all">Todos</string>
     <string name="tab_favorites">Favoritos</string>
     <string name="tab_installed">Instalados</string>
+    <string name="text_size">Tamaño del texto</string>
+    <string name="text_size_large">Grande</string>
+    <string name="text_size_largest">Muy grande</string>
+    <string name="text_size_normal">Normal</string>
+    <string name="text_size_small">Pequeño</string>
     <string name="vibration">Vibración</string>
     <string name="vibration_detail">Una vibración corta al seleccionar o volver.</string>
     <string name="view_app_log">Ver Registro de la App</string>

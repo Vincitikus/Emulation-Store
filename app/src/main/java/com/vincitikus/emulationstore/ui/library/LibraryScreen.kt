@@ -44,6 +44,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -120,13 +122,20 @@ fun LibraryScreen(
     val bios by vm.bios.collectAsState()
     val biosOffer by vm.biosOffer.offer.collectAsState()
     var biosOpen by remember { mutableStateOf(false) }
+    // Picking several games to download together: A ticks, X downloads what is ticked, B leaves.
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var picked by remember { mutableStateOf(emptySet<String>()) }
+    val pickable = remember(ui.games, ui.badges) { ui.games.filter { it.downloadable && !ui.badges.isInstalled(it) }.mapTo(LinkedHashSet()) { it.key } }
+    fun stopPicking() { picking = false; picked = emptySet() }
+    fun downloadPicked() { vm.download(picked); stopPicking() }
+    BackHandler(enabled = picking) { stopPicking() }
     val dialogOpen = sortOpen || filterOpen || newShelf || downloadAll || shelvesOpen || biosOpen || biosOffer != null
 
     PadHandler(enabled = !dialogOpen) {
         when (it) {
-            PadButton.Y -> onSearch()
-            PadButton.X -> shelvesOpen = true
-            PadButton.Select -> focusedKey?.let(vm::toggleFavorite)
+            PadButton.Y -> if (picking) picked = if (picked.size == pickable.size) emptySet() else pickable else onSearch()
+            PadButton.X -> if (picking) { if (picked.isNotEmpty()) downloadPicked() } else shelvesOpen = true
+            PadButton.Select -> if (!picking) focusedKey?.let(vm::toggleFavorite)
             PadButton.L1 -> vm.stepTab(-1)
             PadButton.R1 -> vm.stepTab(1)
             PadButton.L2 -> vm.zoom(1)
@@ -154,7 +163,7 @@ fun LibraryScreen(
     Column(Modifier.fillMaxSize()) {
         NeonTopBar(
             title = ui.systemName ?: str(R.string.library),
-            subtitle = pluralStringResource(R.plurals.games_count, ui.games.size, ui.games.size),
+            subtitle = if (picking) str(R.string.select_count, picked.size) else pluralStringResource(R.plurals.games_count, ui.games.size, ui.games.size),
             onBack = onBack,
             actions = {
                 IconButton(onClick = { vm.zoom(1) }) { Icon(Icons.Filled.ZoomOut, str(R.string.zoom_out)) }
@@ -166,7 +175,11 @@ fun LibraryScreen(
                 if (system == null) IconButton(onClick = { filterOpen = true }) {
                     Icon(Icons.Filled.FilterList, str(R.string.filter), tint = if (ui.filter.isActive) Neon.Magenta else Neon.Text)
                 }
-                IconButton(onClick = { downloadAll = true }) { Icon(Icons.Filled.Download, str(R.string.download_all)) }
+                IconButton(onClick = { if (picking) stopPicking() else picking = true }) {
+                    Icon(Icons.Filled.Checklist, str(R.string.select_games), tint = if (picking) Neon.Cyan else Neon.Text)
+                }
+                if (picking && picked.isNotEmpty()) IconButton(onClick = ::downloadPicked) { Icon(Icons.Filled.Download, str(R.string.select_download), tint = Neon.Cyan) }
+                else IconButton(onClick = { downloadAll = true }) { Icon(Icons.Filled.Download, str(R.string.download_all)) }
                 SyncButton(onClick = vm::refresh)
                 IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, str(R.string.search)) }
             },
@@ -212,7 +225,11 @@ fun LibraryScreen(
                         GameCard(
                             game, ui.badges,
                             showSystem = system == null,
-                            onClick = { onOpenGame(game.key) },
+                            onClick = {
+                                if (!picking) onOpenGame(game.key)
+                                else if (game.key in pickable) picked = if (game.key in picked) picked - game.key else picked + game.key
+                            },
+                            picked = if (picking && game.key in pickable) game.key in picked else null,
                             modifier = Modifier.roomForGlow(),
                             sourceBadge = if (ui.showSourceBadges) sourceBadge(game.sourceIds, ui.sourceNames) else null,
                             onFocused = { focusedKey = game.key },
@@ -224,7 +241,14 @@ fun LibraryScreen(
         // The button hints have a thin strip of their own under the games, so they never cover a game. It sits low,
         // partly in the system bar's space: the hints are small enough to stay clear of the gesture handle.
         Box(Modifier.fillMaxWidth().padding(bottom = (systemBarHeight() - HintsDrop).coerceAtLeast(2.dp)), contentAlignment = Alignment.Center) {
-            ControllerHints(
+            if (picking) ControllerHints(
+                listOf(
+                    Hint(PadButton.A, str(R.string.action_select)),
+                    Hint(PadButton.Y, str(R.string.select_all)),
+                    Hint(PadButton.X, str(R.string.select_download)),
+                    Hint(PadButton.B, str(R.string.action_cancel)),
+                ),
+            ) else ControllerHints(
                 listOf(
                     Hint(PadButton.A, str(R.string.hint_open)),
                     Hint(PadButton.Select, str(R.string.hint_favorite)),

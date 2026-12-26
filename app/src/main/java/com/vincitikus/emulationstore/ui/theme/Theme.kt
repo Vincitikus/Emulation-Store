@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -62,9 +63,23 @@ private val AppTypography = Base.copy(
 val CaptionStyle = TextStyle(fontSize = 12.sp, color = Neon.TextDim)
 
 @Composable
-fun EmulationStoreTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = Scheme, typography = AppTypography) {
+fun EmulationStoreTheme(textPercent: Int = 100, content: @Composable () -> Unit) {
+    val typography = remember(textPercent) { AppTypography.scaled(textPercent.coerceIn(70, 160) / 100f) }
+    MaterialTheme(colorScheme = Scheme, typography = typography) {
         // Screens draw straight onto the night background, so text defaults to the light colour.
         CompositionLocalProvider(LocalContentColor provides Neon.Text, content = content)
     }
+}
+
+/** Every text style of the app, larger or smaller by [factor]. Popups follow, since they read the same styles. */
+private fun Typography.scaled(factor: Float): Typography {
+    if (factor == 1f) return this
+    fun TextStyle.sized() = copy(fontSize = fontSize * factor, lineHeight = lineHeight * factor)
+    return copy(
+        displayLarge = displayLarge.sized(), displayMedium = displayMedium.sized(), displaySmall = displaySmall.sized(),
+        headlineLarge = headlineLarge.sized(), headlineMedium = headlineMedium.sized(), headlineSmall = headlineSmall.sized(),
+        titleLarge = titleLarge.sized(), titleMedium = titleMedium.sized(), titleSmall = titleSmall.sized(),
+        bodyLarge = bodyLarge.sized(), bodyMedium = bodyMedium.sized(), bodySmall = bodySmall.sized(),
+        labelLarge = labelLarge.sized(), labelMedium = labelMedium.sized(), labelSmall = labelSmall.sized(),
+    )
 }

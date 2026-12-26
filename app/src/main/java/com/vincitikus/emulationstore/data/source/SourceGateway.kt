@@ -74,7 +74,7 @@ class SourceGateway(
 
     /** The folders that may each hold one console's games. */
     fun consoleFolders(files: FileSource, layout: SourceLayout): List<RemoteEntry> =
-        files.list(layout.romsPath).filter { it.isDirectory && !it.name.startsWith(".") }
+        files.list(layout.romsPath).filter { it.isDirectory && !it.name.startsWith(".") && !FolderScanner.isJunk(it.name) }
 
     /**
      * Matches a folder-based source's console folders to systems by name, then applies the

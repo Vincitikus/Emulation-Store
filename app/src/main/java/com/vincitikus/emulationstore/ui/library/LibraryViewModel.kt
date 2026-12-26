@@ -166,6 +166,15 @@ class LibraryViewModel(private val container: AppContainer, private val system: 
         }
     }
 
+    /** Queues the picked games; each is its own download, so each can be paused and continued. */
+    fun download(keys: Set<String>) {
+        val state = ui.value
+        viewModelScope.launch {
+            val queued = state.games.filter { it.key in keys && it.downloadable && !state.badges.isInstalled(it) }.count { container.downloads.enqueue(it) }
+            if (system != null && queued > 0) biosOffer.check(system, state.systemName ?: system)
+        }
+    }
+
     fun downloadBios(files: List<BiosFile>) {
         viewModelScope.launch { container.biosInstaller.download(files) }
     }

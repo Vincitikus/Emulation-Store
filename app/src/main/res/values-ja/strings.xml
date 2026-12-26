@@ -70,6 +70,9 @@
     <string name="console_bios_default">既定のBIOSフォルダーを使う</string>
     <string name="console_folder">フォルダー名</string>
     <string name="console_folder_hint">%1$s の中</string>
+    <string name="console_games_default">ROMフォルダー内に戻す</string>
+    <string name="console_games_folder">ゲームフォルダー</string>
+    <string name="console_games_folder_default">ROMフォルダー内。別のストレージを含め、任意のフォルダーを選べます。</string>
     <string name="consoles">本体</string>
     <string name="consoles_subtitle">本体ごとのフォルダーと展開の設定</string>
     <string name="controller_buttons">コントローラーのボタン</string>
@@ -105,6 +108,10 @@
     <string name="downloads_resume_all">すべて再開</string>
     <string name="downloads_title">ダウンロード</string>
     <string name="downloads_too_hot">本体が非常に熱いため、冷めるまでダウンロードを待機します</string>
+    <string name="duplicates_by_order">順番どおり: %1$s</string>
+    <string name="duplicates_change">優先ソースを変更</string>
+    <string name="duplicates_hint">%1$d 本のゲームが複数のソースにあります。ゲームを選ぶと使用するコピーを変更できます。</string>
+    <string name="duplicates_none">複数のソースにあるゲームはありません</string>
     <string name="effects_volume">効果音の音量</string>
     <string name="empty_favorites">お気に入りはまだありません。</string>
     <string name="empty_filter">このフィルターに合うゲームがありません。</string>
@@ -151,6 +158,7 @@
     <string name="filter_nothing">絞り込める地域や言語がありません。</string>
     <string name="filter_region">地域</string>
     <string name="filter_source">ソース</string>
+    <string name="find_duplicates">重複を探す</string>
     <string name="hide_empty">空の本体を隠す</string>
     <string name="hide_empty_detail">ゲームのある本体だけを表示します。</string>
     <string name="hint_favorite">お気に入り</string>
@@ -230,6 +238,10 @@
     <string name="search_none">「%1$s」は見つかりませんでした。</string>
     <string name="search_prompt">ゲーム名を入力してライブラリ全体を検索します。</string>
     <string name="seconds">%1$d秒</string>
+    <string name="select_all">すべて選択</string>
+    <string name="select_count">%1$d 本を選択中</string>
+    <string name="select_download">選択をダウンロード</string>
+    <string name="select_games">ゲームを選択</string>
     <string name="settings">設定</string>
     <string name="settings_about">情報</string>
     <string name="settings_advanced">詳細</string>
@@ -347,7 +359,7 @@
     <string name="source_username">ユーザー名</string>
     <string name="source_username_optional">ユーザー名（ゲストは空欄）</string>
     <string name="sources">ソース</string>
-    <string name="sources_order_hint">同じゲームが複数のソースにある場合、この一覧で上にあるものが優先されます。</string>
+    <string name="sources_order_hint">1番が優先: 同じゲームが複数のソースにある場合、このリストで最も上のソースが表示・ダウンロードされます。「重複を探す」で個別のゲームの優先ソースを選べます。</string>
     <string name="sources_subtitle">ゲームの入手元</string>
     <string name="status_cancelled">キャンセル済み</string>
     <string name="status_completed">完了</string>
@@ -369,6 +381,11 @@
     <string name="tab_all">すべて</string>
     <string name="tab_favorites">お気に入り</string>
     <string name="tab_installed">インストール済み</string>
+    <string name="text_size">文字サイズ</string>
+    <string name="text_size_large">大</string>
+    <string name="text_size_largest">特大</string>
+    <string name="text_size_normal">標準</string>
+    <string name="text_size_small">小</string>
     <string name="vibration">バイブレーション</string>
     <string name="vibration_detail">決定や戻る操作で短く振動します。</string>
     <string name="view_app_log">アプリログを表示</string>

@@ -138,6 +138,67 @@ class LibraryLogicTest {
         assertFalse(FolderScanner.isSafeName("a/b"))
     }
 
+    @Test fun housekeepingFoldersAreNeverGames() {
+        val files = tree(
+            "psx/Game (USA).chd",
+            "psx/@eaDir/Game (USA).chd/SYNOPHOTO_THUMB.iso",
+            "psx/#recycle/Deleted (USA).chd",
+            "psx/System Volume Information/Other.iso",
+            "psx/Thumbs.db",
+            "psx/Pair (USA)/Pair (USA).chd",
+            "psx/Pair (USA)/@eaDir/extra.chd",
+        )
+        assertEquals(setOf("Game (USA).chd", "Pair (USA).chd"), FolderScanner.scan(files, "psx").map { it.name }.toSet())
+        assertTrue(FolderScanner.isJunk("@eaDir") && FolderScanner.isJunk("._Game.iso") && FolderScanner.isJunk("\$RECYCLE.BIN"))
+        assertFalse(FolderScanner.isJunk("Game (USA)"))
+    }
+
+    @Test fun anUnpackedGameIsItsWholeFolder() {
+        val files = tree(
+            "xbox360/Halo/default.xex",
+            "xbox360/Halo/maps/a.map",
+            "xbox360/Halo/sound.dat",
+            "xbox360/Lone/Lone.iso",
+            "xbox360/Lone/cover.png",
+            "wiiu/Kart/code/app.rpx",
+            "wiiu/Kart/content/data.bin",
+            "wiiu/Kart/meta/meta.xml",
+            "ps3/Racer/PS3_GAME/USRDIR/EBOOT.BIN",
+            "ps3/Racer/PS3_DISC.SFB",
+            "psp/ULUS1/EBOOT.PBP",
+            "psp/ULUS2/EBOOT.PBP",
+        )
+        val xbox = FolderScanner.scan(files, "xbox360").associateBy { it.name }
+        assertEquals(setOf("Halo", "Lone.iso"), xbox.keys)
+        assertTrue(xbox.getValue("Halo").isDirectory)
+        assertEquals("xbox360/Halo", xbox.getValue("Halo").path)
+        assertEquals(listOf("Kart" to true), FolderScanner.scan(files, "wiiu").map { it.name to it.isDirectory })
+        assertEquals(listOf("Racer" to true), FolderScanner.scan(files, "ps3").map { it.name to it.isDirectory })
+        // Two games whose program has the same name stay apart, each in its folder.
+        assertEquals(setOf("ULUS1", "ULUS2"), FolderScanner.scan(files, "psp").map { it.name }.toSet())
+    }
+
+    @Test fun gamesThatShareAFileNameGetNamesOfTheirOwn() {
+        val files = tree(
+            "gc/Baldurs Gate/game.iso",
+            "gc/Baten Kaitos/game.iso",
+            "gc/Zelda (USA).iso",
+            "gc/Other Print/Zelda (USA).iso",
+            "gc/Same/Same.iso",
+            "arcade/set a/pacman.zip",
+            "arcade/set b/pacman.zip",
+        )
+        val gc = FolderScanner.scan(files, "gc").associateBy { it.name }
+        assertEquals(setOf("Baldurs Gate.iso", "Baten Kaitos.iso", "Zelda (USA).iso", "Zelda (USA) (Other Print).iso", "Same.iso"), gc.keys)
+        // The name is the app's; the file on the source is fetched from where it is.
+        assertEquals("gc/Baten Kaitos/game.iso", gc.getValue("Baten Kaitos.iso").path)
+        assertEquals("gc/Zelda (USA).iso", gc.getValue("Zelda (USA).iso").path)
+        // Arcade sets must keep their file name, so the second one stays in its folder.
+        val arcade = FolderScanner.scan(files, "arcade").associateBy { it.name }
+        assertEquals(setOf("pacman.zip", "set b"), arcade.keys)
+        assertTrue(arcade.getValue("set b").isDirectory)
+    }
+
     @Test fun foldersAreMatchedToConsolesAndOverridden() {
         val files = object : FileSource {
             override fun list(path: String) = listOf("snes", "Mega Drive", "psx", "misc", ".hidden").map { RemoteEntry(it, it, true, 0) }

@@ -74,6 +74,15 @@ class InstalledIndex(private val settings: SettingsRepository, private val scope
                 )
             }
         }
-        return Snapshot(folders) { system -> RomStorage.safeName(RomStorage.folderName(current, system)).lowercase() }
+        // A console whose games are in a folder of their own is listed under its own name, which no folder can have.
+        val own = current.prefs.systems.keys.mapNotNull { system -> RomStorage.ownDir(current, system)?.let { system to it } }.toMap()
+        val all = folders + own.mapNotNull { (system, dir) ->
+            val children = dir.list()?.filterNot(RomStorage::isPartial) ?: return@mapNotNull null
+            "/$system" to Snapshot.Names(
+                exact = children.mapTo(HashSet()) { it.lowercase() },
+                bases = children.mapTo(HashSet()) { FileNameTags.stripExtension(it).lowercase() },
+            )
+        }
+        return Snapshot(all) { system -> if (system in own) "/$system" else RomStorage.safeName(RomStorage.folderName(current, system)).lowercase() }
     }
 }

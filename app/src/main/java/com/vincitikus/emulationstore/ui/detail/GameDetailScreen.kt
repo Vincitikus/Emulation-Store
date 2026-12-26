@@ -66,6 +66,7 @@ import com.vincitikus.emulationstore.AppContainer
 import com.vincitikus.emulationstore.R
 import com.vincitikus.emulationstore.data.db.DownloadEntity
 import com.vincitikus.emulationstore.data.db.DownloadStatus
+import com.vincitikus.emulationstore.data.db.GameDetail
 import com.vincitikus.emulationstore.data.download.RomStorage
 import com.vincitikus.emulationstore.data.download.formatBytes
 import com.vincitikus.emulationstore.data.library.GameBadges
@@ -253,7 +254,8 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                     val installed = ui.badges.isInstalled(game)
                     val favorite = ui.badges.isFavorite(game)
                     val download = ui.badges.download(game)
-                    val detail = ui.copies.firstOrNull()?.detail
+                    // The best source that knows anything about the game describes it.
+                    val detail = (ui.copies.firstOrNull { it.detail != GameDetail() } ?: ui.copies.firstOrNull())?.detail
                     val primary = remember { FocusRequester() }
                     LaunchedEffect(Unit) { runCatching { primary.requestFocus() } }
                     Row(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {

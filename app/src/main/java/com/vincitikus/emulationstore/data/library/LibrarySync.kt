@@ -13,6 +13,7 @@ import com.vincitikus.emulationstore.data.model.SourceType
 import com.vincitikus.emulationstore.data.romm.Firmware
 import com.vincitikus.emulationstore.data.romm.Platform
 import com.vincitikus.emulationstore.data.romm.Rom
+import com.vincitikus.emulationstore.data.source.LocalSource
 import com.vincitikus.emulationstore.data.romm.ServerConfig
 import com.vincitikus.emulationstore.data.romm.RommException
 import com.vincitikus.emulationstore.data.romm.RommApi
@@ -187,6 +188,7 @@ class LibrarySync(
             if (source.type != SourceType.Local) rememberFolders(mappings.mapValues { it.value.substringAfterLast('/') })
             for ((system, path) in mappings) {
                 if (onlySystem != null && system != onlySystem) continue
+                if (source.type == SourceType.Local && RomStorage.ownDir(current, system) != null) continue
                 val name = SystemCatalog.get(system)?.name ?: path.substringAfterLast('/')
                 _state.update { it.copy(current = "${source.name} · $name") }
                 val games = FolderScanner.scan(files, path)
@@ -194,7 +196,19 @@ class LibrarySync(
                     .distinctBy { it.gameKey }
                 database.games().replaceSystem(source.id, system, games)
             }
-            if (onlySystem == null) database.games().deleteSystemsExcept(source.id, mappings.keys.toList())
+            // Consoles whose games the user keeps outside the ROM folder are read from there.
+            val elsewhere = if (source.type == SourceType.Local) {
+                current.prefs.systems.keys.mapNotNull { system -> RomStorage.ownDir(current, system)?.takeIf { it.isDirectory }?.let { system to it } }.toMap()
+            } else emptyMap()
+            for ((system, dir) in elsewhere) {
+                if (onlySystem != null && system != onlySystem) continue
+                val name = SystemCatalog.get(system)?.name ?: dir.name
+                LocalSource(dir).use { own ->
+                    val games = FolderScanner.scan(own, "").map { it.toEntity(source.id, system, name) }.distinctBy { it.gameKey }
+                    database.games().replaceSystem(source.id, system, games)
+                }
+            }
+            if (onlySystem == null) database.games().deleteSystemsExcept(source.id, (mappings.keys + elsewhere.keys).toList())
             syncBios(source, files, layout, mappings, onlySystem)
         }
     }

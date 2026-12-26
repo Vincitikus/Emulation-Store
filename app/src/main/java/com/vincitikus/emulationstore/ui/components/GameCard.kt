@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +48,8 @@ fun GameCard(
     modifier: Modifier = Modifier,
     sourceBadge: String? = null,
     onFocused: () -> Unit = {},
+    /** While games are being picked: whether this one is. Null outside of picking. */
+    picked: Boolean? = null,
 ) {
     val shape = RoundedCornerShape(14.dp)
     Box(
@@ -81,6 +84,14 @@ fun GameCard(
         if (showSystem) {
             val look = systemLook(game.system, game.systemName)
             Pill(look.short, look.color, Modifier.align(Alignment.TopStart).padding(8.dp).background(Neon.Night.copy(alpha = 0.7f), RoundedCornerShape(50)))
+        }
+        if (picked != null) {
+            Box(Modifier.align(Alignment.TopStart).padding(8.dp).background(Neon.Night.copy(alpha = 0.75f), CircleShape).padding(3.dp)) {
+                Icon(
+                    if (picked) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, null,
+                    tint = if (picked) Neon.Cyan else Neon.TextDim, modifier = Modifier.size(22.dp),
+                )
+            }
         }
         Column(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalAlignment = Alignment.End) {
             if (badges.isInstalled(game)) StatusDot { Icon(Icons.Filled.CheckCircle, str(R.string.tab_installed), tint = Neon.Success, modifier = Modifier.size(18.dp)) }

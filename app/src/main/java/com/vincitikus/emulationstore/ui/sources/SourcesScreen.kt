@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.Language
@@ -83,6 +84,7 @@ fun SourcesScreen(onBack: () -> Unit, onAdd: (SourceType, Boolean) -> Unit, onEd
     val settings by container.settings.settings.collectAsState()
     val sync by container.sync.state.collectAsState()
     var adding by remember { mutableStateOf(false) }
+    var duplicates by remember { mutableStateOf(false) }
     val sources = settings.sources.sortedBy { it.priority }
 
     fun move(source: Source, delta: Int) {
@@ -104,6 +106,7 @@ fun SourcesScreen(onBack: () -> Unit, onAdd: (SourceType, Boolean) -> Unit, onEd
             subtitle = if (sync.running) sync.current ?: str(R.string.syncing) else str(R.string.sources_subtitle),
             onBack = onBack,
             actions = {
+                if (sources.count { it.enabled } > 1) IconButton(onClick = { duplicates = true }) { Icon(Icons.Filled.ContentCopy, str(R.string.find_duplicates)) }
                 IconButton(onClick = { container.sync.start() }) { Icon(Icons.Filled.Refresh, str(R.string.sync_now)) }
                 IconButton(onClick = { adding = true }) { Icon(Icons.Filled.Add, str(R.string.source_add), tint = Neon.Cyan) }
             },
@@ -123,6 +126,11 @@ fun SourcesScreen(onBack: () -> Unit, onAdd: (SourceType, Boolean) -> Unit, onEd
                     Modifier.fillMaxWidth().neonClickable(shape, zoom = 1.01f) { onEdit(source.id) }.background(Neon.Panel, shape).padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // Its place in the order, which decides whose copy of a game is used.
+                    Text(
+                        (index + 1).toString(), color = if (source.enabled) Neon.Magenta else Neon.TextDim,
+                        style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = 14.dp),
+                    )
                     Icon(sourceIcon(source.type), null, tint = if (source.enabled) Neon.Cyan else Neon.TextDim)
                     Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -145,6 +153,7 @@ fun SourcesScreen(onBack: () -> Unit, onAdd: (SourceType, Boolean) -> Unit, onEd
         }
     }
 
+    if (duplicates) DuplicatesDialog { duplicates = false }
     if (adding) {
         val first = remember { FocusRequester() }
         NeonPopup(str(R.string.source_add), onDismiss = { adding = false }, confirm = PopupChoice(PadButton.A, str(R.string.action_select)), maxWidth = 560.dp) {

@@ -455,7 +455,7 @@ class DownloadRunner(
         into.mkdirs()
         for (entry in files.list(path)) {
             coroutineContext.ensureActive()
-            if (!FolderScanner.isSafeName(entry.name) || entry.name.startsWith(".")) continue
+            if (!FolderScanner.isSafeName(entry.name) || entry.name.startsWith(".") || FolderScanner.isJunk(entry.name)) continue
             val out = File(into, RomStorage.safeName(entry.name))
             if (entry.isDirectory) {
                 copyFolder(files, entry.path, out, progress)

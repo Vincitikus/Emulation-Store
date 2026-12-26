@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val settings by container.settings.settings.collectAsState()
-            EmulationStoreTheme {
+            EmulationStoreTheme(settings.prefs.textPercent) {
                 CompositionLocalProvider(
                     LocalContainer provides container,
                     LocalControllerConnected provides controllerConnected.value,
