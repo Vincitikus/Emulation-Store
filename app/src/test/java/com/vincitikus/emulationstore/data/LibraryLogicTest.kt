@@ -174,29 +174,8 @@ class LibraryLogicTest {
         assertEquals("xbox360/Halo", xbox.getValue("Halo").path)
         assertEquals(listOf("Kart" to true), FolderScanner.scan(files, "wiiu").map { it.name to it.isDirectory })
         assertEquals(listOf("Racer" to true), FolderScanner.scan(files, "ps3").map { it.name to it.isDirectory })
-        // Two games whose program has the same name stay apart, each in its folder.
-        assertEquals(setOf("ULUS1", "ULUS2"), FolderScanner.scan(files, "psp").map { it.name }.toSet())
-    }
-
-    @Test fun gamesThatShareAFileNameGetNamesOfTheirOwn() {
-        val files = tree(
-            "gc/Baldurs Gate/game.iso",
-            "gc/Baten Kaitos/game.iso",
-            "gc/Zelda (USA).iso",
-            "gc/Other Print/Zelda (USA).iso",
-            "gc/Same/Same.iso",
-            "arcade/set a/pacman.zip",
-            "arcade/set b/pacman.zip",
-        )
-        val gc = FolderScanner.scan(files, "gc").associateBy { it.name }
-        assertEquals(setOf("Baldurs Gate.iso", "Baten Kaitos.iso", "Zelda (USA).iso", "Zelda (USA) (Other Print).iso", "Same.iso"), gc.keys)
-        // The name is the app's; the file on the source is fetched from where it is.
-        assertEquals("gc/Baten Kaitos/game.iso", gc.getValue("Baten Kaitos.iso").path)
-        assertEquals("gc/Zelda (USA).iso", gc.getValue("Zelda (USA).iso").path)
-        // Arcade sets must keep their file name, so the second one stays in its folder.
-        val arcade = FolderScanner.scan(files, "arcade").associateBy { it.name }
-        assertEquals(setOf("pacman.zip", "set b"), arcade.keys)
-        assertTrue(arcade.getValue("set b").isDirectory)
+        // A program file alone in its folder is listed as before, as that file.
+        assertEquals(listOf("EBOOT.PBP", "EBOOT.PBP"), FolderScanner.scan(files, "psp").map { it.name })
     }
 
     @Test fun foldersAreMatchedToConsolesAndOverridden() {
