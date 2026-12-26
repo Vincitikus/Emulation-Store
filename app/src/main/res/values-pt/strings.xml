@@ -416,6 +416,7 @@
     <string name="unzip_reason_arcade">Jogos de arcade só funcionam compactados.</string>
     <string name="unzip_reason_console_needs">Os emuladores deste console precisam do jogo descompactado.</string>
     <string name="unzip_reason_console_opens">Os emuladores deste console abrem jogos compactados como estão, o que economiza espaço.</string>
+    <string name="unzip_reason_disc_files">Dentro há uma imagem de disco ou um jogo de vários arquivos, que os emuladores não abrem compactado.</string>
     <string name="unzip_reason_emulator_needs">%s está instalado e não abre jogos compactados.</string>
     <string name="unzip_reason_emulator_opens">%s está instalado e abre jogos compactados como estão, o que economiza espaço.</string>
     <string name="unzip_reason_rar">Emuladores não abrem arquivos .rar.</string>

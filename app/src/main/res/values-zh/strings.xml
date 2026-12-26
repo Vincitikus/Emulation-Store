@@ -416,6 +416,7 @@
     <string name="unzip_reason_arcade">街机游戏只能以压缩包形式运行。</string>
     <string name="unzip_reason_console_needs">这台主机的模拟器需要解压后的游戏。</string>
     <string name="unzip_reason_console_opens">这台主机的模拟器可直接打开压缩的游戏,更省空间。</string>
+    <string name="unzip_reason_disc_files">里面是光盘镜像或由多个文件组成的游戏,模拟器无法在压缩状态下打开。</string>
     <string name="unzip_reason_emulator_needs">已安装 %s,它无法打开压缩的游戏。</string>
     <string name="unzip_reason_emulator_opens">已安装 %s,它可直接打开压缩的游戏,更省空间。</string>
     <string name="unzip_reason_rar">模拟器无法打开 .rar 文件。</string>

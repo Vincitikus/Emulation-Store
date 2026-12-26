@@ -39,8 +39,8 @@ class DownloadRepository(
     fun observe(gameKey: String): Flow<DownloadEntity?> = dao.observe(gameKey)
 
     /** What suits [system]'s packed games on this device, going by the file and the emulators installed here. */
-    fun advice(system: String, fileName: String): UnzipAdvice.Advice =
-        UnzipAdvice.advise(system, fileName) { name -> runCatching { context.packageManager.getPackageInfo(name, 0) }.isSuccess }
+    fun advice(system: String, fileName: String, members: List<String>? = null): UnzipAdvice.Advice =
+        UnzipAdvice.advise(system, fileName, members) { name -> runCatching { context.packageManager.getPackageInfo(name, 0) }.isSuccess }
 
     /** Whether a packed game of [system] is unpacked: the user's choice for the console, else the [advice]. */
     fun unpacks(system: String, fileName: String): Boolean =

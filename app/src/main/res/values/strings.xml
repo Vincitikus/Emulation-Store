@@ -417,6 +417,7 @@
     <string name="unzip_reason_arcade">Arcade games only work packed.</string>
     <string name="unzip_reason_console_needs">Emulators for this console need the game unpacked.</string>
     <string name="unzip_reason_console_opens">Emulators for this console open packed games as they are, which saves space.</string>
+    <string name="unzip_reason_disc_files">Inside is a disc image or a game of several files, which emulators cannot open while packed.</string>
     <string name="unzip_reason_emulator_needs">%s is installed and cannot open packed games.</string>
     <string name="unzip_reason_emulator_opens">%s is installed and opens packed games as they are, which saves space.</string>
     <string name="unzip_reason_rar">Emulators cannot open .rar files.</string>

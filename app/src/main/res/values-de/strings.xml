@@ -416,6 +416,7 @@
     <string name="unzip_reason_arcade">Arcade-Spiele funktionieren nur gepackt.</string>
     <string name="unzip_reason_console_needs">Emulatoren für diese Konsole brauchen das Spiel entpackt.</string>
     <string name="unzip_reason_console_opens">Emulatoren für diese Konsole öffnen gepackte Spiele direkt, das spart Platz.</string>
+    <string name="unzip_reason_disc_files">Darin ist ein Disc-Abbild oder ein Spiel aus mehreren Dateien, das Emulatoren gepackt nicht öffnen können.</string>
     <string name="unzip_reason_emulator_needs">%s ist installiert und kann gepackte Spiele nicht öffnen.</string>
     <string name="unzip_reason_emulator_opens">%s ist installiert und öffnet gepackte Spiele direkt, das spart Platz.</string>
     <string name="unzip_reason_rar">Emulatoren können keine .rar-Dateien öffnen.</string>

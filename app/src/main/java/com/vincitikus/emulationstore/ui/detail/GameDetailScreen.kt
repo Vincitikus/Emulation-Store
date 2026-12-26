@@ -165,7 +165,8 @@ class GameDetailViewModel(private val container: AppContainer, private val gameK
         val game = ui.value.game ?: return
         val current = container.settings.current
         if (!game.isFolder && Archives.isArchive(game.fileName) && current.options(game.system).autoExtract == null && game.system !in current.prefs.unzipAsked) {
-            unzipQuestion.value = container.downloads.advice(game.system, game.fileName)
+            // The question waits a moment for a look inside the archive on its source.
+            viewModelScope.launch { unzipQuestion.value = container.downloads.advice(game.system, game.fileName, container.archivePeek.names(game)) }
             return
         }
         start(notOffered)
@@ -579,6 +580,7 @@ fun UnzipQuestionDialog(systemName: String, advice: UnzipAdvice.Advice, onAnswer
     val reason = when (advice.reason) {
         UnzipAdvice.Reason.ArcadeSet -> str(R.string.unzip_reason_arcade)
         UnzipAdvice.Reason.RarNeedsUnpacking -> str(R.string.unzip_reason_rar)
+        UnzipAdvice.Reason.HoldsDiscFiles -> str(R.string.unzip_reason_disc_files)
         UnzipAdvice.Reason.EmulatorNeedsFiles -> str(R.string.unzip_reason_emulator_needs, advice.emulator.orEmpty())
         UnzipAdvice.Reason.ConsoleNeedsFiles -> str(R.string.unzip_reason_console_needs)
         UnzipAdvice.Reason.EmulatorOpensPacked -> str(R.string.unzip_reason_emulator_opens, advice.emulator.orEmpty())

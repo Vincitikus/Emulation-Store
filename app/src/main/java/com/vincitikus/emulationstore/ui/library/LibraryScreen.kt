@@ -178,9 +178,9 @@ fun LibraryScreen(
                     Icon(Icons.Filled.FilterList, str(R.string.filter), tint = if (ui.filter.isActive) Neon.Magenta else Neon.Text)
                 }
                 IconButton(onClick = { if (picking) stopPicking() else picking = true }) {
-                    Icon(Icons.Filled.Checklist, str(R.string.select_games), tint = if (picking) Neon.Cyan else Neon.Text)
+                    Icon(Icons.Filled.Checklist, str(R.string.select_games))
                 }
-                if (picking && picked.isNotEmpty()) IconButton(onClick = ::downloadPicked) { Icon(Icons.Filled.Download, str(R.string.select_download), tint = Neon.Cyan) }
+                if (picking && picked.isNotEmpty()) IconButton(onClick = ::downloadPicked) { Icon(Icons.Filled.Download, str(R.string.select_download)) }
                 else IconButton(onClick = { downloadAll = true }) { Icon(Icons.Filled.Download, str(R.string.download_all)) }
                 SyncButton(onClick = vm::refresh)
                 IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, str(R.string.search)) }

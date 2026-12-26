@@ -416,6 +416,7 @@
     <string name="unzip_reason_arcade">アーケードゲームは圧縮されたままでのみ動作します。</string>
     <string name="unzip_reason_console_needs">この本体のエミュレーターには展開されたゲームが必要です。</string>
     <string name="unzip_reason_console_opens">この本体のエミュレーターは圧縮されたままゲームを開けるので容量を節約できます。</string>
+    <string name="unzip_reason_disc_files">中身はディスクイメージまたは複数ファイルのゲームで、圧縮されたままではエミュレーターで開けません。</string>
     <string name="unzip_reason_emulator_needs">%s がインストールされており、圧縮されたゲームを開けません。</string>
     <string name="unzip_reason_emulator_opens">%s がインストールされており、圧縮されたままゲームを開けるので容量を節約できます。</string>
     <string name="unzip_reason_rar">エミュレーターは .rar ファイルを開けません。</string>

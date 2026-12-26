@@ -85,7 +85,7 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
             title = str(R.string.downloads_title), onBack = onBack,
             actions = {
                 if (anyActive) IconButton(onClick = pauseOrResume) { Icon(Icons.Filled.Pause, str(R.string.downloads_pause_all)) }
-                else if (anyPaused) IconButton(onClick = pauseOrResume) { Icon(Icons.Filled.PlayArrow, str(R.string.downloads_resume_all), tint = Neon.Cyan) }
+                else if (anyPaused) IconButton(onClick = pauseOrResume) { Icon(Icons.Filled.PlayArrow, str(R.string.downloads_resume_all)) }
                 if (items.any { !it.status.isActive && it.status != DownloadStatus.Paused }) IconButton(onClick = clear) { Icon(Icons.Filled.DeleteSweep, str(R.string.downloads_clear)) }
             },
         )

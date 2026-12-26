@@ -175,4 +175,46 @@ class DownloadRulesTest {
         assertEquals("false ArcadeSet null", advise("arcade", "pacman.zip", "com.retroarch"))
         assertEquals("false ArcadeSet null", advise("arcade", "pacman.rar"))
     }
+
+    @Test fun whatIsInsideTheArchiveCountsMoreThanTheConsole() {
+        fun advise(system: String, vararg members: String) =
+            com.vincitikus.emulationstore.data.download.UnzipAdvice.advise(system, "Game.zip", members.toList()) { it == "com.retroarch" }.let { "${it.unpack} ${it.reason}" }
+        // A CD game of a cartridge console is unpacked although the console's games usually stay packed.
+        assertEquals("true HoldsDiscFiles", advise("tg16", "Game.cue", "Game (Track 1).bin", "Game (Track 2).bin"))
+        assertEquals("true HoldsDiscFiles", advise("genesis", "folder/Game.chd"))
+        // One cartridge file with a readme beside it stays packed.
+        assertEquals("false EmulatorOpensPacked", advise("snes", "Game.sfc", "readme.txt"))
+        // An arcade set stays packed whatever is inside.
+        assertEquals("false ArcadeSet", advise("arcade", "a.bin", "b.bin"))
+    }
+
+    @Test fun aZipAndA7zAreLookedIntoWithAFewSmallReads() {
+        val dir = java.nio.file.Files.createTempDirectory("peek").toFile()
+        val zip = java.io.File(dir, "game.zip")
+        java.util.zip.ZipOutputStream(zip.outputStream()).use { out ->
+            out.putNextEntry(java.util.zip.ZipEntry("Game.cue")); out.write("cue".toByteArray()); out.closeEntry()
+            out.putNextEntry(java.util.zip.ZipEntry("Game.bin")); out.write(java.util.Random(1).let { r -> ByteArray(600_000).also(r::nextBytes) }); out.closeEntry()
+        }
+        val seven = java.io.File(dir, "game.7z")
+        org.apache.commons.compress.archivers.sevenz.SevenZOutputFile(seven).use { out ->
+            val data = java.util.Random(2).let { r -> ByteArray(400_000).also(r::nextBytes) }
+            out.putArchiveEntry(out.createArchiveEntry(zip, "Game.sfc")); out.write(data); out.closeArchiveEntry()
+        }
+        for ((file, kind, expected) in listOf(
+            Triple(zip, com.vincitikus.emulationstore.data.download.Archives.Kind.Zip, listOf("Game.cue", "Game.bin")),
+            Triple(seven, com.vincitikus.emulationstore.data.download.Archives.Kind.SevenZ, listOf("Game.sfc")),
+        )) {
+            var reads = 0
+            var bytes = 0L
+            val names = com.vincitikus.emulationstore.data.download.ArchivePeek.names(kind, file.length()) { offset ->
+                reads++
+                object : java.io.FilterInputStream(file.inputStream().also { it.skip(offset) }) {
+                    override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { if (it > 0) bytes += it }
+                }
+            }
+            assertEquals(expected, names)
+            // Only the ends of the file are read, never the game itself.
+            assertTrue("$reads reads, $bytes bytes of ${file.length()}", reads <= 6 && bytes < file.length() * 3 / 4)
+        }
+    }
 }
