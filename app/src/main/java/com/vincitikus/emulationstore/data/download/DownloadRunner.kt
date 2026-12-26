@@ -44,7 +44,7 @@ class DownloadRunner(
     private val container: AppContainer,
     /** How long to wait before retry number n. */
     private val retryDelayMs: (Int) -> Long = { RetryPolicy.delayMs(it) },
-    /** A RomM folder game of more files than this is fetched file by file instead of as one zip. */
+    /** A RomM folder game of more files than this is fetched file by file instead of as one zip. For tests of the zip. */
     private val zipUpToFiles: Int = ZipUpToFiles,
     /** Called a few times a second while bytes are moving. */
     private val onProgress: suspend () -> Unit = {},
@@ -245,11 +245,23 @@ class DownloadRunner(
         // A game of exactly one file is never zipped by the server, wherever that file sits.
         if (known.files > zipUpToFiles || known.files == 1) {
             AppLog.info(Tag, "Fetching \"${item.fileName}\" file by file" + if (fresh) "" else ", continuing an earlier attempt")
-            files.download(list, staging, onBytes = onBytes)
+            try {
+                files.download(list, staging, onBytes = onBytes)
+            } catch (e: IOException) {
+                // A server too old to hand out single files still has the zip.
+                if (known.files == 1 || !e.saysNoSuchAddress()) throw e
+                AppLog.warn(Tag, "The server does not hand out single files (${e.message}), asking for the zip instead")
+                progress.begin(0, known.bytes)
+                streamZip(item, patient, config, staging, fresh = false, progress)
+            }
         } else {
             streamZip(item, patient, config, staging, fresh, progress)
         }
         progress.flush()
+        // The server's zip brings a playlist for a game of several discs; fetched file by file, the app writes it.
+        if (single == null && staging.list()?.none { it.endsWith(".m3u", ignoreCase = true) } == true) {
+            RommFolderDownload.playlist(list)?.let { File(staging, RomStorage.safeName(item.fileName) + ".m3u").writeText(it) }
+        }
         list.delete()
         if (single != null) {
             // Listed as a game of one file after all: it goes where a single file goes.
@@ -300,6 +312,9 @@ class DownloadRunner(
 
     /** What to show beside a finished download that did not end the usual way, by game. */
     private val notes = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    private fun Throwable.saysNoSuchAddress(): Boolean =
+        generateSequence(this) { it.cause }.any { it is RommException && (it.httpCode == 404 || it.httpCode == 405) }
 
     private suspend fun streamZip(item: DownloadEntity, patient: OkHttpClient, config: ServerConfig, staging: File, fresh: Boolean, progress: Progress) {
         val url = container.api.contentUrl(config, item.remoteKey, item.fileName, asZip = true)
@@ -491,7 +506,11 @@ class DownloadRunner(
         const val Tag = "Download"
         const val FolderGameWaitMinutes = 30L
 
-        /** Up to this many files a folder game comes as one zip; RomM's server fails somewhere above ten thousand. */
-        const val ZipUpToFiles = 2000
+        /**
+         * Every folder game is fetched file by file: only that can be continued after an
+         * interruption, and RomM's zip fails outright on games of many thousands of files. What
+         * the zip saves is about a fiftieth of a second per file, seconds for all but huge games.
+         */
+        const val ZipUpToFiles = 0
     }
 }

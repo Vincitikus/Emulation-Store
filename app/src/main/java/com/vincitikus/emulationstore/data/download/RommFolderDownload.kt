@@ -26,11 +26,12 @@ import kotlin.coroutines.coroutineContext
 /**
  * Fetches a game that is a folder on a RomM server one file at a time.
  *
- * RomM offers such a game as one zip made while it is sent, but its web server keeps every
- * file of that zip open until the last byte, and runs out of files it may hold open long
- * before a game of tens of thousands of files is through. Asking for the zip in pieces costs
- * the server most of a minute per piece. Each file on its own is cheap for the server, can be
- * continued where it stopped, and files that already arrived are never fetched again.
+ * RomM offers such a game as one zip made while it is sent. That zip cannot be continued
+ * after an interruption, which hurts most with a few very large discs, and the server's web
+ * server keeps every file of it open until the last byte, so it runs out of files it may hold
+ * open long before a game of tens of thousands of files is through. Each file on its own is
+ * cheap for the server, can be continued where it stopped, and files that already arrived are
+ * never fetched again.
  *
  * The list of files is kept beside the download, so an interrupted game picks up without
  * asking for the list a second time.
@@ -245,6 +246,36 @@ class RommFolderDownload(private val client: OkHttpClient, private val config: S
             if (parts.size != 3 || parts[0] != EndMark) return null
             return Summary(parts[1].toIntOrNull() ?: return null, parts[2].toLongOrNull() ?: return null)
         }
+
+        /**
+         * The playlist a game of several discs needs so that an emulator can swap between
+         * them: the discs straight in the game's folder, in order, one per line. Null when the
+         * game is not such a set (fewer than two numbered discs).
+         *
+         * Where a disc comes as a sheet with its tracks (.cue with .bin files), the sheet is
+         * the disc and the tracks are left out.
+         */
+        fun playlist(list: File): String? {
+            val names = list.useLines { lines -> lines.mapNotNull(::parse).map { it.path }.filter { '/' !in it }.toList() }
+            val sheets = names.any { it.extension() in SheetExtensions }
+            val discs = names
+                .filter { it.extension() != "m3u" && !(sheets && it.extension() in TrackExtensions) }
+                .mapNotNull { name -> discNumber(name)?.let { it to name } }
+                .sortedWith(compareBy({ it.first }, { it.second }))
+            return if (discs.size < 2) null else discs.joinToString("\n") { it.second } + "\n"
+        }
+
+        /** The disc a file name says it is: "(Disc 2)", "(CD 2)", "(Disk 1 of 2)", "(Disc B)". */
+        fun discNumber(name: String): Int? {
+            val match = DiscTag.find(name) ?: return null
+            return match.groupValues[1].toIntOrNull() ?: match.groupValues[2].firstOrNull()?.let { it.lowercaseChar() - 'a' + 1 }
+        }
+
+        private val DiscTag = Regex("""\((?:disc|disk|cd|disque)(?:\s*([0-9]+)[a-z]?|\s+([a-z]))(?:\s+of\s+[0-9]+)?\)""", RegexOption.IGNORE_CASE)
+        private val SheetExtensions = setOf("cue", "gdi", "ccd", "mds")
+        private val TrackExtensions = setOf("bin", "raw", "img", "sub", "mdf", "wav", "ogg", "flac", "mp3")
+
+        private fun String.extension(): String = substringAfterLast('.', "").lowercase()
 
         /** The only file of a list that holds exactly one, straight in the game's place. */
         fun onlyFile(list: File): String? =

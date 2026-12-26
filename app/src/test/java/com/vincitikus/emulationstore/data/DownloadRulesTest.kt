@@ -96,6 +96,16 @@ class DownloadRulesTest {
         assertEquals(5000L, File(staging, "big.iso").length())
     }
 
+    @Test fun discNumbersAreReadFromFileNames() {
+        val number = com.vincitikus.emulationstore.data.download.RommFolderDownload.Companion::discNumber
+        assertEquals(2, number("Game (USA) (Disc 2).chd"))
+        assertEquals(1, number("Game (Disk 1 of 2).cue"))
+        assertEquals(2, number("Game (Disc B).iso"))
+        assertEquals(3, number("Game (CD3).bin"))
+        assertEquals(null, number("Game (CDi).bin"))
+        assertEquals(null, number("Game (USA).chd"))
+    }
+
     @Test fun severalUnpackedFilesStayTogetherInAFolder() {
         val system = temp.newFolder("psx")
         val placed = RomStorage.installExtracted(unzip("wrap/Game.cue", "wrap/Game (Track 1).bin", "wrap/Game (Track 2).bin"), system, "Game (USA)")

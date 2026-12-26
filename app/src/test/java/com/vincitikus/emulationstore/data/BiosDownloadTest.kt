@@ -187,12 +187,12 @@ class BiosDownloadTest {
     /** A game that is a folder on RomM arrives as a zip made on the fly and is unpacked while it downloads. */
     /** What a RomM server answers when asked for one game with its files. */
     private fun detail(id: Int, name: String, files: List<Pair<String, ByteArray>>) {
-        val base = "roms/switch-2/$name"
+        val base = "roms/console/$name"
         val rows = files.mapIndexed { i, (path, data) ->
             val folder = (base + "/" + path).substringBeforeLast('/')
             """{"id":${100 + i},"file_name":"${path.substringAfterLast('/')}","file_path":"$folder","file_size_bytes":${data.size},"missing_from_fs":false}"""
         }
-        page("/api/roms/$id", """{"id":$id,"fs_name":"$name","fs_path":"roms/switch-2","full_path":"$base","files":[${rows.joinToString(",")}]}""")
+        page("/api/roms/$id", """{"id":$id,"fs_name":"$name","fs_path":"roms/console","full_path":"$base","files":[${rows.joinToString(",")}]}""")
         files.forEachIndexed { i, (path, data) -> pages["/api/roms/${100 + i}/files/content/${path.substringAfterLast('/').replace(" ", "%20")}"] = data }
     }
 
@@ -216,7 +216,7 @@ class BiosDownloadTest {
         File(staging, "exefs").mkdirs()
         File(staging, "exefs/main").writeText("code")
         requests.clear()
-        runner.run(dao.claimNext()!!)
+        DownloadRunner(ApplicationProvider.getApplicationContext(), container, retryDelayMs = { 20 }, zipUpToFiles = 2000).run(dao.claimNext()!!)
         val done = dao.get(item.gameKey)!!
         assertEquals(done.error, DownloadStatus.Completed, done.status)
         // One request, and never one that asks to continue: RomM would build the whole zip on its disk first.
@@ -242,7 +242,7 @@ class BiosDownloadTest {
         val dao = container.database.downloads()
         dao.upsert(item)
         requests.clear()
-        runner.run(dao.claimNext()!!)
+        DownloadRunner(ApplicationProvider.getApplicationContext(), container, retryDelayMs = { 20 }, zipUpToFiles = 2000).run(dao.claimNext()!!)
         val done = dao.get(item.gameKey)!!
         assertEquals(done.error, DownloadStatus.Completed, done.status)
         assertEquals(listOf("/api/roms/7", url.encodedPath), requests.toList())
@@ -327,6 +327,53 @@ class BiosDownloadTest {
         assertEquals(done.error, DownloadStatus.Completed, done.status)
         assertEquals(File(folder, name).absolutePath, done.targetPath)
         assertArrayEquals(zipped, File(folder, "$name/$name").readBytes())
+    }
+
+    @Test fun aGameOfSeveralDiscsComesFileByFileWithItsPlaylist() = runBlocking {
+        val name = "Disc Game (USA)"
+        val files = listOf(
+            "Disc Game (USA) (Disc 2).cue" to "two".toByteArray(), "Disc Game (USA) (Disc 2).bin" to ByteArray(40_000) { 2 },
+            "Disc Game (USA) (Disc 1).cue" to "one".toByteArray(), "Disc Game (USA) (Disc 1).bin" to ByteArray(40_000) { 1 },
+            "manual/Manual.pdf" to "pdf".toByteArray(),
+        )
+        detail(8, name, files)
+        val target = File(temp.root, "ROMs/psx/$name")
+        val item = DownloadEntity(
+            gameKey = "psx:$name", title = "Disc Game", system = "psx", systemName = "PlayStation", cover = null,
+            sourceId = "romm", remoteKey = "8", fileName = name, targetPath = target.absolutePath, isFolder = true, extract = true,
+            status = DownloadStatus.Queued, bytesTotal = 80_009,
+        )
+        val dao = container.database.downloads()
+        dao.upsert(item)
+        requests.clear()
+        runner.run(dao.claimNext()!!)
+        val done = dao.get(item.gameKey)!!
+        assertEquals(done.error, DownloadStatus.Completed, done.status)
+        assertFalse(requests.any { it.endsWith(".zip") })
+        for ((path, data) in files) assertArrayEquals(path, data, File(target, path).readBytes())
+        assertEquals("Disc Game (USA) (Disc 1).cue\nDisc Game (USA) (Disc 2).cue\n", File(target, "$name.m3u").readText())
+    }
+
+    @Test fun aServerWithoutSingleFilesStillSendsItsZip() = runBlocking {
+        val source = container.settings.current.source("romm")!!
+        val name = "Old Server Game"
+        val files = listOf("a.bin" to ByteArray(9_000) { 5 }, "b.bin" to "b".toByteArray())
+        detail(9, name, files)
+        pages.keys.filter { "/files/content/" in it }.forEach { pages.remove(it) }
+        val url = container.api.contentUrl(container.gateway.rommConfig(source), "9", name, asZip = true)
+        pages[url.encodedPath] = serverZip(files)
+        val target = File(temp.root, "ROMs/psx/$name")
+        val item = DownloadEntity(
+            gameKey = "psx:$name", title = "Old", system = "psx", systemName = "PlayStation", cover = null,
+            sourceId = "romm", remoteKey = "9", fileName = name, targetPath = target.absolutePath, isFolder = true, extract = true,
+            status = DownloadStatus.Queued, bytesTotal = 9_001,
+        )
+        val dao = container.database.downloads()
+        dao.upsert(item)
+        runner.run(dao.claimNext()!!)
+        val done = dao.get(item.gameKey)!!
+        assertEquals(done.error, DownloadStatus.Completed, done.status)
+        for ((path, data) in files) assertArrayEquals(path, data, File(target, path).readBytes())
     }
 
     @Test fun rommFirmwareIsDownloadedFromItsOwnAddressAndVerified() {
