@@ -68,6 +68,14 @@ class DownloadRulesTest {
         assertFalse(File(temp.root, "game.staging").exists())
     }
 
+    @Test fun aReadmeBesideAGameIsNotKept() {
+        val system = temp.newFolder("3ds")
+        val placed = RomStorage.installExtracted(unzip("0042 - Kirby.3ds", "readme.txt"), system, "Kirby Battle Royale (USA)")
+        assertEquals(File(system, "Kirby Battle Royale (USA).3ds"), placed)
+        assertEquals("0042 - Kirby.3ds", placed.readText())
+        assertEquals(listOf("Kirby Battle Royale (USA).3ds"), system.list()!!.toList())
+    }
+
     @Test fun aKeyBesideItsDiscImageTakesTheImagesName() {
         val system = temp.newFolder("ps3")
         val placed = RomStorage.installExtracted(unzip("Game (USA).iso", "BLUS12345.dkey"), system, "Game (USA)")

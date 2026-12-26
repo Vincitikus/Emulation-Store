@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.vincitikus.emulationstore.data.model.Source
 import com.vincitikus.emulationstore.data.model.SystemOptions
+import com.vincitikus.emulationstore.data.systems.SystemCatalog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -82,6 +83,9 @@ data class AppSettings(
     fun source(id: String): Source? = sources.firstOrNull { it.id == id }
 
     fun options(system: String): SystemOptions = prefs.systems[system] ?: SystemOptions()
+
+    /** Whether a system's zips are unpacked: the user's choice, else what its emulators need. */
+    fun unzips(system: String): Boolean = options(system).autoExtract ?: SystemCatalog.unzipByDefault(system)
 }
 
 /**

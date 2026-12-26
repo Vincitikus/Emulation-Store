@@ -22,7 +22,7 @@ A controller-first Android store front for your game collection. Connect a self-
 - **Game lists:** All / Installed / Favorites tabs plus your own shelves, search, sort, five cover sizes, and filters for region, language and source in All Games.
 - **Shelves:** your own collections, filled by rules ("title contains mario", "everything on GBA") and by hand, in the order you choose.
 - **Game pages:** cover, description, genres, release date, developer, regions, size, screenshots, other versions, and which sources have the game.
-- **Downloads:** a background queue with several downloads at once, speed and progress, resume after interruptions, automatic retries, free-space check, and optional unzip per console.
+- **Downloads:** a background queue with several downloads at once, speed and progress, resume after interruptions, automatic retries, free-space check, and unzip per console, on by default where emulators need it.
 - **BIOS files:** each console's BIOS files can be downloaded from your sources into a BIOS folder with a sub-folder per console, and missing ones are offered when you download a game.
 - **ROM folders:** pick a ROM folder; each console gets its own sub-folder that you can rename to match your emulator. Games already in those folders show as installed.
 - **Controller first:** everything works with a gamepad. On-screen button hints for Nintendo, Xbox or PlayStation layouts, shoulder buttons to switch tabs, triggers to change the cover size, one-press popups, a quick menu on Start, plus menu sounds, background music and vibration. Touch works everywhere too.

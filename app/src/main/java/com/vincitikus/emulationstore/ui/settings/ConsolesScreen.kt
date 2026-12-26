@@ -98,7 +98,7 @@ fun ConsolesScreen(onBack: () -> Unit) {
                             color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    if (options.autoExtract) Pill(str(R.string.console_auto_extract_short), Neon.Magenta)
+                    if (settings.unzips(system.slug)) Pill(str(R.string.console_auto_extract_short), Neon.Magenta)
                 }
             }
         }
@@ -107,7 +107,7 @@ fun ConsolesScreen(onBack: () -> Unit) {
     editing?.let { system ->
         val options = settings.options(system.slug)
         var folder by remember(system.slug) { mutableStateOf(RomStorage.folderName(settings, system.slug)) }
-        var extract by remember(system.slug) { mutableStateOf(options.autoExtract) }
+        var extract by remember(system.slug) { mutableStateOf(settings.unzips(system.slug)) }
         var biosFolder by remember(system.slug) { mutableStateOf(options.biosFolder) }
         val biosPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
             uri?.let(StorageAccess::treeUriToFile)?.let { biosFolder = it.absolutePath }
@@ -118,7 +118,7 @@ fun ConsolesScreen(onBack: () -> Unit) {
             val name = folder.trim().trim('/')
             scope.launch {
                 container.settings.setSystemOptions(system.slug) {
-                    it.copy(folder = name.ifEmpty { null }, autoExtract = extract, biosFolder = biosFolder)
+                    it.copy(folder = name.ifEmpty { null }, autoExtract = extract.takeIf { on -> on != SystemCatalog.unzipByDefault(system.slug) }, biosFolder = biosFolder)
                 }
             }
             editing = null

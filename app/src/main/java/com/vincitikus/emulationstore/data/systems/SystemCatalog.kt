@@ -147,6 +147,14 @@ object SystemCatalog {
     fun get(slug: String): SystemInfo? = bySlug[slug]
 
     /**
+     * Whether a system's emulators need its games out of the zip. Disc and newer handheld games
+     * do. Cartridge and arcade emulators read zips, and a Vita game is installed from its zip.
+     */
+    fun unzipByDefault(slug: String): Boolean = get(slug)?.kind == DeviceKind.Disc || slug in UnzippedHandhelds
+
+    private val UnzippedHandhelds = setOf("3ds", "switch", "switch-2", "psp")
+
+    /**
      * Finds a system from any of the given names (RomM slug, folder name, display name).
      * "Mega Drive", "megadrive" and "mega-drive" all match.
      */

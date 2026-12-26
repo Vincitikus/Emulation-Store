@@ -59,7 +59,7 @@ class DownloadRepository(
                 fileName = copy.row.fileName,
                 targetPath = RomStorage.target(current, game.system, copy.row.fileName).absolutePath,
                 isFolder = copy.row.isFolder,
-                extract = rommFolder || (!copy.row.isFolder && isZip && current.options(game.system).autoExtract),
+                extract = rommFolder || (!copy.row.isFolder && isZip && current.unzips(game.system)),
                 status = DownloadStatus.Queued,
                 bytesTotal = copy.row.sizeBytes,
             ),
