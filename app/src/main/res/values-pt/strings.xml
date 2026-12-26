@@ -79,6 +79,8 @@
     <string name="console_auto_extract_detail">Descompacta os .zip, .7z e .rar após o download e apaga o arquivo.</string>
     <string name="console_auto_extract_short">Descompactar</string>
     <string name="console_bios_default">Usar a pasta de BIOS padrão</string>
+    <string name="console_extras_default">Voltar para ao lado da pasta de jogos</string>
+    <string name="console_extras_folder">Pasta de atualizações e DLC</string>
     <string name="console_folder">Nome da pasta</string>
     <string name="console_folder_hint">Dentro de %1$s</string>
     <string name="console_games_default">Voltar à pasta de ROM</string>
@@ -164,6 +166,15 @@
     <string name="export_error_log_detail">Compartilhe o registro e os relatórios de falha do app para ajudar a resolver um problema. Ele nunca contém senhas ou tokens.</string>
     <string name="export_with_passwords">Com senhas e tokens</string>
     <string name="export_without_passwords">Sem senhas (seguro para compartilhar)</string>
+    <string name="extras_add_folder">No %1$s, adicione esta pasta uma vez: %2$s</string>
+    <string name="extras_count">%1$s · %2$d</string>
+    <string name="extras_dlc">DLC</string>
+    <string name="extras_install">Instalar</string>
+    <string name="extras_install_done">%s instalou os arquivos</string>
+    <string name="extras_install_failed">%s não instalou os arquivos</string>
+    <string name="extras_install_none">Baixe os arquivos primeiro.</string>
+    <string name="extras_saved_in">Salvo em %s</string>
+    <string name="extras_updates">Atualizações</string>
     <string name="filter">Filtrar</string>
     <string name="filter_language">Idioma</string>
     <string name="filter_nothing">Estes jogos não têm regiões ou idiomas para filtrar.</string>
@@ -186,6 +197,8 @@
     <string name="import_config_detail">Carrega fontes, prateleiras e favoritos de um arquivo exportado.</string>
     <string name="import_done">Configurações importadas.</string>
     <string name="import_failed">Não foi possível importar: %1$s</string>
+    <string name="install_buttons">Botões Instalar (não testado)</string>
+    <string name="install_buttons_detail">Mostra Instalar nas listas de atualizações e DLC para emuladores que aceitam arquivos de outros apps</string>
     <string name="language">Idioma</string>
     <string name="language_system">Idioma do sistema</string>
     <string name="layout_carousel">Carrossel</string>

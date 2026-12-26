@@ -9,6 +9,8 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import com.vincitikus.emulationstore.data.bios.BiosFile
 import com.vincitikus.emulationstore.data.bios.BiosStorage
+import com.vincitikus.emulationstore.data.extras.ExtraFile
+import com.vincitikus.emulationstore.data.extras.ExtraStorage
 import com.vincitikus.emulationstore.data.db.DownloadDao
 import com.vincitikus.emulationstore.data.db.DownloadEntity
 import com.vincitikus.emulationstore.data.db.DownloadStatus
@@ -82,6 +84,29 @@ class DownloadRepository(
                 remoteKey = file.remoteKey,
                 fileName = file.fileName,
                 targetPath = BiosStorage.target(settings.current, file.system, file.fileName).absolutePath,
+                isFolder = false,
+                extract = false,
+                status = DownloadStatus.Queued,
+                bytesTotal = file.sizeBytes,
+            ),
+        )
+        startWorker()
+    }
+
+    /** Adds an update or DLC file to the queue, or re-queues it. It is saved as it comes, beside the games. */
+    suspend fun enqueueExtra(file: ExtraFile) {
+        if (dao.get(file.downloadKey)?.status?.isActive == true) return
+        dao.upsert(
+            DownloadEntity(
+                gameKey = file.downloadKey,
+                title = file.name,
+                system = file.system,
+                systemName = SystemCatalog.get(file.system)?.name ?: file.system,
+                cover = file.cover,
+                sourceId = file.sourceId,
+                remoteKey = file.fileId.toString(),
+                fileName = file.name,
+                targetPath = ExtraStorage.target(settings.current, file).absolutePath,
                 isFolder = false,
                 extract = false,
                 status = DownloadStatus.Queued,

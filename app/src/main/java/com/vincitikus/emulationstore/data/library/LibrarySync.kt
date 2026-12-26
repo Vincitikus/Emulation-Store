@@ -191,7 +191,7 @@ class LibrarySync(
                 if (source.type == SourceType.Local && RomStorage.ownDir(current, system) != null) continue
                 val name = SystemCatalog.get(system)?.name ?: path.substringAfterLast('/')
                 _state.update { it.copy(current = "${source.name} · $name") }
-                val games = FolderScanner.scan(files, path)
+                val games = FolderScanner.scan(files, path, system)
                     .map { it.toEntity(source.id, system, name) }
                     .distinctBy { it.gameKey }
                 database.games().replaceSystem(source.id, system, games)
@@ -204,7 +204,7 @@ class LibrarySync(
                 if (onlySystem != null && system != onlySystem) continue
                 val name = SystemCatalog.get(system)?.name ?: dir.name
                 LocalSource(dir).use { own ->
-                    val games = FolderScanner.scan(own, "").map { it.toEntity(source.id, system, name) }.distinctBy { it.gameKey }
+                    val games = FolderScanner.scan(own, "", system).map { it.toEntity(source.id, system, name) }.distinctBy { it.gameKey }
                     database.games().replaceSystem(source.id, system, games)
                 }
             }

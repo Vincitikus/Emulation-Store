@@ -79,6 +79,8 @@
     <string name="console_auto_extract_detail">ダウンロード後に .zip、.7z、.rar を展開し、アーカイブを削除します。</string>
     <string name="console_auto_extract_short">展開</string>
     <string name="console_bios_default">既定のBIOSフォルダーを使う</string>
+    <string name="console_extras_default">ゲームフォルダーの隣に戻す</string>
+    <string name="console_extras_folder">アップデートとDLCのフォルダー</string>
     <string name="console_folder">フォルダー名</string>
     <string name="console_folder_hint">%1$s の中</string>
     <string name="console_games_default">ROMフォルダー内に戻す</string>
@@ -164,6 +166,15 @@
     <string name="export_error_log_detail">問題の解決に役立てるため、アプリのログとクラッシュレポートを共有します。パスワードやトークンは含まれません。</string>
     <string name="export_with_passwords">パスワードとトークンを含める</string>
     <string name="export_without_passwords">パスワードなし（共有しても安全）</string>
+    <string name="extras_add_folder">%1$s でこのフォルダーを一度追加してください: %2$s</string>
+    <string name="extras_count">%1$s · %2$d</string>
+    <string name="extras_dlc">DLC</string>
+    <string name="extras_install">インストール</string>
+    <string name="extras_install_done">%s がファイルをインストールしました</string>
+    <string name="extras_install_failed">%s はファイルをインストールしませんでした</string>
+    <string name="extras_install_none">先にファイルをダウンロードしてください。</string>
+    <string name="extras_saved_in">保存先: %s</string>
+    <string name="extras_updates">アップデート</string>
     <string name="filter">フィルター</string>
     <string name="filter_language">言語</string>
     <string name="filter_nothing">絞り込める地域や言語がありません。</string>
@@ -186,6 +197,8 @@
     <string name="import_config_detail">エクスポートしたファイルからソース、シェルフ、お気に入りを読み込みます。</string>
     <string name="import_done">設定をインポートしました。</string>
     <string name="import_failed">インポートできませんでした: %1$s</string>
+    <string name="install_buttons">インストールボタン(未検証)</string>
+    <string name="install_buttons_detail">他のアプリからファイルを受け取るエミュレーター向けに、アップデートとDLCの一覧にインストールを表示します</string>
     <string name="language">言語</string>
     <string name="language_system">システムの言語</string>
     <string name="layout_carousel">カルーセル</string>

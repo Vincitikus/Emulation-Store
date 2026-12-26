@@ -19,7 +19,17 @@ object FolderScanner {
     /** Stops runaway scans of huge or looping trees. */
     private const val MaxFolders = 5_000
 
-    fun scan(files: FileSource, root: String): List<RemoteEntry> {
+    /**
+     * Consoles whose games are often kept one folder per game under a file name that says nothing,
+     * with the file names that count as saying nothing. GameCube games stored the way a Wii wants
+     * them are all called "game.iso"; listed by that name, each download would replace the last.
+     * Such a file is listed under its folder's name instead. The source is left as it is.
+     */
+    private val NamedByFolder = mapOf("ngc" to setOf("game", "disc"))
+
+    /** [system] is the console the folder belongs to, when known; it switches on that console's naming rule. */
+    fun scan(files: FileSource, root: String, system: String? = null): List<RemoteEntry> {
+        val sayNothing = NamedByFolder[system].orEmpty()
         val games = mutableListOf<RemoteEntry>()
         var visited = 0
 
@@ -38,7 +48,10 @@ object FolderScanner {
                     games += asFolder()
                     return
                 }
-                gameFiles.size == 1 -> games += gameFiles[0]
+                gameFiles.size == 1 -> games += gameFiles[0].let { file ->
+                    if (FileNameTags.stripExtension(file.name).lowercase() !in sayNothing) file
+                    else file.copy(name = folder + "." + FileNameTags.extension(file.name))
+                }
                 gameFiles.size > 1 -> games += asFolder()
             }
             if (depth >= MaxDepth) return

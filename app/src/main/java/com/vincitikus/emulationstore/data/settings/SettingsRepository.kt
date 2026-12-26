@@ -59,6 +59,8 @@ data class UserPrefs(
     val simultaneousDownloads: Int = 2,
     /** Hold downloads back while the device is hot. */
     val slowWhenHot: Boolean = true,
+    /** Show Install in the Updates and DLC lists. Off until an emulator's install has been seen working on a device. */
+    val installButtons: Boolean = false,
     val syncTimeoutSeconds: Int = 30,
     /** 0 turns automatic sync off; anything else means on. Older versions kept an interval in minutes here. */
     val autoSyncMinutes: Int = 60,

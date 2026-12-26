@@ -79,6 +79,8 @@
     <string name="console_auto_extract_detail">Descomprime los .zip, .7z y .rar tras la descarga y borra el archivo.</string>
     <string name="console_auto_extract_short">Descomprimir</string>
     <string name="console_bios_default">Usar la carpeta de BIOS predeterminada</string>
+    <string name="console_extras_default">Volver junto a la carpeta de juegos</string>
+    <string name="console_extras_folder">Carpeta de actualizaciones y DLC</string>
     <string name="console_folder">Nombre de la carpeta</string>
     <string name="console_folder_hint">Dentro de %1$s</string>
     <string name="console_games_default">Volver a la carpeta de ROM</string>
@@ -164,6 +166,15 @@
     <string name="export_error_log_detail">Comparte el registro y los informes de fallos de la app para ayudar a resolver un problema. Nunca contiene contraseñas ni tokens.</string>
     <string name="export_with_passwords">Con contraseñas y tokens</string>
     <string name="export_without_passwords">Sin contraseñas (seguro para compartir)</string>
+    <string name="extras_add_folder">En %1$s, añade esta carpeta una vez: %2$s</string>
+    <string name="extras_count">%1$s · %2$d</string>
+    <string name="extras_dlc">DLC</string>
+    <string name="extras_install">Instalar</string>
+    <string name="extras_install_done">%s instaló los archivos</string>
+    <string name="extras_install_failed">%s no instaló los archivos</string>
+    <string name="extras_install_none">Descarga primero los archivos.</string>
+    <string name="extras_saved_in">Guardado en %s</string>
+    <string name="extras_updates">Actualizaciones</string>
     <string name="filter">Filtrar</string>
     <string name="filter_language">Idioma</string>
     <string name="filter_nothing">Estos juegos no tienen regiones ni idiomas para filtrar.</string>
@@ -186,6 +197,8 @@
     <string name="import_config_detail">Carga fuentes, estantes y favoritos desde un archivo exportado.</string>
     <string name="import_done">Ajustes importados.</string>
     <string name="import_failed">No se pudo importar: %1$s</string>
+    <string name="install_buttons">Botones Instalar (sin probar)</string>
+    <string name="install_buttons_detail">Muestra Instalar en las listas de actualizaciones y DLC para emuladores que aceptan archivos de otras apps</string>
     <string name="language">Idioma</string>
     <string name="language_system">Idioma del sistema</string>
     <string name="layout_carousel">Carrusel</string>

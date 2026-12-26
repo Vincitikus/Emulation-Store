@@ -178,6 +178,24 @@ class LibraryLogicTest {
         assertEquals(listOf("EBOOT.PBP", "EBOOT.PBP"), FolderScanner.scan(files, "psp").map { it.name })
     }
 
+    @Test fun gameCubeGamesAllCalledGameIsoTakeTheirFoldersName() {
+        val files = tree(
+            "gc/Baldurs Gate [GDEE71]/game.iso",
+            "gc/Baten Kaitos [GKBEAF]/game.iso",
+            "gc/Two Discs/game.iso",
+            "gc/Two Discs/disc2.iso",
+            "gc/Zelda (USA).iso",
+            "gc/Boxed/Metroid (USA).rvz",
+        )
+        val games = FolderScanner.scan(files, "gc", "ngc").associateBy { it.name }
+        assertEquals(setOf("Baldurs Gate [GDEE71].iso", "Baten Kaitos [GKBEAF].iso", "Two Discs", "Zelda (USA).iso", "Metroid (USA).rvz"), games.keys)
+        // The name is the app's; the file is fetched from where it is on the source.
+        assertEquals("gc/Baten Kaitos [GKBEAF]/game.iso", games.getValue("Baten Kaitos [GKBEAF].iso").path)
+        assertTrue(games.getValue("Two Discs").isDirectory)
+        // The rule belongs to GameCube alone: elsewhere the file keeps its name.
+        assertEquals(listOf("game.iso", "game.iso"), FolderScanner.scan(files, "gc", "wii").filter { it.name == "game.iso" }.map { it.name })
+    }
+
     @Test fun foldersAreMatchedToConsolesAndOverridden() {
         val files = object : FileSource {
             override fun list(path: String) = listOf("snes", "Mega Drive", "psx", "misc", ".hidden").map { RemoteEntry(it, it, true, 0) }

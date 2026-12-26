@@ -98,6 +98,7 @@ class AppContainer(
     val thermal = ThermalGuard.of(context) { settings.current.prefs.slowWhenHot }
 
     val biosInstaller = BiosInstaller(bios, downloads, settings)
+    val extras = com.vincitikus.emulationstore.data.extras.GameExtras(settings, library, gateway, httpClient, downloads)
 
     val badges: StateFlow<GameBadges> = combine(installed.snapshot, library.favorites, downloads.all) { snapshot, favorites, queue ->
         GameBadges(snapshot, favorites, queue.associateBy { it.gameKey })

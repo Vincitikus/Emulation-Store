@@ -80,6 +80,8 @@
     <string name="console_auto_extract_detail">Unpack .zip, .7z and .rar files after download and delete the archive.</string>
     <string name="console_auto_extract_short">Unzip</string>
     <string name="console_bios_default">Use Default BIOS Folder</string>
+    <string name="console_extras_default">Back Beside The Games Folder</string>
+    <string name="console_extras_folder">Updates And DLC Folder</string>
     <string name="console_folder">Folder name</string>
     <string name="console_folder_hint">Inside %1$s</string>
     <string name="console_games_default">Back Inside The ROM Folder</string>
@@ -165,6 +167,15 @@
     <string name="export_error_log_detail">Share the app\'s log and crash reports to help fix a problem. Passwords and tokens are filtered out.</string>
     <string name="export_with_passwords">With passwords and tokens</string>
     <string name="export_without_passwords">Without passwords (safe to share)</string>
+    <string name="extras_add_folder">In %1$s, add this folder once: %2$s</string>
+    <string name="extras_count">%1$s · %2$d</string>
+    <string name="extras_dlc">DLC</string>
+    <string name="extras_install">Install</string>
+    <string name="extras_install_done">%s installed the files</string>
+    <string name="extras_install_failed">%s did not install the files</string>
+    <string name="extras_install_none">Download the files first.</string>
+    <string name="extras_saved_in">Saved in %s</string>
+    <string name="extras_updates">Updates</string>
     <string name="filter">Filter</string>
     <string name="filter_language">Language</string>
     <string name="filter_nothing">These games have no regions or languages to filter by.</string>
@@ -187,6 +198,8 @@
     <string name="import_config_detail">Load sources, shelves and favorites from an exported file.</string>
     <string name="import_done">Settings imported.</string>
     <string name="import_failed">Could not import: %1$s</string>
+    <string name="install_buttons">Install Buttons (Untested)</string>
+    <string name="install_buttons_detail">Shows Install in the Updates and DLC lists for emulators that take files from other apps</string>
     <string name="language">Language</string>
     <string name="language_system">System language</string>
     <string name="layout_carousel">Carousel</string>

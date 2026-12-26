@@ -144,7 +144,11 @@ data class DownloadEntity(
     /** A BIOS file rather than a game. */
     val isBios: Boolean get() = gameKey.startsWith(BiosKeyPrefix)
 
+    /** An update or DLC file of a game. */
+    val isExtra: Boolean get() = gameKey.startsWith(ExtraKeyPrefix)
+
     companion object {
+        private const val ExtraKeyPrefix = "extra:"
         private const val BiosKeyPrefix = "bios:"
 
         /** The queue key of a BIOS file: one per source, console and file name. */

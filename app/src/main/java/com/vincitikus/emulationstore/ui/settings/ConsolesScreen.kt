@@ -47,7 +47,14 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vincitikus.emulationstore.R
+import java.io.File
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.vincitikus.emulationstore.data.bios.BiosStorage
+import com.vincitikus.emulationstore.data.extras.ExtraStorage
+import androidx.compose.material.icons.filled.Extension
 import com.vincitikus.emulationstore.data.download.RomStorage
 import com.vincitikus.emulationstore.data.library.Library
 import com.vincitikus.emulationstore.data.library.LibrarySystem
@@ -111,6 +118,10 @@ fun ConsolesScreen(onBack: () -> Unit) {
         var extract by remember(system.slug) { mutableStateOf(options.autoExtract) }
         var biosFolder by remember(system.slug) { mutableStateOf(options.biosFolder) }
         var gamesFolder by remember(system.slug) { mutableStateOf(options.gamesFolder) }
+        var extrasFolder by remember(system.slug) { mutableStateOf(options.extrasFolder) }
+        val extrasPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            uri?.let(StorageAccess::treeUriToFile)?.let { extrasFolder = it.absolutePath }
+        }
         val gamesPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
             uri?.let(StorageAccess::treeUriToFile)?.let { gamesFolder = it.absolutePath }
         }
@@ -123,7 +134,7 @@ fun ConsolesScreen(onBack: () -> Unit) {
             val name = folder.trim().trim('/')
             scope.launch {
                 container.settings.setSystemOptions(system.slug) {
-                    it.copy(folder = name.ifEmpty { null }, autoExtract = extract, biosFolder = biosFolder, gamesFolder = gamesFolder)
+                    it.copy(folder = name.ifEmpty { null }, autoExtract = extract, biosFolder = biosFolder, gamesFolder = gamesFolder, extrasFolder = extrasFolder)
                 }
             }
             editing = null
@@ -134,23 +145,47 @@ fun ConsolesScreen(onBack: () -> Unit) {
             backLabel = str(R.string.action_cancel), maxWidth = 580.dp,
         ) {
             PopupFocus(focus, system.slug)
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(
                     folder, { folder = it }, singleLine = true, label = { Text(str(R.string.console_folder)) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { save() }),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
-                Text(str(R.string.console_folder_hint, settings.romRoot.path), color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
-                SettingRow(
-                    Icons.Filled.FolderOpen, str(R.string.console_games_folder),
-                    gamesFolder ?: str(R.string.console_games_folder_default),
-                ) { runCatching { gamesPicker.launch(null) } }
-                if (gamesFolder != null) SettingRow(Icons.Filled.SettingsBackupRestore, str(R.string.console_games_default), RomStorage.defaultDir(settings, system.slug).path) { gamesFolder = null }
-                SettingRow(Icons.Filled.Memory, str(R.string.bios_folder), biosFolder ?: defaultBiosFolder) { runCatching { biosPicker.launch(null) } }
-                if (biosFolder != null) SettingRow(Icons.Filled.SettingsBackupRestore, str(R.string.console_bios_default), defaultBiosFolder) { biosFolder = null }
+                // Shown where the folder would be with the games folder as it is picked in this popup.
+                val extrasDefault = ExtraStorage.defaultDir(settings.copy(prefs = settings.prefs.copy(systems = settings.prefs.systems + (system.slug to options.copy(gamesFolder = gamesFolder)))), system.slug).path
+                FolderRow(Icons.Filled.FolderOpen, str(R.string.console_games_folder), gamesFolder, File(settings.romRoot, RomStorage.safeName(folder.trim().ifEmpty { system.slug })).path, str(R.string.console_games_default), { runCatching { gamesPicker.launch(null) } }) { gamesFolder = null }
+                FolderRow(Icons.Filled.Memory, str(R.string.bios_folder), biosFolder, defaultBiosFolder, str(R.string.console_bios_default), { runCatching { biosPicker.launch(null) } }) { biosFolder = null }
+                FolderRow(Icons.Filled.Extension, str(R.string.console_extras_folder), extrasFolder, extrasDefault, str(R.string.console_extras_default), { runCatching { extrasPicker.launch(null) } }) { extrasFolder = null }
                 SwitchRow(Icons.Filled.Unarchive, str(R.string.console_auto_extract), str(R.string.console_auto_extract_detail), extract) { extract = it }
             }
         }
+    }
+}
+
+/**
+ * One of a console's folders on a single line: what it is for and where it is. A press picks
+ * another folder; once one is picked, a second line below puts it back where it was.
+ */
+@Composable
+private fun FolderRow(icon: ImageVector, title: String, picked: String?, default: String, backLabel: String, onPick: () -> Unit, onBack: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        Modifier.fillMaxWidth().neonClickable(shape, zoom = 1.01f, onClick = onPick).background(Neon.Panel, shape).padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = Neon.Cyan, modifier = Modifier.size(18.dp))
+        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 12.dp, end = 12.dp))
+        Text(
+            picked ?: default, color = if (picked != null) Neon.Cyan else Neon.TextDim, style = MaterialTheme.typography.bodySmall,
+            maxLines = 1, overflow = TextOverflow.StartEllipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f),
+        )
+    }
+    if (picked != null) Row(
+        Modifier.fillMaxWidth().neonClickable(shape, zoom = 1.01f, onClick = onBack).padding(horizontal = 14.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.SettingsBackupRestore, null, tint = Neon.TextDim, modifier = Modifier.size(16.dp))
+        Text(backLabel, color = Neon.TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 12.dp))
     }
 }

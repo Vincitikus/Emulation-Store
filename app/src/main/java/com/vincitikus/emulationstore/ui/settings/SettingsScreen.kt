@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.VerifiedUser
@@ -237,6 +238,7 @@ fun SettingsScreen(onBack: () -> Unit, onSources: () -> Unit, onConsoles: () -> 
                         SectionTitle(str(R.string.downloads_title))
                         SettingRow(Icons.Filled.Download, str(R.string.simultaneous_downloads), prefs.simultaneousDownloads.toString()) { dialog = "lanes" }
                         SwitchRow(Icons.Filled.Thermostat, str(R.string.slow_when_hot), str(R.string.slow_when_hot_detail), prefs.slowWhenHot) { v -> update { it.copy(slowWhenHot = v) } }
+                        SwitchRow(Icons.Filled.InstallMobile, str(R.string.install_buttons), str(R.string.install_buttons_detail), prefs.installButtons) { v -> update { it.copy(installButtons = v) } }
                         SectionTitle(str(R.string.settings_sync))
                         SettingRow(
                             Icons.Filled.CloudSync, str(R.string.sync_now),

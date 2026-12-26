@@ -184,7 +184,7 @@ class DownloadRunner(
             return@withContext
         }
 
-        if (source.type == SourceType.RomM && !item.isBios && (item.isFolder || looksLikeFolder(item.fileName))) {
+        if (source.type == SourceType.RomM && !item.isBios && !item.isExtra && (item.isFolder || looksLikeFolder(item.fileName))) {
             streamRommFolder(item, source, target, parent, progress)
             origin.delete()
             return@withContext
@@ -194,6 +194,7 @@ class DownloadRunner(
         val servedName = if (source.type == SourceType.RomM) {
             val config = container.gateway.rommConfig(source)
             val url = if (item.isBios) container.api.firmwareUrl(config, item.remoteKey, item.fileName)
+            else if (item.isExtra) container.api.fileUrl(config, item.remoteKey, item.fileName)
             else container.api.contentUrl(config, item.remoteKey, item.fileName, asZip = item.isFolder)
             copyTo(part, progress, parent) { offset -> openHttp(url.toString(), offset) }
         } else {
@@ -203,8 +204,8 @@ class DownloadRunner(
         }
         origin.delete()
 
-        if (item.isBios) {
-            verifyChecksum(item, part)
+        if (item.isBios || item.isExtra) {
+            if (item.isBios) verifyChecksum(item, part)
             replace(target, part)
             return@withContext
         }

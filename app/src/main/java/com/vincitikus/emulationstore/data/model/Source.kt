@@ -96,4 +96,6 @@ data class SystemOptions(
     val gamesFolder: String? = null,
     /** Absolute path of this system's BIOS folder; null uses its sub-folder of the BIOS folder. */
     val biosFolder: String? = null,
+    /** Absolute path of this system's folder of updates and DLC; null keeps them beside its games. */
+    val extrasFolder: String? = null,
 )

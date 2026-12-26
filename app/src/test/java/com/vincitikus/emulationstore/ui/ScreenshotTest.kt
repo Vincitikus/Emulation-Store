@@ -502,6 +502,7 @@ class ScreenshotTest {
         compose.onNodeWithText("Super Nintendo").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Games Folder").assertExists()
+        compose.onNodeWithText("Updates And DLC Folder").assertExists()
         save("14-console-folder")
     }
 
@@ -511,6 +512,25 @@ class ScreenshotTest {
         shootPopup("15-bios-put-in-place", "Copy To RetroArch") {
             com.vincitikus.emulationstore.ui.bios.BiosPlaceDialog("ps2", shared) {}
         }
+    }
+
+    @Test fun gameUpdates() {
+        fun file(id: Long, kind: com.vincitikus.emulationstore.data.extras.ExtraKind, name: String, size: Long) =
+            com.vincitikus.emulationstore.data.extras.ExtraFile(kind, "romm", id, name, size, "switch", "Kart Racer [0100]", "Kart Racer", null)
+        val update = com.vincitikus.emulationstore.data.extras.ExtraKind.Update
+        val states = listOf(
+            com.vincitikus.emulationstore.data.extras.ExtraStatus(file(1, update, "Kart Racer [v131072].nsp", 1_480_000_000), com.vincitikus.emulationstore.data.extras.ExtraState.Installed),
+            com.vincitikus.emulationstore.data.extras.ExtraStatus(file(2, update, "Kart Racer [v196608].nsp", 1_520_000_000), com.vincitikus.emulationstore.data.extras.ExtraState.Missing),
+            com.vincitikus.emulationstore.data.extras.ExtraStatus(file(3, update, "Kart Racer [v262144].nsp", 1_610_000_000), com.vincitikus.emulationstore.data.extras.ExtraState.Missing),
+        )
+        val settings = container.settings.current.let { it.copy(prefs = it.prefs.copy(romRoot = "/storage/emulated/0/Emulation/roms")) }
+        shootPopup("07-game-updates", "Kart Racer [v196608]") {
+            com.vincitikus.emulationstore.ui.detail.ExtrasDialog(update, states, settings, onDownload = {}) {}
+        }
+        compose.onNodeWithText("Kart Racer [v196608].nsp").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Download Selected", useUnmergedTree = true).assertExists()
+        save("07-game-updates")
     }
 
     @Test fun largeText() {

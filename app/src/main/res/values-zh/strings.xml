@@ -79,6 +79,8 @@
     <string name="console_auto_extract_detail">下载后解压 .zip、.7z 和 .rar 文件并删除压缩包。</string>
     <string name="console_auto_extract_short">解压</string>
     <string name="console_bios_default">使用默认 BIOS 文件夹</string>
+    <string name="console_extras_default">恢复到游戏文件夹旁边</string>
+    <string name="console_extras_folder">更新和 DLC 文件夹</string>
     <string name="console_folder">文件夹名称</string>
     <string name="console_folder_hint">位于 %1$s 内</string>
     <string name="console_games_default">恢复到 ROM 文件夹内</string>
@@ -164,6 +166,15 @@
     <string name="export_error_log_detail">分享应用的日志和崩溃报告以帮助解决问题。其中绝不包含密码或令牌。</string>
     <string name="export_with_passwords">包含密码和令牌</string>
     <string name="export_without_passwords">不含密码（可安全分享）</string>
+    <string name="extras_add_folder">在 %1$s 中添加一次此文件夹:%2$s</string>
+    <string name="extras_count">%1$s · %2$d</string>
+    <string name="extras_dlc">DLC</string>
+    <string name="extras_install">安装</string>
+    <string name="extras_install_done">%s 已安装这些文件</string>
+    <string name="extras_install_failed">%s 没有安装这些文件</string>
+    <string name="extras_install_none">请先下载文件。</string>
+    <string name="extras_saved_in">保存在 %s</string>
+    <string name="extras_updates">更新</string>
     <string name="filter">筛选</string>
     <string name="filter_language">语言</string>
     <string name="filter_nothing">这些游戏没有可筛选的地区或语言。</string>
@@ -186,6 +197,8 @@
     <string name="import_config_detail">从导出的文件加载来源、书架和收藏。</string>
     <string name="import_done">设置已导入。</string>
     <string name="import_failed">无法导入：%1$s</string>
+    <string name="install_buttons">安装按钮(未经测试)</string>
+    <string name="install_buttons_detail">对可接收其他应用文件的模拟器,在更新和 DLC 列表中显示安装</string>
     <string name="language">语言</string>
     <string name="language_system">系统语言</string>
     <string name="layout_carousel">轮播</string>

@@ -47,6 +47,11 @@ import androidx.compose.foundation.layout.size
 import com.vincitikus.emulationstore.ui.components.NeonPopup
 import com.vincitikus.emulationstore.data.ra.GameAchievements
 import com.vincitikus.emulationstore.data.ra.Achievement
+import com.vincitikus.emulationstore.data.extras.ExtraFile
+import com.vincitikus.emulationstore.data.extras.ExtraKind
+import com.vincitikus.emulationstore.data.util.AppLog
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.SystemUpdateAlt
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -229,13 +234,16 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
     var shelfPicker by remember { mutableStateOf(false) }
     var fullScreenshot by remember { mutableStateOf<String?>(null) }
     var achievement by remember { mutableStateOf<Achievement?>(null) }
+    var extrasOpen by remember { mutableStateOf<ExtraKind?>(null) }
+    val extras = LocalContainer.current.extras
+    val settings by LocalContainer.current.settings.settings.collectAsState()
     val retro = LocalContainer.current.retro
     val biosOffer by vm.biosOffer.offer.collectAsState()
     val notOffered = str(R.string.detail_no_source)
     val shareTitle = str(R.string.action_share)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
-    PadHandler(enabled = !confirmDelete && !shelfPicker && biosOffer == null && achievement == null) {
+    PadHandler(enabled = !confirmDelete && !shelfPicker && biosOffer == null && achievement == null && extrasOpen == null) {
         when (it) {
             PadButton.Select -> vm.toggleFavorite()
             PadButton.X -> onDownloads()
@@ -257,6 +265,11 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                     // The best source that knows anything about the game describes it.
                     val detail = (ui.copies.firstOrNull { it.detail != GameDetail() } ?: ui.copies.firstOrNull())?.detail
                     val primary = remember { FocusRequester() }
+                    // Asked once per visit; a source without updates or DLC simply has none to show.
+                    val extraFiles by produceState(emptyList<ExtraFile>(), game.key) {
+                        value = runCatching { extras.list(game) }.onFailure { AppLog.warn("Extras", "Updates and DLC could not be listed", it) }.getOrDefault(emptyList())
+                    }
+                    val extraStates by remember(extraFiles) { extras.observe(extraFiles) }.collectAsState(emptyList())
                     LaunchedEffect(Unit) { runCatching { primary.requestFocus() } }
                     Row(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
                         Column(Modifier.width(210.dp).padding(top = 16.dp)) {
@@ -314,11 +327,21 @@ fun GameDetailScreen(gameKey: String, onBack: () -> Unit, onOpenGame: (String) -
                                     if (!installed && !game.downloadable && download?.status?.isActive != true && download?.status != DownloadStatus.Paused) Modifier.focusRequester(primary) else Modifier,
                                 ) { vm.toggleFavorite() }
                                 ActionButton(Icons.Filled.Bookmarks, str(R.string.action_shelves)) { shelfPicker = true }
+                                ExtraKind.entries.forEach { kind ->
+                                    val count = extraFiles.count { it.kind == kind }
+                                    if (count > 0) ActionButton(
+                                        if (kind == ExtraKind.Update) Icons.Filled.SystemUpdateAlt else Icons.Filled.Extension,
+                                        str(R.string.extras_count, str(if (kind == ExtraKind.Update) R.string.extras_updates else R.string.extras_dlc), count),
+                                    ) { extrasOpen = kind }
+                                }
                                 if (installed && !game.isFolder) ActionButton(Icons.Filled.Share, shareTitle) {
                                     scope.launch { vm.installedFile()?.let { runCatching { shareFile(context, it, shareTitle) } } }
                                 }
                             }
                             ui.message?.let { Text(it, color = Neon.Error, modifier = Modifier.padding(top = 8.dp)) }
+                            extrasOpen?.let { kind ->
+                                ExtrasDialog(kind, extraStates, settings, onDownload = { files -> scope.launch { extras.download(files) } }) { extrasOpen = null }
+                            }
 
                             val raId = ui.copies.firstNotNullOfOrNull { it.detail.raId }
                             val achievements by produceState<GameAchievements?>(null, raId) {

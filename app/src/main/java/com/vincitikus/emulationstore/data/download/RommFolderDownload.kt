@@ -1,5 +1,6 @@
 package com.vincitikus.emulationstore.data.download
 
+import com.vincitikus.emulationstore.data.extras.ExtraKind
 import com.vincitikus.emulationstore.data.library.FolderScanner
 import android.util.JsonReader
 import android.util.JsonToken
@@ -40,7 +41,7 @@ import kotlin.coroutines.coroutineContext
 class RommFolderDownload(private val client: OkHttpClient, private val config: ServerConfig) {
 
     /** One file of a game: where the server keeps it and where it goes under the game's folder. */
-    class Entry(val id: Long, val size: Long, val path: String)
+    class Entry(val id: Long, val size: Long, val path: String, val category: String? = null)
 
     class Summary(val files: Int, val bytes: Long)
 
@@ -68,7 +69,8 @@ class RommFolderDownload(private val client: OkHttpClient, private val config: S
                             "fs_name" -> name = json.textOrNull()
                             "files" -> {
                                 json.beginArray()
-                                while (json.hasNext()) readFile(json)?.let { out.write("${it.id}\t${it.size}\t${it.path}\n") }
+                                // Updates and DLC are not part of the game's own download: they have lists of their own on the game's page.
+                                while (json.hasNext()) readFile(json)?.takeIf { ExtraKind.of(it.category, emptyList()) == null }?.let { out.write("${it.id}\t${it.size}\t${it.path}\n") }
                                 json.endArray()
                             }
                             else -> json.skipValue()
@@ -89,6 +91,8 @@ class RommFolderDownload(private val client: OkHttpClient, private val config: S
                     entry.path.startsWith("$root/") -> entry.path.removePrefix("$root/")
                     else -> entry.path.substringAfterLast('/')
                 }
+                // A server that names no kinds still keeps them in folders called "update" or "dlc".
+                if (ExtraKind.of(null, path.split('/').dropLast(1)) != null) return@forEachLine
                 out.write("${entry.id}\t${entry.size}\t$path\n")
                 files++
                 bytes += entry.size
@@ -105,9 +109,11 @@ class RommFolderDownload(private val client: OkHttpClient, private val config: S
         var name: String? = null
         var folder: String? = null
         var missing = false
+        var category: String? = null
         json.beginObject()
         while (json.hasNext()) {
             when (json.nextName()) {
+                "category" -> category = json.textOrNull()
                 "id" -> id = json.nextLong()
                 "file_size_bytes" -> size = json.nextLong()
                 "file_name" -> name = json.textOrNull()
@@ -121,7 +127,7 @@ class RommFolderDownload(private val client: OkHttpClient, private val config: S
         if (missing || id <= 0) return null
         // Housekeeping folders that an older server lists as part of the game are left on the server.
         if (FolderScanner.isJunk(file) || folder?.split('/')?.any(FolderScanner::isJunk) == true) return null
-        return Entry(id, size, listOfNotNull(folder?.trim('/')?.takeIf { it.isNotEmpty() }, file).joinToString("/"))
+        return Entry(id, size, listOfNotNull(folder?.trim('/')?.takeIf { it.isNotEmpty() }, file).joinToString("/"), category)
     }
 
     /**
